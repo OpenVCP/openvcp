@@ -272,22 +272,22 @@ export function Containers() {
   ]
 
   const snapshotColumns: ColumnType<Snapshot>[] = [
-    { title: 'Name', dataIndex: 'name', key: 'name', width: 180 },
+    { title: 'Name', dataIndex: 'name', key: 'name', width: 160 },
     {
       title: 'Description',
       dataIndex: 'description',
       key: 'description',
-      width: 220,
+      width: 200,
       ellipsis: true,
       render: (v: string) => <span title={v}>{v || '—'}</span>,
     },
-    { title: 'Created', dataIndex: 'createdAt', key: 'createdAt', width: 170, render: (v: string) => v ? new Date(v).toLocaleString() : '—' },
-    { title: 'Expires', dataIndex: 'expiresAt', key: 'expiresAt', width: 170, render: (v: string) => v ? new Date(v).toLocaleString() : 'Forever' },
-    { title: 'Status', dataIndex: 'status', key: 'status', width: 90, render: (s: string) => <Tag color="processing">{s}</Tag> },
+    { title: 'Created', dataIndex: 'createdAt', key: 'createdAt', width: 150, render: (v: string) => v ? new Date(v).toLocaleString() : '—' },
+    { title: 'Expires', dataIndex: 'expiresAt', key: 'expiresAt', width: 150, render: (v: string) => v ? new Date(v).toLocaleString() : 'Forever' },
+    { title: 'Status', dataIndex: 'status', key: 'status', width: 80, render: (s: string) => <Tag color="processing">{s}</Tag> },
     {
       title: 'Actions',
       key: 'actions',
-      width: 170,
+      width: 180,
       render: (_, record) => (
         <Space size={4}>
           <Button size="small" type="link" onClick={() => snapshotAction.mutate({ op: 'restore', snap: record.name })}>Restore</Button>
@@ -393,7 +393,7 @@ export function Containers() {
         open={!!snapshotsTarget}
         onCancel={() => setSnapshotsTarget(null)}
         footer={null}
-        width={760}
+        width={960}
       >
         <Table
           columns={snapshotColumns}
@@ -402,7 +402,7 @@ export function Containers() {
           rowKey="id"
           pagination={false}
           size="small"
-          scroll={{ x: 700 }}
+          scroll={{ x: 920 }}
           locale={{ emptyText: <EmptyState title="No snapshots" description="Create a snapshot to protect this container." /> }}
         />
       </Modal>

@@ -4,6 +4,7 @@ import com.fasterxml.jackson.databind.JsonNode;
 import org.openvcp.manager.database.entity.SnapshotEntity;
 import org.openvcp.manager.database.repository.SnapshotRepository;
 import org.openvcp.manager.inventory.service.IncusClient;
+import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
@@ -99,6 +100,7 @@ public class SnapshotController {
     }
 
     @DeleteMapping("/{name}/snapshots/{snap}")
+    @Transactional
     public Map<String, Object> delete(@PathVariable("name") String name,
                                       @PathVariable("snap") String snap) throws Exception {
         incus.delete("/1.0/instances/" + name + "/snapshots/" + snap);
