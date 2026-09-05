@@ -38,28 +38,52 @@ public class SnapshotController {
 
     @GetMapping("/{name}/snapshots")
     public Map<String, Object> list(@PathVariable("name") String name) throws Exception {
-        JsonNode urls = incus.metadata("/1.0/instances/" + name + "/snapshots");
-        List<Map<String, Object>> result = new ArrayList<>();
-        Map<String, SnapshotEntity> meta = new LinkedHashMap<>();
-        for (SnapshotEntity e : snapshotRepository.findByInstanceId(name)) {
-            meta.put(e.getIncusSnapshotName(), e);
-        }
+        List<SnapshotEntity> dbSnaps = snapshotRepository.findByInstanceId(name);
 
+        Map<String, JsonNode> incusSnaps = new LinkedHashMap<>();
+        JsonNode urls = incus.metadata("/1.0/instances/" + name + "/snapshots");
         for (JsonNode url : urls) {
             String snap = url.asText().substring(url.asText().lastIndexOf('/') + 1);
-            JsonNode detail = incus.metadata("/1.0/instances/" + name + "/snapshots/" + snap);
-            SnapshotEntity entity = meta.get(snap);
+            incusSnaps.put(snap, incus.metadata("/1.0/instances/" + name + "/snapshots/" + snap));
+        }
 
+        List<Map<String, Object>> result = new ArrayList<>();
+        java.util.Set<String> seen = new java.util.LinkedHashSet<>();
+
+        for (SnapshotEntity e : dbSnaps) {
+            JsonNode incus = incusSnaps.get(e.getIncusSnapshotName());
             Map<String, Object> item = new LinkedHashMap<>();
-            item.put("id", snap);
-            item.put("name", snap);
-            item.put("description", entity != null ? entity.getDescription() : "");
+            item.put("id", e.getIncusSnapshotName());
+            item.put("name", e.getIncusSnapshotName());
+            item.put("description", e.getDescription() != null ? e.getDescription() : "");
+            item.put("createdAt", incus != null
+                ? incus.path("created_at").asText(e.getCreatedAt() != null ? e.getCreatedAt().toString() : "")
+                : (e.getCreatedAt() != null ? e.getCreatedAt().toString() : ""));
+            item.put("expiresAt", incus != null
+                ? incus.path("expires_at").asText(e.getExpiresAt() != null ? e.getExpiresAt().toString() : "")
+                : (e.getExpiresAt() != null ? e.getExpiresAt().toString() : ""));
+            item.put("stateful", incus != null && incus.path("stateful").asBoolean(false));
+            item.put("status", incus != null ? e.getStatus() : "missing");
+            result.add(item);
+            seen.add(e.getIncusSnapshotName());
+        }
+
+        for (Map.Entry<String, JsonNode> entry : incusSnaps.entrySet()) {
+            if (seen.contains(entry.getKey())) {
+                continue;
+            }
+            JsonNode detail = entry.getValue();
+            Map<String, Object> item = new LinkedHashMap<>();
+            item.put("id", entry.getKey());
+            item.put("name", entry.getKey());
+            item.put("description", "");
             item.put("createdAt", detail.path("created_at").asText(""));
             item.put("expiresAt", detail.path("expires_at").asText(""));
             item.put("stateful", detail.path("stateful").asBoolean(false));
-            item.put("status", entity != null ? entity.getStatus() : "active");
+            item.put("status", "active");
             result.add(item);
         }
+
         return Map.of("data", result);
     }
 

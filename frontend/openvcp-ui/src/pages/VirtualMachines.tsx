@@ -94,9 +94,9 @@ export function VirtualMachines() {
   })
 
   const { data: images } = useQuery<Image[]>({
-    queryKey: ['images'],
+    queryKey: ['images-vm'],
     queryFn: async () => {
-      const response = await api.get('/images')
+      const response = await api.get('/images?type=virtual-machine')
       return (response.data?.data ?? []) as Image[]
     },
   })
@@ -336,7 +336,7 @@ export function VirtualMachines() {
       render: (v: string) => <span title={v}>{v || '—'}</span>,
     },
     { title: 'Created', dataIndex: 'createdAt', key: 'createdAt', width: 150, render: (v: string) => v ? new Date(v).toLocaleString() : '—' },
-    { title: 'Expires', dataIndex: 'expiresAt', key: 'expiresAt', width: 150, render: (v: string) => v ? new Date(v).toLocaleString() : 'Forever' },
+    { title: 'Expires', dataIndex: 'expiresAt', key: 'expiresAt', width: 150, render: (v: string) => (!v || v.startsWith('0001')) ? 'Forever' : new Date(v).toLocaleString() },
     { title: 'Status', dataIndex: 'status', key: 'status', width: 80, render: (s: string) => <Tag color="processing">{s}</Tag> },
     {
       title: 'Actions',
