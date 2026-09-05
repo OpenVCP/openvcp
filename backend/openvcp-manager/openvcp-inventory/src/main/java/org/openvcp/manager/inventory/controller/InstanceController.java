@@ -207,6 +207,41 @@ public class InstanceController {
         return Map.of("message", "Instance deleted");
     }
 
+    @PostMapping("/{name}/clone")
+    public Map<String, Object> clone(@PathVariable("name") String name,
+                                     @RequestBody Map<String, String> body) throws Exception {
+        String newName = body.get("new_name");
+        String snapshot = body.get("snapshot");
+        String source = snapshot != null && !snapshot.isBlank()
+            ? String.format("{\"type\":\"snapshot\",\"source\":\"%s/%s\"}", name, snapshot)
+            : String.format("{\"type\":\"copy\",\"source\":\"%s\"}", name);
+        String payload = String.format("{\"name\":\"%s\",\"source\":%s}", newName, source);
+        incus.post("/1.0/instances", payload);
+        return Map.of("message", "Clone started");
+    }
+
+    @PostMapping("/{name}/rename")
+    public Map<String, Object> rename(@PathVariable("name") String name,
+                                      @RequestBody Map<String, String> body) throws Exception {
+        String newName = body.get("new_name");
+        incus.post("/1.0/instances/" + name, "{\"name\":\"" + newName + "\"}");
+        return Map.of("message", "Instance renamed");
+    }
+
+    @GetMapping("/{name}/state")
+    public Map<String, Object> state(@PathVariable("name") String name) throws Exception {
+        JsonNode state = incus.metadata("/1.0/instances/" + name + "/state");
+        Map<String, Object> item = new LinkedHashMap<>();
+        item.put("status", state.path("status").asText(""));
+        item.put("pid", state.path("pid").asLong(0));
+        item.put("processes", state.path("processes").asLong(0));
+        item.put("startedAt", state.path("started_at").asText(""));
+        item.put("cpu", state.path("cpu"));
+        item.put("memory", state.path("memory"));
+        item.put("network", state.path("network"));
+        return item;
+    }
+
     private String extractIp(JsonNode inst, JsonNode state) {
         JsonNode dev = inst.path("expanded_devices").path("eth0").path("ipv4.address");
         if (dev.isTextual()) {

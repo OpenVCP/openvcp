@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import { Card, Table, Tag, Button, Space, Dropdown, Modal, Form, Input, InputNumber, Select, message, Popconfirm } from 'antd'
-import { PlusOutlined, MoreOutlined, ReloadOutlined, CameraOutlined, SettingOutlined } from '@ant-design/icons'
+import { PlusOutlined, MoreOutlined, ReloadOutlined, CameraOutlined, SettingOutlined, CopyOutlined, EditOutlined, DashboardOutlined } from '@ant-design/icons'
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
 import { ColumnType } from 'antd/es/table'
 import { api } from '../services/api'
@@ -75,9 +75,14 @@ export function VirtualMachines() {
   const [snapshotTarget, setSnapshotTarget] = useState<string | null>(null)
   const [snapshotsTarget, setSnapshotsTarget] = useState<string | null>(null)
   const [settingsTarget, setSettingsTarget] = useState<string | null>(null)
+  const [cloneTarget, setCloneTarget] = useState<string | null>(null)
+  const [renameTarget, setRenameTarget] = useState<string | null>(null)
+  const [statsTarget, setStatsTarget] = useState<string | null>(null)
   const [form] = Form.useForm()
   const [snapForm] = Form.useForm()
   const [settingsForm] = Form.useForm()
+  const [cloneForm] = Form.useForm()
+  const [renameForm] = Form.useForm()
 
   const { data, isLoading, error } = useQuery<VM[]>({
     queryKey: ['vms'],
@@ -120,6 +125,25 @@ export function VirtualMachines() {
       return response.data as InstanceConfig
     },
     enabled: !!settingsTarget,
+  })
+
+  const { data: cloneSnapshots } = useQuery<Snapshot[]>({
+    queryKey: ['vms-clone-snapshots', cloneTarget],
+    queryFn: async () => {
+      const response = await api.get(`/instances/${cloneTarget}/snapshots`)
+      return (response.data?.data ?? []) as Snapshot[]
+    },
+    enabled: !!cloneTarget,
+  })
+
+  const { data: instanceState } = useQuery<Record<string, any>>({
+    queryKey: ['vms-state', statsTarget],
+    queryFn: async () => {
+      const response = await api.get(`/instances/${statsTarget}/state`)
+      return response.data as Record<string, any>
+    },
+    enabled: !!statsTarget,
+    refetchInterval: statsTarget ? 5000 : false,
   })
 
   const invalidate = () => {
@@ -201,6 +225,29 @@ export function VirtualMachines() {
     onError: (e: any) => message.error(e?.response?.data?.detail || e?.message || 'Update failed'),
   })
 
+  const cloneMutation = useMutation({
+    mutationFn: (values: { new_name: string; snapshot?: string }) =>
+      api.post(`/instances/${cloneTarget}/clone`, values),
+    onSuccess: () => {
+      message.success('Clone started')
+      setCloneTarget(null)
+      cloneForm.resetFields()
+      invalidate()
+    },
+    onError: (e: any) => message.error(e?.response?.data?.detail || e?.message || 'Clone failed'),
+  })
+
+  const renameMutation = useMutation({
+    mutationFn: (values: { new_name: string }) => api.post(`/instances/${renameTarget}/rename`, values),
+    onSuccess: () => {
+      message.success('Instance renamed')
+      setRenameTarget(null)
+      renameForm.resetFields()
+      invalidate()
+    },
+    onError: (e: any) => message.error(e?.response?.data?.detail || e?.message || 'Rename failed'),
+  })
+
   useEffect(() => {
     if (settingsTarget && instanceConfig) {
       settingsForm.setFieldsValue({
@@ -234,6 +281,9 @@ export function VirtualMachines() {
       render: (_, record) => {
         const menuItems = [
           { key: 'settings', label: 'Settings', icon: <SettingOutlined /> },
+          { key: 'clone', label: 'Clone', icon: <CopyOutlined /> },
+          { key: 'rename', label: 'Rename', icon: <EditOutlined /> },
+          { key: 'stats', label: 'Stats', icon: <DashboardOutlined /> },
           { key: 'start', label: 'Power On' },
           { key: 'stop', label: 'Power Off' },
           { key: 'restart', label: 'Restart' },
@@ -256,6 +306,12 @@ export function VirtualMachines() {
                   setSnapshotsTarget(record.name)
                 } else if (key === 'settings') {
                   setSettingsTarget(record.name)
+                } else if (key === 'clone') {
+                  setCloneTarget(record.name)
+                } else if (key === 'rename') {
+                  setRenameTarget(record.name)
+                } else if (key === 'stats') {
+                  setStatsTarget(record.name)
                 } else {
                   lifecycleMutation.mutate({ name: record.name, op: key })
                 }
@@ -435,6 +491,72 @@ export function VirtualMachines() {
             </Form.Item>
           </Space>
         </Form>
+      </Modal>
+
+      <Modal
+        title={`Clone ${cloneTarget ?? ''}`}
+        open={!!cloneTarget}
+        onCancel={() => setCloneTarget(null)}
+        onOk={() => cloneForm.submit()}
+        confirmLoading={cloneMutation.isPending}
+        okText="Clone"
+      >
+        <Form form={cloneForm} layout="vertical" onFinish={(values) => cloneMutation.mutate(values)}>
+          <Form.Item name="new_name" label="New name" rules={[{ required: true, message: 'Enter the new name' }]}>
+            <Input placeholder="e.g. my-vm-clone" />
+          </Form.Item>
+          <Form.Item name="snapshot" label="Source snapshot (optional)">
+            <Select
+              placeholder="Clone from a snapshot"
+              allowClear
+              options={(cloneSnapshots ?? []).map((s) => ({ value: s.name, label: s.name }))}
+            />
+          </Form.Item>
+        </Form>
+      </Modal>
+
+      <Modal
+        title={`Rename ${renameTarget ?? ''}`}
+        open={!!renameTarget}
+        onCancel={() => setRenameTarget(null)}
+        onOk={() => renameForm.submit()}
+        confirmLoading={renameMutation.isPending}
+        okText="Rename"
+      >
+        <Form form={renameForm} layout="vertical" onFinish={(values) => renameMutation.mutate(values)}>
+          <Form.Item name="new_name" label="New name" rules={[{ required: true, message: 'Enter the new name' }]}>
+            <Input placeholder="e.g. my-vm-new" />
+          </Form.Item>
+        </Form>
+      </Modal>
+
+      <Modal
+        title={`Stats — ${statsTarget ?? ''}`}
+        open={!!statsTarget}
+        onCancel={() => setStatsTarget(null)}
+        footer={null}
+        width={560}
+      >
+        <Table
+          size="small"
+          pagination={false}
+          rowKey="k"
+          dataSource={[
+            { k: 'status', label: 'Status', value: instanceState?.status || '—' },
+            { k: 'pid', label: 'PID', value: instanceState?.pid ?? '—' },
+            { k: 'processes', label: 'Processes', value: instanceState?.processes ?? '—' },
+            { k: 'startedAt', label: 'Started at', value: instanceState?.startedAt ? new Date(instanceState.startedAt).toLocaleString() : '—' },
+            { k: 'cpu', label: 'CPU usage', value: instanceState?.cpu?.usage ? `${(instanceState.cpu.usage / 1e9).toFixed(2)} s` : '—' },
+            { k: 'memUsage', label: 'Memory used', value: instanceState?.memory?.usage ? `${(instanceState.memory.usage / 1024 / 1024 / 1024).toFixed(2)} GiB` : '—' },
+            { k: 'memTotal', label: 'Memory total', value: instanceState?.memory?.total ? `${(instanceState.memory.total / 1024 / 1024 / 1024).toFixed(2)} GiB` : '—' },
+            { k: 'netRx', label: 'Network RX', value: instanceState?.network?.eth0?.counters?.bytes_received ? `${(instanceState.network.eth0.counters.bytes_received / 1024 / 1024).toFixed(2)} MB` : '—' },
+            { k: 'netTx', label: 'Network TX', value: instanceState?.network?.eth0?.counters?.bytes_sent ? `${(instanceState.network.eth0.counters.bytes_sent / 1024 / 1024).toFixed(2)} MB` : '—' },
+          ]}
+          columns={[
+            { title: 'Metric', dataIndex: 'label', key: 'label', width: 160 },
+            { title: 'Value', dataIndex: 'value', key: 'value' },
+          ]}
+        />
       </Modal>
     </div>
   )
