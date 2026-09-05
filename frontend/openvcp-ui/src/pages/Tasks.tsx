@@ -1,0 +1,212 @@
+import { Card, Table, Tag, Tabs, Row, Col, Statistic } from 'antd'
+import { useQuery } from '@tanstack/react-query'
+import { ColumnType } from 'antd/es/table'
+import { api } from '../services/api'
+import { PageHeader } from '../components/PageHeader'
+import { EmptyState } from '../components/EmptyState'
+
+interface Task {
+  id: string
+  type: string
+  status: string
+  progress: number
+  targetName: string
+  targetType: string
+  createdAt: string
+}
+
+interface LogEntry {
+  id: string
+  timestamp: string
+  level: string
+  source: string
+  message: string
+}
+
+interface AuditEntry {
+  id: string
+  timestamp: string
+  actor: string
+  action: string
+  resource: string
+  outcome: string
+}
+
+const taskStatusColors: Record<string, string> = {
+  pending: 'default',
+  running: 'processing',
+  success: 'success',
+  failed: 'error',
+  cancelled: 'default',
+  retrying: 'warning',
+}
+
+const levelColors: Record<string, string> = {
+  DEBUG: 'default',
+  INFO: 'info',
+  WARN: 'warning',
+  ERROR: 'error',
+  TRACE: 'default',
+}
+
+const outcomeColors: Record<string, string> = {
+  success: 'success',
+  failure: 'error',
+  denied: 'warning',
+}
+
+const taskColumns: ColumnType<Task>[] = [
+  { title: 'ID', dataIndex: 'id', key: 'id', width: 200 },
+  { title: 'Type', dataIndex: 'type', key: 'type', width: 180 },
+  { title: 'Target', dataIndex: 'targetName', key: 'targetName', width: 180 },
+  { title: 'Status', dataIndex: 'status', key: 'status', width: 120, render: (status: string) => <Tag color={taskStatusColors[status] || 'default'}>{status}</Tag> },
+  { title: 'Progress', dataIndex: 'progress', key: 'progress', width: 150, render: (progress: number) => <span>{progress}%</span> },
+  { title: 'Created', dataIndex: 'createdAt', key: 'createdAt', width: 180, sorter: true },
+]
+
+const logColumns: ColumnType<LogEntry>[] = [
+  { title: 'Timestamp', dataIndex: 'timestamp', key: 'timestamp', width: 200, sorter: true },
+  { title: 'Level', dataIndex: 'level', key: 'level', width: 100, render: (level: string) => <Tag color={levelColors[level] || 'default'}>{level}</Tag> },
+  { title: 'Source', dataIndex: 'source', key: 'source', width: 180 },
+  {
+    title: 'Message',
+    dataIndex: 'message',
+    key: 'message',
+    render: (message: string) => (
+      <span style={{ maxWidth: 420, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', display: 'block' }} title={message}>
+        {message}
+      </span>
+    ),
+  },
+]
+
+const auditColumns: ColumnType<AuditEntry>[] = [
+  { title: 'Timestamp', dataIndex: 'timestamp', key: 'timestamp', width: 200, sorter: true },
+  { title: 'Actor', dataIndex: 'actor', key: 'actor', width: 150 },
+  { title: 'Action', dataIndex: 'action', key: 'action', width: 200 },
+  { title: 'Resource', dataIndex: 'resource', key: 'resource', width: 180 },
+  { title: 'Outcome', dataIndex: 'outcome', key: 'outcome', width: 120, render: (outcome: string) => <Tag color={outcomeColors[outcome] || 'default'}>{outcome}</Tag> },
+]
+
+function TasksTable<T>({ endpoint, queryKey, columns, refetchInterval, emptyTitle, emptyDescription, pageSize = 20 }: { endpoint: string; queryKey: string; columns: ColumnType<T>[]; refetchInterval?: number; emptyTitle?: string; emptyDescription?: string; pageSize?: number }) {
+  const { data, isLoading, error } = useQuery<T[]>({
+    queryKey: [queryKey],
+    queryFn: async () => {
+      const response = await api.get(endpoint)
+      const payload = response.data?.data ?? response.data
+      return Array.isArray(payload) ? (payload as T[]) : []
+    },
+    refetchInterval,
+  })
+
+  return (
+    <Card>
+      <Table
+        columns={columns}
+        dataSource={data ?? []}
+        loading={isLoading}
+        rowKey="id"
+        pagination={{ pageSize }}
+        locale={{
+          emptyText: error ? (
+            <EmptyState
+              title="Not available"
+              description={`The ${endpoint} endpoint is not implemented yet (NOT_IMPLEMENTED). Data will appear here once the API exists.`}
+            />
+          ) : (
+            <EmptyState title={emptyTitle ?? 'No data'} description={emptyDescription} />
+          ),
+        }}
+      />
+    </Card>
+  )
+}
+
+function StatisticsTab() {
+  const { data } = useQuery({
+    queryKey: ['dashboard-stats'],
+    queryFn: async () => {
+      const response = await api.get('/dashboard/stats')
+      return response.data
+    },
+    retry: false,
+  })
+
+  const stats = data as { hosts?: { total: number }; vms?: { total: number }; containers?: { total: number }; tasks?: { total: number } } | undefined
+
+  return (
+    <Row gutter={[16, 16]}>
+      <Col xs={24} sm={12} lg={6}>
+        <Card><Statistic title="Hosts" value={stats?.hosts?.total ?? '—'} valueStyle={{ color: 'var(--ovcp-primary)' }} /></Card>
+      </Col>
+      <Col xs={24} sm={12} lg={6}>
+        <Card><Statistic title="Virtual Machines" value={stats?.vms?.total ?? '—'} valueStyle={{ color: 'var(--ovcp-success)' }} /></Card>
+      </Col>
+      <Col xs={24} sm={12} lg={6}>
+        <Card><Statistic title="Containers" value={stats?.containers?.total ?? '—'} valueStyle={{ color: 'var(--ovcp-info)' }} /></Card>
+      </Col>
+      <Col xs={24} sm={12} lg={6}>
+        <Card><Statistic title="Tasks" value={stats?.tasks?.total ?? '—'} valueStyle={{ color: 'var(--ovcp-warning)' }} /></Card>
+      </Col>
+    </Row>
+  )
+}
+
+export function Tasks() {
+  return (
+    <div>
+      <PageHeader title="Tasks" subtitle="Recent tasks, execution logs, metrics and audit" />
+      <Tabs
+        items={[
+          {
+            key: 'recent',
+            label: 'Recent Tasks',
+            children: (
+              <TasksTable<Task>
+                endpoint="/tasks"
+                queryKey="operations-tasks"
+                columns={taskColumns}
+                refetchInterval={10000}
+                emptyTitle="No recent tasks"
+                emptyDescription="Task execution results will appear here."
+              />
+            ),
+          },
+          {
+            key: 'statistics',
+            label: 'Statistics',
+            children: <StatisticsTab />,
+          },
+          {
+            key: 'logs',
+            label: 'Logs',
+            children: (
+              <TasksTable<LogEntry>
+                endpoint="/logs"
+                queryKey="operations-logs"
+                columns={logColumns}
+                refetchInterval={15000}
+                pageSize={50}
+                emptyTitle="No logs"
+                emptyDescription="Execution logs will appear here."
+              />
+            ),
+          },
+          {
+            key: 'audit',
+            label: 'Audit',
+            children: (
+              <TasksTable<AuditEntry>
+                endpoint="/audit"
+                queryKey="operations-audit"
+                columns={auditColumns}
+                emptyTitle="No audit entries"
+                emptyDescription="Audit trail will appear here."
+              />
+            ),
+          },
+        ]}
+      />
+    </div>
+  )
+}

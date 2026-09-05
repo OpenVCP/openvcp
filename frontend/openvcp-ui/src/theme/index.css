@@ -1,0 +1,251 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+/*
+ * OpenVCP color tokens — copied 1:1 from /opt/openvcp/branding.md (OBWS style
+ * guide). Do not approximate or invent values here; every hex code below must
+ * trace back to a documented entry in branding.md section 2.
+ */
+:root {
+  /* 2.1 Primary / accent */
+  --ovcp-primary: #4aaed9;
+  --ovcp-primary-hover: #7bc8f0;
+  --ovcp-primary-active: #3d9bc4;
+  --ovcp-accent: #4aaed9;
+
+  /* 2.1 Text */
+  --ovcp-text: #eaedf0;
+  --ovcp-text-secondary: #acbac3;
+  --ovcp-text-tertiary: #495865;
+
+  /* 2.2 Backgrounds */
+  --ovcp-bg: #1b2a32;
+  --ovcp-card: #17242b;
+  --ovcp-hover: #28404d;
+  --ovcp-border: #21333b;
+  --ovcp-bg-deep-1: #0f1922;
+  --ovcp-bg-deep-2: #0a1219;
+  --ovcp-header-bg: #00364d;
+
+  /* Sidebar (mirrors base/text/hover tokens above) */
+  --ovcp-sidebar-bg: #1b2a32;
+  --ovcp-sidebar-text: #eaedf0;
+  --ovcp-sidebar-muted: #acbac3;
+  --ovcp-sidebar-active: #28404d;
+
+  /* 2.3 Semantic status — bg/border/text are three DISTINCT values, per
+     branding.md table. Do not collapse them into one. */
+  --ovcp-success-bg: #1a3a00;
+  --ovcp-success-border: #1d5100;
+  --ovcp-success: #4cd400;
+
+  --ovcp-error-bg: #3d1214;
+  --ovcp-error-border: #c21d00;
+  --ovcp-error: #EA400D;
+
+  --ovcp-warning-bg: #3d2e00;
+  --ovcp-warning-border: #e8b339;
+  --ovcp-warning: #e8b339;
+
+  --ovcp-info-bg: #00355c;
+  --ovcp-info-border: #4aaed9;
+  --ovcp-info: #4aaed9;
+
+  /* Focus glow (3.9 Login inputs) */
+  --ovcp-focus-glow: rgba(74, 174, 217, .15);
+
+  /* Radii (4. Aparência Geral: default 3px) */
+  --ovcp-radius-sm: 3px;
+  --ovcp-radius-md: 3px;
+  --ovcp-radius-lg: 6px;
+
+  --ovcp-card-grid-gap: 12px;
+
+  /* Legacy aliases kept only for gradual migration of old class names. */
+  --ovcp-gray-50: #17242b;
+  --ovcp-gray-100: #1b2a32;
+  --ovcp-gray-200: #21333b;
+  --ovcp-gray-600: #acbac3;
+  --ovcp-gray-700: #acbac3;
+  --ovcp-gray-800: #495865;
+  --ovcp-gray-900: #eaedf0;
+  --ovcp-dark-bg: #0f1922;
+  --ovcp-dark-surface: #17242b;
+  --ovcp-dark-surface-2: #0a1219;
+  --ovcp-dark-text: #eaedf0;
+  --ovcp-dark-text-secondary: #acbac3;
+  --ovcp-dark-border: #21333b;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+  font-size: 14px;
+  line-height: 1.43;
+  color: var(--ovcp-text, var(--harbor-text, #eaedf0));
+  background-color: var(--ovcp-bg, var(--harbor-bg, #1b2a32));
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+code, pre, kbd, samp {
+  font-family: 'JetBrains Mono', 'SFMono-Regular', Consolas, monospace;
+  font-size: 13px;
+  line-height: 1.38;
+}
+
+a {
+  color: var(--ovcp-primary);
+  text-decoration: none;
+}
+
+a:hover {
+  color: var(--ovcp-primary-hover);
+}
+
+button {
+  font-family: inherit;
+  font-size: inherit;
+}
+
+input, select, textarea {
+  font-family: inherit;
+  font-size: inherit;
+}
+
+.ovcp-scrollbar::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+
+.ovcp-scrollbar::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+.ovcp-scrollbar::-webkit-scrollbar-thumb {
+  background: var(--ovcp-gray-400);
+  border-radius: 4px;
+}
+
+.ovcp-scrollbar::-webkit-scrollbar-thumb:hover {
+  background: var(--ovcp-gray-500);
+}
+
+.dark {
+  color-scheme: dark;
+}
+
+.dark body {
+  background-color: var(--ovcp-dark-bg);
+  color: var(--ovcp-dark-text);
+}
+
+.ant-layout {
+  background: var(--ovcp-gray-50, var(--ovcp-card, #17242b));
+}
+
+.dark .ant-layout {
+  background: var(--ovcp-dark-bg, var(--ovcp-header-bg, #00364d));
+}
+
+.ant-layout-sider {
+  background: var(--ovcp-sidebar-bg, var(--harbor-sidebar, #1b2a32)) !important;
+  border-right: 1px solid var(--ovcp-border, var(--harbor-border, #21333b));
+}
+
+.ant-menu-dark .ant-menu-item-selected {
+  background-color: var(--ovcp-sidebar-active, var(--harbor-active, #28404d)) !important;
+  color: var(--ovcp-sidebar-text, var(--harbor-text, #eaedf0));
+}
+
+.ant-card {
+  border-radius: var(--ovcp-radius-md);
+  box-shadow: 0 1px 3px rgba(0,0,0,0.08);
+  border: 1px solid var(--ovcp-gray-200, var(--harbor-border, #21333b));
+  background: var(--ovcp-card, var(--harbor-card, #17242b));
+}
+
+.dark .ant-card {
+  background: var(--ovcp-dark-surface, var(--harbor-card, #17242b));
+  border-color: var(--ovcp-dark-border, var(--harbor-border, #21333b));
+}
+
+.ant-menu {
+  font-size: 12px;
+}
+
+.ant-menu-item {
+  color: var(--ovcp-sidebar-text, var(--harbor-text, #eaedf0));
+}
+
+.ant-menu-item-selected {
+  background: var(--ovcp-sidebar-active, var(--harbor-active, #28404d));
+  color: var(--ovcp-sidebar-text, var(--harbor-text, #eaedf0));
+}
+
+.ant-menu-submenu-title {
+  color: var(--ovcp-sidebar-text, var(--harbor-text, #eaedf0));
+}
+
+.ant-table-thead > tr > th {
+  background: var(--ovcp-gray-100);
+  color: var(--ovcp-gray-700);
+  font-weight: 600;
+}
+
+.dark .ant-table-thead > tr > th {
+  background: var(--ovcp-dark-surface-2);
+  color: var(--ovcp-dark-text-secondary);
+}
+
+.ant-btn-primary {
+  background: var(--ovcp-primary);
+  border-color: var(--ovcp-primary);
+}
+
+.ant-btn-primary:hover,
+.ant-btn-primary:focus {
+  background: var(--ovcp-primary-hover);
+  border-color: var(--ovcp-primary-hover);
+}
+
+.ant-btn-dangerous {
+  background: var(--ovcp-error);
+  border-color: var(--ovcp-error);
+}
+
+.ant-btn-dangerous:hover,
+.ant-btn-dangerous:focus {
+  background: #C62828;
+  border-color: #C62828;
+}
+
+.status-running {
+  color: var(--ovcp-success);
+}
+
+.status-stopped {
+  color: var(--ovcp-gray-600);
+}
+
+.status-error {
+  color: var(--ovcp-error);
+}
+
+.status-warning {
+  color: var(--ovcp-warning);
+}
+
+.status-info {
+  color: var(--ovcp-info);
+}
+
+.mono {
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 13px;
+}

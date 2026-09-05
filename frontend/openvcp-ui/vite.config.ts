@@ -25,16 +25,22 @@ export default defineConfig({
     }
   },
   server: {
-    port: 3000,
+    port: 8443,
+    host: '0.0.0.0',
     proxy: {
       '/api': {
-        target: 'http://localhost:8443',
+        target: 'http://localhost:8081',
         changeOrigin: true,
         secure: false
       },
       '/ws': {
-        target: 'ws://localhost:8443',
+        target: 'ws://localhost:8081',
         ws: true
+      },
+      '/actuator': {
+        target: 'http://localhost:8081',
+        changeOrigin: true,
+        secure: false
       }
     }
   },

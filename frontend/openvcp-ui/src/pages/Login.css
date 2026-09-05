@@ -1,0 +1,53 @@
+/*
+ * Login page — minimalist centered card. Colors and spacing from branding.md.
+ */
+
+.login-page {
+  min-height: 100vh;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: var(--ovcp-bg);
+  padding: 24px;
+}
+
+.login-box {
+  width: 100%;
+  max-width: 360px;
+  background: var(--ovcp-card);
+  border: 1px solid var(--ovcp-border);
+  border-radius: var(--ovcp-radius-md);
+  padding: 32px 28px;
+}
+
+.login-brand {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  margin-bottom: 28px;
+}
+
+.login-brand-icon {
+  font-size: 24px;
+  color: var(--ovcp-primary);
+}
+
+.login-brand-name {
+  font-size: 1.2em;
+  font-weight: 600;
+  color: var(--ovcp-text);
+  letter-spacing: 0.3px;
+}
+
+.login-form .ant-form-item-label > label {
+  color: var(--ovcp-text-secondary);
+}
+
+.login-button {
+  display: block;
+  margin: 0 auto;
+  min-width: 120px;
+  letter-spacing: 0.5px;
+  font-weight: 600;
+}
