@@ -1,10 +1,12 @@
 package org.openvcp.manager.inventory.controller;
 
 import com.fasterxml.jackson.databind.JsonNode;
+import com.fasterxml.jackson.databind.ObjectMapper;
 import org.openvcp.manager.inventory.service.IncusClient;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
@@ -17,14 +19,15 @@ import java.util.Map;
 
 /**
  * Lists and manages the host's LXC/VM instances (source of truth: Incus).
- * Supports filtering by type: container | virtual-machine, plus lifecycle
- * operations (create, start, stop, restart, reset, delete, snapshot).
+ * Supports filtering by type, lifecycle operations, create (with full config),
+ * and reading/updating an instance's configuration.
  */
 @RestController
 @RequestMapping("/api/v1/instances")
 public class InstanceController {
 
     private final IncusClient incus;
+    private final ObjectMapper mapper = new ObjectMapper();
 
     public InstanceController(IncusClient incus) {
         this.incus = incus;
@@ -64,18 +67,114 @@ public class InstanceController {
         return Map.of("data", result);
     }
 
+    @GetMapping("/{name}")
+    public Map<String, Object> get(@PathVariable("name") String name) throws Exception {
+        JsonNode inst = incus.metadata("/1.0/instances/" + name);
+        JsonNode state = incus.metadata("/1.0/instances/" + name + "/state");
+
+        Map<String, Object> item = new LinkedHashMap<>();
+        item.put("id", name);
+        item.put("name", name);
+        item.put("type", inst.path("type").asText("container"));
+        item.put("status", inst.path("status").asText("").toLowerCase());
+        item.put("cpu", inst.path("config").path("limits.cpu").asText(""));
+        item.put("memory", inst.path("config").path("limits.memory").asText(""));
+        item.put("description", inst.path("description").asText(""));
+        item.put("profiles", inst.path("profiles"));
+        item.put("config", inst.path("config"));
+        item.put("devices", inst.path("devices"));
+        item.put("ip", extractIp(inst, state));
+        return item;
+    }
+
     @PostMapping
-    public Map<String, Object> create(@RequestBody Map<String, String> body) throws Exception {
-        String name = body.get("name");
-        String image = body.getOrDefault("image", "images:rockylinux/10");
-        String type = body.getOrDefault("type", "container");
+    public Map<String, Object> create(@RequestBody Map<String, Object> body) throws Exception {
+        String name = (String) body.get("name");
+        String image = (String) body.getOrDefault("image", "images:rockylinux/10");
+        String type = (String) body.getOrDefault("type", "container");
+
         boolean isFingerprint = image.matches("[0-9a-f]{64}");
-        String source = isFingerprint
-            ? String.format("{\"type\":\"image\",\"fingerprint\":\"%s\"}", image)
-            : String.format("{\"type\":\"image\",\"alias\":\"%s\"}", image);
-        String payload = String.format("{\"name\":\"%s\",\"type\":\"%s\",\"source\":%s}", name, type, source);
-        incus.post("/1.0/instances", payload);
+        Map<String, Object> source = new LinkedHashMap<>();
+        source.put("type", "image");
+        source.put(isFingerprint ? "fingerprint" : "alias", image);
+
+        Map<String, Object> payload = new LinkedHashMap<>();
+        payload.put("name", name);
+        payload.put("type", type);
+        payload.put("source", source);
+
+        Map<String, Object> config = new LinkedHashMap<>();
+        if (body.get("cpu") != null && !body.get("cpu").toString().isBlank()) {
+            config.put("limits.cpu", body.get("cpu").toString());
+        }
+        if (body.get("memory") != null && !body.get("memory").toString().isBlank()) {
+            config.put("limits.memory", body.get("memory").toString());
+        }
+        if (!config.isEmpty()) {
+            payload.put("config", config);
+        }
+
+        Map<String, Object> devices = buildDevices(body);
+        if (!devices.isEmpty()) {
+            payload.put("devices", devices);
+        }
+
+        incus.post("/1.0/instances", mapper.writeValueAsString(payload));
         return Map.of("message", "Instance creation started");
+    }
+
+    @PutMapping("/{name}")
+    public Map<String, Object> update(@PathVariable("name") String name,
+                                      @RequestBody Map<String, Object> body) throws Exception {
+        Map<String, Object> payload = new LinkedHashMap<>();
+
+        Map<String, Object> config = new LinkedHashMap<>();
+        if (body.get("cpu") != null && !body.get("cpu").toString().isBlank()) {
+            config.put("limits.cpu", body.get("cpu").toString());
+        }
+        if (body.get("memory") != null && !body.get("memory").toString().isBlank()) {
+            config.put("limits.memory", body.get("memory").toString());
+        }
+        if (!config.isEmpty()) {
+            payload.put("config", config);
+        }
+
+        if (body.get("description") != null) {
+            payload.put("description", body.get("description").toString());
+        }
+
+        Map<String, Object> devices = buildDevices(body);
+        if (!devices.isEmpty()) {
+            payload.put("devices", devices);
+        }
+
+        incus.put("/1.0/instances/" + name, mapper.writeValueAsString(payload));
+        return Map.of("message", "Instance updated");
+    }
+
+    private Map<String, Object> buildDevices(Map<String, Object> body) {
+        Map<String, Object> devices = new LinkedHashMap<>();
+
+        if (body.get("disk") != null && !body.get("disk").toString().isBlank()) {
+            Map<String, Object> root = new LinkedHashMap<>();
+            root.put("type", "disk");
+            root.put("path", "/");
+            root.put("pool", "default");
+            root.put("size", body.get("disk").toString() + "GiB");
+            devices.put("root", root);
+        }
+
+        if (body.get("network") != null && !body.get("network").toString().isBlank()) {
+            Map<String, Object> eth0 = new LinkedHashMap<>();
+            eth0.put("type", "nic");
+            eth0.put("network", body.get("network").toString());
+            if (body.get("ip") != null && !body.get("ip").toString().isBlank()) {
+                eth0.put("ipv4.address", body.get("ip").toString());
+            }
+            devices.put("eth0", eth0);
+        }
+
+        return devices;
     }
 
     @PostMapping("/{name}/start")
