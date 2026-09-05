@@ -1,0 +1,428 @@
+# CI Workflow
+
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pull-requests: write
+  checks: write
+  security-events: write
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  # ============================================================
+  # LINT & FORMAT
+  # ============================================================
+  lint:
+    name: Lint & Format
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Check shell scripts (shellcheck)
+        run: |
+          find . -name "*.sh" -not -path "./.git/*" -not -path "./node_modules/*" -not -path "./target/*" -not -path "./build/*" -not -path "./dist/*" | xargs shellcheck || true
+
+      - name: Check YAML (yamllint)
+        run: |
+          find . -name "*.yml" -o -name "*.yaml" | grep -v ".git" | grep -v "node_modules" | xargs yamllint || true
+
+      - name: Check Markdown (markdownlint)
+        run: |
+          find . -name "*.md" -not -path "./.git/*" -not -path "./node_modules/*" | xargs markdownlint || true
+
+      - name: Check Dockerfiles (hadolint)
+        run: |
+          find . -name "Dockerfile*" -o -name "Containerfile*" -o -name "docker-compose*.yml" | grep -v ".git" | xargs hadolint || true
+
+      - name: Check Terraform (terraform fmt -check)
+        if: hashFiles('**/*.tf') != ''
+        run: |
+          find . -name "*.tf" -not -path "./.git/*" | xargs -I {} dirname {} | sort -u | xargs -I {} terraform fmt -check -diff {} || true
+
+  # ============================================================
+  # SECURITY SCANS
+  # ============================================================
+  security:
+    name: Security Scans
+    runs-on: ubuntu-latest
+    permissions:
+      security-events: write
+      contents: read
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Run Trivy vulnerability scanner (filesystem)
+        uses: aquasecurity/trivy-action@master
+        with:
+          scan-type: 'fs'
+          scan-ref: '.'
+          format: 'sarif'
+          output: 'trivy-results.sarif'
+          severity: 'CRITICAL,HIGH'
+
+      - name: Upload Trivy results to GitHub Security
+        uses: github/codeql-action/upload-sarif@v3
+        with:
+          sarif_file: 'trivy-results.sarif'
+
+      - name: Run Gitleaks (secret scanning)
+        uses: gitleaks/gitleaks-action@v2
+        with:
+          config: '.github/gitleaks.toml'
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Run OWASP Dependency Check (Java)
+        if: hashFiles('backend/openvcp-manager/pom.xml') != ''
+        uses: dependency-check/Dependency-Check_Action@main
+        with:
+          project: 'openvcp-manager'
+          path: 'backend/openvcp-manager'
+          format: 'HTML'
+          out: 'dependency-check-report'
+          args: '--failOnCVSS 7'
+
+      - name: Upload Dependency Check Report
+        if: hashFiles('backend/openvcp-manager/pom.xml') != '' && always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: dependency-check-report
+          path: dependency-check-report/
+
+  # ============================================================
+  # BACKEND CI
+  # ============================================================
+  backend:
+    name: Backend (Spring Boot)
+    needs: [lint, security]
+    runs-on: ubuntu-latest
+    if: hashFiles('backend/openvcp-manager/pom.xml') != ''
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up JDK 21
+        uses: actions/setup-java@v4
+        with:
+          distribution: 'temurin'
+          java-version: '21'
+          cache: 'maven'
+
+      - name: Cache Maven packages
+        uses: actions/cache@v4
+        with:
+          path: ~/.m2/repository
+          key: ${{ runner.os }}-maven-${{ hashFiles('**/pom.xml') }}
+          restore-keys: |
+            ${{ runner.os }}-maven-
+
+      - name: Build with Maven
+        working-directory: backend/openvcp-manager
+        run: ./mvnw -B clean verify -DskipTests=false
+
+      - name: Run Tests
+        working-directory: backend/openvcp-manager
+        run: ./mvnw test
+
+      - name: Generate Test Report
+        if: always()
+        working-directory: backend/openvcp-manager
+        run: ./mvnw surefire-report:report-only
+
+      - name: Upload Test Results
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: backend-test-results
+          path: backend/openvcp-manager/**/target/surefire-reports/
+
+      - name: Upload Coverage Report
+        if: hashFiles('backend/openvcp-manager/**/target/site/jacoco/index.html') != ''
+        uses: actions/upload-artifact@v4
+        with:
+          name: backend-coverage
+          path: backend/openvcp-manager/**/target/site/jacoco/
+
+      - name: Build Docker Image
+        working-directory: backend/openvcp-manager
+        run: ./mvnw spring-boot:build-image -Dspring-boot.build-image.imageName=openvcp-manager:${{ github.sha }}
+
+  # ============================================================
+  # FRONTEND CI
+  # ============================================================
+  frontend:
+    name: Frontend (React + TypeScript)
+    needs: [lint, security]
+    runs-on: ubuntu-latest
+    if: hashFiles('frontend/openvcp-ui/package.json') != ''
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup pnpm
+        uses: pnpm/action-setup@v4
+        with:
+          version: 9
+          run_install: false
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: 'pnpm'
+          cache-dependency-path: frontend/openvcp-ui/pnpm-lock.yaml
+
+      - name: Install dependencies
+        working-directory: frontend/openvcp-ui
+        run: pnpm install --frozen-lockfile
+
+      - name: Type Check
+        working-directory: frontend/openvcp-ui
+        run: pnpm typecheck
+
+      - name: Lint
+        working-directory: frontend/openvcp-ui
+        run: pnpm lint
+
+      - name: Run Tests
+        working-directory: frontend/openvcp-ui
+        run: pnpm test --run
+
+      - name: Build
+        working-directory: frontend/openvcp-ui
+        run: pnpm build
+
+      - name: Upload Build Artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: frontend-dist
+          path: frontend/openvcp-ui/dist/
+
+  # ============================================================
+  # AGENT CI
+  # ============================================================
+  agent:
+    name: Agent (Go)
+    needs: [lint, security]
+    runs-on: ubuntu-latest
+    if: hashFiles('agent/openvcp-agent/go.mod') != ''
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up Go
+        uses: actions/setup-go@v5
+        with:
+          go-version: '1.22'
+          cache: true
+          cache-dependency-path: agent/openvcp-agent/go.sum
+
+      - name: Download dependencies
+        working-directory: agent/openvcp-agent
+        run: go mod download
+
+      - name: Run go vet
+        working-directory: agent/openvcp-agent
+        run: go vet ./...
+
+      - name: Run gofmt check
+        working-directory: agent/openvcp-agent
+        run: |
+          if [ -n "$(gofmt -l .)" ]; then
+            echo "Code is not formatted:"
+            gofmt -d .
+            exit 1
+          fi
+
+      - name: Run Tests
+        working-directory: agent/openvcp-agent
+        run: go test -v -race -coverprofile=coverage.out ./...
+
+      - name: Upload Coverage
+        uses: actions/upload-artifact@v4
+        with:
+          name: agent-coverage
+          path: agent/openvcp-agent/coverage.out
+
+      - name: Build Binaries
+        working-directory: agent/openvcp-agent
+        run: |
+          CGO_ENABLED=0 GOOS=linux GOARCH=amd64 go build -ldflags="-s -w" -o bin/openvcp-agent-linux-amd64 ./cmd/agent
+          CGO_ENABLED=0 GOOS=linux GOARCH=arm64 go build -ldflags="-s -w" -o bin/openvcp-agent-linux-arm64 ./cmd/agent
+
+      - name: Upload Binaries
+        uses: actions/upload-artifact@v4
+        with:
+          name: agent-binaries
+          path: agent/openvcp-agent/bin/
+
+  # ============================================================
+  # CLI CI
+  # ============================================================
+  cli:
+    name: CLI (Go)
+    needs: [lint, security]
+    runs-on: ubuntu-latest
+    if: hashFiles('cli/openvcp-cli/go.mod') != ''
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up Go
+        uses: actions/setup-go@v5
+        with:
+          go-version: '1.22'
+          cache: true
+          cache-dependency-path: cli/openvcp-cli/go.sum
+
+      - name: Download dependencies
+        working-directory: cli/openvcp-cli
+        run: go mod download
+
+      - name: Run Tests
+        working-directory: cli/openvcp-cli
+        run: go test -v -race ./...
+
+      - name: Build Binaries
+        working-directory: cli/openvcp-cli
+        run: |
+          CGO_ENABLED=0 GOOS=linux GOARCH=amd64 go build -ldflags="-s -w" -o bin/openvcp-cli-linux-amd64 ./cmd/openvcp-cli
+          CGO_ENABLED=0 GOOS=linux GOARCH=arm64 go build -ldflags="-s -w" -o bin/openvcp-cli-linux-arm64 ./cmd/openvcp-cli
+          CGO_ENABLED=0 GOOS=windows GOARCH=amd64 go build -ldflags="-s -w" -o bin/openvcp-cli-windows-amd64.exe ./cmd/openvcp-cli
+          CGO_ENABLED=0 GOOS=darwin GOARCH=amd64 go build -ldflags="-s -w" -o bin/openvcp-cli-darwin-amd64 ./cmd/openvcp-cli
+          CGO_ENABLED=0 GOOS=darwin GOARCH=arm64 go build -ldflags="-s -w" -o bin/openvcp-cli-darwin-arm64 ./cmd/openvcp-cli
+
+      - name: Upload Binaries
+        uses: actions/upload-artifact@v4
+        with:
+          name: cli-binaries
+          path: cli/openvcp-cli/bin/
+
+  # ============================================================
+  # TERRAFORM PROVIDER CI
+  # ============================================================
+  terraform:
+    name: Terraform Provider
+    needs: [lint, security]
+    runs-on: ubuntu-latest
+    if: hashFiles('terraform/terraform-provider-openvcp/go.mod') != ''
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up Go
+        uses: actions/setup-go@v5
+        with:
+          go-version: '1.22'
+          cache: true
+          cache-dependency-path: terraform/terraform-provider-openvcp/go.sum
+
+      - name: Download dependencies
+        working-directory: terraform/terraform-provider-openvcp
+        run: go mod download
+
+      - name: Run Tests
+        working-directory: terraform/terraform-provider-openvcp
+        run: go test -v ./...
+
+      - name: Build Provider
+        working-directory: terraform/terraform-provider-openvcp
+        run: |
+          CGO_ENABLED=0 GOOS=linux GOARCH=amd64 go build -o terraform-provider-openvcp_linux_amd64 .
+          CGO_ENABLED=0 GOOS=darwin GOARCH=amd64 go build -o terraform-provider-openvcp_darwin_amd64 .
+          CGO_ENABLED=0 GOOS=windows GOARCH=amd64 go build -o terraform-provider-openvcp_windows_amd64.exe .
+
+      - name: Upload Provider Binaries
+        uses: actions/upload-artifact@v4
+        with:
+          name: terraform-provider-binaries
+          path: terraform/terraform-provider-openvcp/terraform-provider-openvcp_*
+
+  # ============================================================
+  # APPLIANCE CI
+  # ============================================================
+  appliance:
+    name: Appliance
+    needs: [lint]
+    runs-on: ubuntu-latest
+    if: hashFiles('appliance/installer/Makefile') != ''
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Build Appliance ISO
+        working-directory: appliance/installer
+        run: make iso
+
+      - name: Generate Checksums
+        working-directory: appliance/installer
+        run: |
+          sha256sum build/*.iso > build/SHA256SUMS
+          cat build/SHA256SUMS
+
+      - name: Upload Appliance Artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: appliance-iso
+          path: appliance/installer/build/
+
+  # ============================================================
+  # DOCUMENTATION CI
+  # ============================================================
+  docs:
+    name: Documentation
+    needs: [lint]
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Check for broken links
+        uses: lycheeverse/lychee-action@v1
+        with:
+          args: '--verbose --max-concurrency 10'
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Validate Mermaid diagrams
+        run: |
+          find docs -name "*.md" -exec grep -l "mermaid" {} \; | xargs -I {} npx @mermaid-js/mermaid-cli -i {} -o /dev/null || true
+
+  # ============================================================
+  # INTEGRATION TESTS (requires full stack)
+  # ============================================================
+  integration:
+    name: Integration Tests
+    needs: [backend, frontend, agent]
+    runs-on: ubuntu-latest
+    if: false  # Enable when Testcontainers setup is ready
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Start Test Stack
+        run: |
+          docker compose -f docker-compose.test.yml up -d
+          sleep 30
+
+      - name: Run Integration Tests
+        run: |
+          # Backend integration tests
+          cd backend/openvcp-manager && ./mvnw verify -Pintegration-tests
+
+      - name: Stop Test Stack
+        if: always()
+        run: docker compose -f docker-compose.test.yml down -v

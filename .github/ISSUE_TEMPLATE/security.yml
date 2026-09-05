@@ -1,0 +1,62 @@
+---
+name: Security Issue
+description: Report a security vulnerability (use private reporting for sensitive issues)
+title: "[SECURITY] "
+labels: ["security"]
+assignees: []
+body:
+  - type: markdown
+    attributes:
+      value: |
+        **⚠️ For sensitive security vulnerabilities, please use [GitHub Security Advisories](https://github.com/rsdenck/openvcp/security/advisories/new) instead of this public form.**
+
+        Use this form only for non-sensitive security improvements or hardening suggestions.
+
+  - type: dropdown
+    id: severity
+    attributes:
+      label: Severity (Self-Assessment)
+      options:
+        - Critical (RCE, authentication bypass, data breach)
+        - High (Privilege escalation, significant data exposure)
+        - Medium (Information disclosure, DoS)
+        - Low (Minor information leak, hardening opportunity)
+    validations:
+      required: true
+
+  - type: textarea
+    id: description
+    attributes:
+      label: Description
+      description: Describe the security issue
+      placeholder: |
+        What is the vulnerability?
+        How can it be exploited?
+        What is the impact?
+    validations:
+      required: true
+
+  - type: textarea
+    id: reproduction
+    attributes:
+      label: Reproduction Steps
+      placeholder: |
+        1. ...
+        2. ...
+        3. ...
+
+  - type: textarea
+    id: mitigation
+    attributes:
+      label: Suggested Mitigation
+      placeholder: How should this be fixed?
+
+  - type: checkboxes
+    id: checklist
+    attributes:
+      label: Checklist
+      options:
+        - label: This is not a sensitive vulnerability requiring private disclosure
+          required: true
+        - label: I have not publicly disclosed this issue elsewhere
+          required: true

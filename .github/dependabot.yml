@@ -1,0 +1,126 @@
+# Dependabot Configuration
+
+version: 2
+updates:
+  # GitHub Actions
+  - package-ecosystem: "github-actions"
+    directory: "/"
+    schedule:
+      interval: "weekly"
+      day: "monday"
+      time: "04:00"
+    open-pull-requests-limit: 10
+    labels:
+      - "dependencies"
+      - "github-actions"
+    commit-message:
+      prefix: "ci(deps):"
+      include: "scope"
+
+  # Docker (Containerfiles, docker-compose)
+  - package-ecosystem: "docker"
+    directory: "/"
+    schedule:
+      interval: "weekly"
+      day: "monday"
+      time: "04:30"
+    open-pull-requests-limit: 5
+    labels:
+      - "dependencies"
+      - "docker"
+    commit-message:
+      prefix: "ci(deps):"
+      include: "scope"
+
+  # Maven (Backend)
+  - package-ecosystem: "maven"
+    directory: "/backend/openvcp-manager"
+    schedule:
+      interval: "weekly"
+      day: "monday"
+      time: "05:00"
+    open-pull-requests-limit: 10
+    labels:
+      - "dependencies"
+      - "backend"
+      - "java"
+    commit-message:
+      prefix: "ci(deps):"
+      include: "scope"
+
+  # npm/pnpm (Frontend)
+  - package-ecosystem: "npm"
+    directory: "/frontend/openvcp-ui"
+    schedule:
+      interval: "weekly"
+      day: "monday"
+      time: "05:30"
+    open-pull-requests-limit: 10
+    labels:
+      - "dependencies"
+      - "frontend"
+      - "node"
+    commit-message:
+      prefix: "ci(deps):"
+      include: "scope"
+
+  # Go (Agent, CLI, Terraform)
+  - package-ecosystem: "gomod"
+    directory: "/agent/openvcp-agent"
+    schedule:
+      interval: "weekly"
+      day: "monday"
+      time: "06:00"
+    open-pull-requests-limit: 5
+    labels:
+      - "dependencies"
+      - "agent"
+      - "go"
+    commit-message:
+      prefix: "ci(deps):"
+      include: "scope"
+
+  - package-ecosystem: "gomod"
+    directory: "/cli/openvcp-cli"
+    schedule:
+      interval: "weekly"
+      day: "monday"
+      time: "06:00"
+    open-pull-requests-limit: 5
+    labels:
+      - "dependencies"
+      - "cli"
+      - "go"
+    commit-message:
+      prefix: "ci(deps):"
+      include: "scope"
+
+  - package-ecosystem: "gomod"
+    directory: "/terraform/terraform-provider-openvcp"
+    schedule:
+      interval: "weekly"
+      day: "monday"
+      time: "06:00"
+    open-pull-requests-limit: 5
+    labels:
+      - "dependencies"
+      - "terraform"
+      - "go"
+    commit-message:
+      prefix: "ci(deps):"
+      include: "scope"
+
+  # Terraform
+  - package-ecosystem: "terraform"
+    directory: "/terraform"
+    schedule:
+      interval: "weekly"
+      day: "monday"
+      time: "06:30"
+    open-pull-requests-limit: 5
+    labels:
+      - "dependencies"
+      - "terraform"
+    commit-message:
+      prefix: "ci(deps):"
+      include: "scope"

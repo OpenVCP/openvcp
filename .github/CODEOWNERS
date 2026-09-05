@@ -1,0 +1,41 @@
+# OpenVCP CODEOWNERS
+# These users/groups will be automatically requested for review on PRs
+
+# Global owners
+* @rsdenck
+
+# Backend
+/backend/ @rsdenck
+
+# Frontend
+/frontend/ @rsdenck
+
+# Agent
+/agent/ @rsdenck
+
+# CLI
+/cli/ @rsdenck
+
+# Terraform Provider
+/terraform/ @rsdenck
+
+# Appliance
+/appliance/ @rsdenck
+
+# Documentation
+/docs/ @rsdenck
+
+# CI/CD
+/.github/ @rsdenck
+
+# Scripts
+/scripts/ @rsdenck
+
+# Tests
+/tests/ @rsdenck
+
+# Infrastructure
+/infrastructure/ @rsdenck
+
+# Deploy
+/deploy/ @rsdenck

@@ -1,0 +1,67 @@
+# Environment
+.env
+.env.*
+!.env.example
+
+# Secrets
+*.secret
+*.secrets
+*.key
+*.pem
+credentials.*
+secrets.*
+
+# Java
+target/
+*.class
+
+# Node
+node_modules/
+dist/
+build/
+coverage/
+
+# IDE
+.idea/
+.vscode/
+*.swp
+*.swo
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Logs
+*.log
+logs/
+
+# Temporary
+tmp/
+temp/
+
+# Runtime
+run/
+*.pid
+
+# Terraform
+.terraform/
+*.tfstate
+*.tfstate.*
+crash.log
+
+# Docker
+docker-compose.override.yml
+
+# Generated
+generated/
+artifacts/
+
+# Build artifacts
+*.jar
+*.iso
+*.tar.gz
+*.war
+*.ear
+
+# gh.md contains credentials - DO NOT COMMIT
+gh.md
