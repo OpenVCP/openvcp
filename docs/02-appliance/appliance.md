@@ -73,7 +73,7 @@ The OpenVCP Appliance is a pre-packaged, hardened Linux distribution that includ
 /etc/openvcp/
 ├── manager.yaml          # Manager config
 ├── agent.yaml            # Agent config
-├── incus/                # Incus config (preseed)
+├── engine/                # Engine config (preseed)
 ├── postgresql/           # Postgres config
 ├── redis/                # Redis config
 ├── prometheus/           # Prometheus config

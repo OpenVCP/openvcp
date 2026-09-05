@@ -43,7 +43,7 @@ export function ApiKeys() {
       queryKey="api-keys"
       columns={columns}
       rowKey="id"
-      actions={<Button type="primary" icon={<PlusOutlined />}>Create API Key</Button>}
+      actions={<Button type="primary" size="small" icon={<PlusOutlined />}>Create API Key</Button>}
     />
   )
 }

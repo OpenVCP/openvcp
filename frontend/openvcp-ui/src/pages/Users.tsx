@@ -40,7 +40,7 @@ export function Users() {
       queryKey="users"
       columns={columns}
       rowKey="id"
-      actions={<Button type="primary" icon={<PlusOutlined />}>Add User</Button>}
+      actions={<Button type="primary" size="small" icon={<PlusOutlined />}>Add User</Button>}
     />
   )
 }

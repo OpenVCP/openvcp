@@ -46,7 +46,7 @@
 | Package | Responsibility |
 |---------|----------------|
 | `host` | Registration, heartbeat, maintenance mode, system info |
-| `incus` | Incus client wrapper, instance lifecycle, console, metrics |
+| `engine` | Engine client wrapper, instance lifecycle, console, metrics |
 | `network` | OVN northbound, bridge/VLAN/VXLAN config, IPAM allocation |
 | `storage` | Volume operations, snapshot/backup, pool management |
 | `metrics` | Collection (host, instance, network, storage) → Prometheus |

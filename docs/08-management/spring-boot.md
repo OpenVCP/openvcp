@@ -164,7 +164,7 @@ CREATE TABLE instances (
   status VARCHAR(30) NOT NULL,
   config JSONB DEFAULT '{}',
   resources JSONB DEFAULT '{}',  -- CPU, memory, disk
-  incus_project VARCHAR(100),
+  openvcp_project VARCHAR(100),
   created_at TIMESTAMPTZ DEFAULT NOW(),
   updated_at TIMESTAMPTZ DEFAULT NOW(),
   deleted_at TIMESTAMPTZ

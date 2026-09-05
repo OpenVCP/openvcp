@@ -28,7 +28,7 @@
 
 ### Incus Certificates (if remote)
 - Manager provisions client cert for Agent
-- Stored in `/etc/openvcp/certs/incus-client.{pem,key}`
+- Stored in `/etc/openvcp/certs/engine-client.{pem,key}`
 - Same rotation schedule
 
 ## File Permissions

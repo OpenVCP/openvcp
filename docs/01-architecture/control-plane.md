@@ -124,7 +124,7 @@ agent/openvcp-agent/
 ├── cmd/agent/                    # Main entry point
 ├── internal/
 │   ├── host/                     # Host registration, heartbeat
-│   ├── incus/                    # Incus client wrapper
+│   ├── engine/                    # Engine client wrapper
 │   ├── network/                  # Network management
 │   ├── storage/                  # Storage management
 │   ├── metrics/                  # Metrics collection
@@ -132,7 +132,7 @@ agent/openvcp-agent/
 │   ├── grpc/                     # gRPC server/client
 │   └── config/                   # Configuration
 ├── pkg/
-│   ├── incus/                    # Generated Incus Go client
+│   ├── engine/                    # Generated Engine Go client
 │   └── proto/                    # Generated gRPC stubs
 ├── scripts/                      # Systemd, logrotate, install
 └── Dockerfile / Containerfile
@@ -142,7 +142,7 @@ agent/openvcp-agent/
 - **Go**: 1.22+
 - **gRPC**: google.golang.org/grpc, grpc-go/health, grpc-go/reflection
 - **mTLS**: crypto/tls, x509, auto-rotation via Manager CA
-- **Incus Client**: github.com/lxc/incus/v6/client (or generated)
+- **Engine Client**: github.com/lxc/incus/v6/client (or generated)
 - **Metrics**: github.com/prometheus/client_golang
 - **Logging**: github.com/rs/zerolog
 - **Config**: github.com/spf13/viper (file, env, flags)

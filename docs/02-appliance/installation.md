@@ -72,7 +72,7 @@
 #### On Manager Node
 ```bash
 # Install dependencies
-dnf install -y java-21-openjdk postgresql-server redis incus
+dnf install -y java-21-openjdk postgresql-server redis openvcp-engine
 
 # Initialize PostgreSQL
 postgresql-setup --initdb
@@ -96,10 +96,10 @@ cp target/openvcp-manager.jar /opt/openvcp/manager/
 #### On Worker Hosts
 ```bash
 # Install Incus
-dnf install -y incus
+dnf install -y openvcp-engine
 
 # Configure Incus (preseed)
-cat > /etc/incus/preseed.yaml <<EOF
+cat > /etc/openvcp/engine-preseed.yaml <<EOF
 config:
   core.https_address: "[::]:8443"
   core.trust_password: "changeme"
@@ -107,18 +107,18 @@ storage_pools:
   - name: default
     driver: dir
 networks:
-  - name: incusbr0
+  - name: openvcpbr0
     type: bridge
-    bridge: incusbr0
+    bridge: openvcpbr0
 profiles:
   - name: default
     devices:
       eth0:
         name: eth0
-        network: incusbr0
+        network: openvcpbr0
         type: nic
 EOF
-incus admin init --preseed < /etc/incus/preseed.yaml
+openvcp-engine admin init --preseed < /etc/openvcp/engine-preseed.yaml
 
 # Install Agent
 cd agent/openvcp-agent
@@ -160,7 +160,7 @@ all:
 ### Verify Installation
 ```bash
 # Check services
-systemctl status openvcp-manager openvcp-agent incus postgresql redis
+systemctl status openvcp-manager openvcp-agent openvcp-engine postgresql redis
 
 # Check API
 curl -k https://localhost/api/v1/health
@@ -212,18 +212,18 @@ journalctl -u openvcp-agent -f
 ### Incus Issues
 ```bash
 # Check Incus logs
-journalctl -u incus -f
-incus info
+journalctl -u openvcp-engine -f
+openvcp-engine info
 ```
 
 ## Uninstall
 ```bash
 # Stop services
-systemctl stop openvcp-manager openvcp-agent incus postgresql redis
+systemctl stop openvcp-manager openvcp-agent openvcp-engine postgresql redis
 
 # Remove packages
-dnf remove -y openvcp-manager openvcp-agent incus
+dnf remove -y openvcp-manager openvcp-agent openvcp-engine
 
 # Remove data (CAREFUL)
-rm -rf /var/lib/openvcp /etc/openvcp /var/lib/incus /var/lib/pgsql /var/lib/redis
+rm -rf /var/lib/openvcp /etc/openvcp /var/lib/openvcp-engine /var/lib/pgsql /var/lib/redis
 ```

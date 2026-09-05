@@ -37,7 +37,7 @@ export function Roles() {
       queryKey="roles"
       columns={columns}
       rowKey="id"
-      actions={<Button type="primary" icon={<PlusOutlined />}>Add Role</Button>}
+      actions={<Button type="primary" size="small" icon={<PlusOutlined />}>Add Role</Button>}
     />
   )
 }

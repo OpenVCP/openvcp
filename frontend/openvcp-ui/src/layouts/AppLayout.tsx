@@ -159,7 +159,7 @@ export function AppLayout() {
 
   const brand = (
     <Space size={10}>
-      <CloudServerOutlined style={{ color: 'var(--ovcp-primary)', fontSize: 22 }} />
+      <img src="/logo_openvcp.png" alt="OpenVCP" style={{ height: 30, width: 'auto' }} />
       <span
         style={{
           fontSize: 18,

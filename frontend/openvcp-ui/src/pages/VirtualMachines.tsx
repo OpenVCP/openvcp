@@ -56,7 +56,7 @@ export function VirtualMachines() {
       queryKey="vms"
       columns={columns}
       rowKey="id"
-      actions={<Button type="primary" icon={<PlusOutlined />}>Create VM</Button>}
+      actions={<Button type="primary" size="small" icon={<PlusOutlined />}>Create VM</Button>}
     />
   )
 }

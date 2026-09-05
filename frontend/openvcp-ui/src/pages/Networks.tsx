@@ -43,7 +43,7 @@ export function Networks() {
       queryKey="networks"
       columns={columns}
       rowKey="id"
-      actions={<Button type="primary" icon={<PlusOutlined />}>Create Network</Button>}
+      actions={<Button type="primary" size="small" icon={<PlusOutlined />}>Create Network</Button>}
     />
   )
 }

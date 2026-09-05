@@ -24,7 +24,7 @@ export function Settings() {
             <Input value={user?.roles?.join(', ') || ''} disabled />
           </Form.Item>
           <Divider />
-          <Button type="primary" icon={<KeyOutlined />} onClick={() => message.info('Password change not implemented (NOT_IMPLEMENTED)')}>
+          <Button type="primary" size="small" icon={<KeyOutlined />} onClick={() => message.info('Password change not implemented (NOT_IMPLEMENTED)')}>
             Change Password
           </Button>
         </Form>

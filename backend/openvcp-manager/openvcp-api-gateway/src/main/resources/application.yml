@@ -53,30 +53,10 @@ spring:
         max-idle: 10
         min-idle: 2
 
-  security:
-    oauth2:
-      resourceserver:
-        jwt:
-          issuer-uri: ${OIDC_ISSUER_URI:}
-          jwk-set-uri: ${OIDC_JWKS_URI:}
-
   servlet:
     multipart:
       max-file-size: 100MB
       max-request-size: 100MB
-
-server:
-  port: ${SERVER_PORT:8443}
-  ssl:
-    enabled: ${SSL_ENABLED:true}
-    key-store: ${SSL_KEY_STORE:classpath:keystore.p12}
-    key-store-password: ${SSL_KEY_STORE_PASSWORD:}
-    key-store-type: PKCS12
-    key-alias: ${SSL_KEY_ALIAS:openvcp}
-  compression:
-    enabled: true
-    mime-types: application/json,application/xml,text/html,text/xml,text/plain
-  forward-headers-strategy: native
 
 management:
   endpoints:
@@ -91,6 +71,9 @@ management:
         enabled: true
     prometheus:
       enabled: true
+  health:
+    ldap:
+      enabled: false
   metrics:
     tags:
       application: ${spring.application.name}
@@ -125,6 +108,12 @@ openvcp:
     reconciler:
       interval: 300s
       batch-size: 100
+  inventory:
+    incus:
+      base-url: ${INCUS_URL:https://10.124.0.1:8445}
+      keystore-path: ${INCUS_KEYSTORE:/etc/openvcp/incus/manager.p12}
+      keystore-password: ${INCUS_KEYSTORE_PASSWORD:changeit}
+      server-ca-path: ${INCUS_SERVER_CA:/etc/openvcp/incus/incus-server.crt}
 
 springdoc:
   api-docs:
@@ -135,3 +124,6 @@ springdoc:
     tags-sorter: alpha
   packages-to-scan: org.openvcp.manager.api
   paths-to-match: /api/v1/**
+
+server:
+  port: ${SERVER_PORT:8081}

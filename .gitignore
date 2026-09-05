@@ -65,3 +65,11 @@ artifacts/
 
 # gh.md contains credentials - DO NOT COMMIT
 gh.md
+# Incus client certs/keys (do not commit)
+incus/
+*.p12
+
+# Stale static UI build artifacts inside manager resources (UI served by openvcp-ui LXC)
+backend/openvcp-manager/openvcp-api-gateway/src/main/resources/assets/
+backend/openvcp-manager/openvcp-api-gateway/src/main/resources/index.html
+backend/openvcp-manager/openvcp-api-gateway/src/main/resources/frontend/

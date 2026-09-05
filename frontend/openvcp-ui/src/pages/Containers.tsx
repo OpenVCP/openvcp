@@ -57,7 +57,7 @@ export function Containers() {
       queryKey="containers"
       columns={columns}
       rowKey="id"
-      actions={<Button type="primary" icon={<PlusOutlined />}>Create Container</Button>}
+      actions={<Button type="primary" size="small" icon={<PlusOutlined />}>Create Container</Button>}
       emptyTitle="No containers"
       emptyDescription={`Incus containers (e.g. ${ecosystem}) will appear here once the instances API is available.`}
     />

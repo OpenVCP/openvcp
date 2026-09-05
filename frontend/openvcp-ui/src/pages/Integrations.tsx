@@ -43,7 +43,7 @@ export function Integrations() {
       queryKey="integrations"
       columns={columns}
       rowKey="id"
-      actions={<Button type="primary" icon={<PlusOutlined />}>Add Integration</Button>}
+      actions={<Button type="primary" size="small" icon={<PlusOutlined />}>Add Integration</Button>}
     />
   )
 }

@@ -52,7 +52,7 @@ export function Vdcs() {
       queryKey="vdcs"
       columns={columns}
       rowKey="id"
-      actions={<Button type="primary" icon={<PlusOutlined />}>Add VDC</Button>}
+      actions={<Button type="primary" size="small" icon={<PlusOutlined />}>Add VDC</Button>}
     />
   )
 }

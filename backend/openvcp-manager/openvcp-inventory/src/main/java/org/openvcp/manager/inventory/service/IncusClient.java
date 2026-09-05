@@ -1,0 +1,144 @@
+package org.openvcp.manager.inventory.service;
+
+import com.fasterxml.jackson.databind.JsonNode;
+import com.fasterxml.jackson.databind.ObjectMapper;
+import org.openvcp.manager.inventory.config.IncusProperties;
+import org.springframework.stereotype.Service;
+
+import javax.net.ssl.KeyManagerFactory;
+import javax.net.ssl.SSLContext;
+import javax.net.ssl.SSLEngine;
+import javax.net.ssl.TrustManager;
+import javax.net.ssl.X509ExtendedTrustManager;
+import java.io.InputStream;
+import java.net.Socket;
+import java.net.URI;
+import java.net.http.HttpClient;
+import java.net.http.HttpRequest;
+import java.net.http.HttpResponse;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.security.KeyStore;
+import java.security.SecureRandom;
+import java.security.cert.Certificate;
+import java.security.cert.CertificateException;
+import java.security.cert.CertificateFactory;
+import java.security.cert.X509Certificate;
+import java.time.Duration;
+import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.Collection;
+import java.util.List;
+
+/**
+ * Thin HTTP client for the local Incus REST API, authenticated with a client
+ * certificate. The Incus server certificate is pinned so the Manager can talk
+ * to the hypervisor without depending on its self-signed certificate's SANs.
+ */
+@Service
+public class IncusClient {
+
+    private final IncusProperties props;
+    private final ObjectMapper mapper = new ObjectMapper();
+    private final HttpClient httpClient;
+
+    public IncusClient(IncusProperties props) throws Exception {
+        this.props = props;
+        this.httpClient = HttpClient.newBuilder()
+            .sslContext(buildSslContext())
+            .connectTimeout(Duration.ofSeconds(10))
+            .build();
+    }
+
+    public JsonNode get(String path) throws Exception {
+        HttpRequest request = HttpRequest.newBuilder()
+            .uri(URI.create(props.getBaseUrl() + path))
+            .header("Accept", "application/json")
+            .GET()
+            .build();
+        HttpResponse<String> response = httpClient.send(request, HttpResponse.BodyHandlers.ofString());
+        if (response.statusCode() != 200) {
+            throw new RuntimeException("Incus API error " + response.statusCode() + ": " + response.body());
+        }
+        return mapper.readTree(response.body());
+    }
+
+    public JsonNode metadata(String path) throws Exception {
+        return get(path).path("metadata");
+    }
+
+    public String serverName() throws Exception {
+        return metadata("/1.0").path("environment").path("server_name").asText("openvcp");
+    }
+
+    private SSLContext buildSslContext() throws Exception {
+        KeyStore ks = KeyStore.getInstance("PKCS12");
+        try (InputStream is = Files.newInputStream(Path.of(props.getKeystorePath()))) {
+            ks.load(is, props.getKeystorePassword().toCharArray());
+        }
+        KeyManagerFactory kmf = KeyManagerFactory.getInstance(KeyManagerFactory.getDefaultAlgorithm());
+        kmf.init(ks, props.getKeystorePassword().toCharArray());
+
+        SSLContext sslContext = SSLContext.getInstance("TLS");
+        sslContext.init(kmf.getKeyManagers(), buildPinnedTrustManagers(), new SecureRandom());
+        return sslContext;
+    }
+
+    private TrustManager[] buildPinnedTrustManagers() throws Exception {
+        CertificateFactory cf = CertificateFactory.getInstance("X.509");
+        List<X509Certificate> pinned = new ArrayList<>();
+        try (InputStream is = Files.newInputStream(Path.of(props.getServerCaPath()))) {
+            Collection<? extends Certificate> certs = cf.generateCertificates(is);
+            for (Certificate c : certs) {
+                pinned.add((X509Certificate) c);
+            }
+        }
+
+        TrustManager trustManager = new X509ExtendedTrustManager() {
+            @Override
+            public void checkClientTrusted(X509Certificate[] chain, String authType, Socket socket) {
+            }
+
+            @Override
+            public void checkServerTrusted(X509Certificate[] chain, String authType, Socket socket) throws CertificateException {
+                checkPinned(chain);
+            }
+
+            @Override
+            public void checkClientTrusted(X509Certificate[] chain, String authType, SSLEngine engine) {
+            }
+
+            @Override
+            public void checkServerTrusted(X509Certificate[] chain, String authType, SSLEngine engine) throws CertificateException {
+                checkPinned(chain);
+            }
+
+            @Override
+            public void checkClientTrusted(X509Certificate[] chain, String authType) {
+            }
+
+            @Override
+            public void checkServerTrusted(X509Certificate[] chain, String authType) throws CertificateException {
+                checkPinned(chain);
+            }
+
+            @Override
+            public X509Certificate[] getAcceptedIssuers() {
+                return pinned.toArray(new X509Certificate[0]);
+            }
+
+            private void checkPinned(X509Certificate[] chain) throws CertificateException {
+                if (chain == null || chain.length == 0) {
+                    throw new CertificateException("Empty certificate chain");
+                }
+                for (X509Certificate c : pinned) {
+                    if (Arrays.equals(c.getEncoded(), chain[0].getEncoded())) {
+                        return;
+                    }
+                }
+                throw new CertificateException("Untrusted Incus server certificate");
+            }
+        };
+        return new TrustManager[]{trustManager};
+    }
+}

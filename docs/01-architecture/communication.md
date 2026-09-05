@@ -53,12 +53,12 @@
 ## Agent ↔ Incus
 
 ### Local (Unix Socket)
-- **Socket**: `/var/lib/incus/unix.socket`
+- **Socket**: `/var/lib/openvcp/engine.sock`
 - **Protocol**: HTTP/1.1 over Unix domain socket
-- **Authentication**: Peer credentials (SO_PEERCRED) — Agent runs in `incus-admin` group
+- **Authentication**: Peer credentials (SO_PEERCRED) — Agent runs in `openvcp-engine` group
 
 ### Remote (HTTPS)
-- **Endpoint**: `https://incus-cluster:8443`
+- **Endpoint**: `https://openvcp-engine-cluster:8443`
 - **Protocol**: HTTPS with client certificate
 - **Certificate**: Incus trust password or pre-seeded cert
 

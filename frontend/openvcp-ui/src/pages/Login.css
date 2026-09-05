@@ -22,15 +22,17 @@
 
 .login-brand {
   display: flex;
+  flex-direction: column;
   align-items: center;
   justify-content: center;
-  gap: 10px;
+  gap: 12px;
   margin-bottom: 28px;
 }
 
-.login-brand-icon {
-  font-size: 24px;
-  color: var(--ovcp-primary);
+.login-brand-logo {
+  display: block;
+  width: 110px;
+  height: auto;
 }
 
 .login-brand-name {

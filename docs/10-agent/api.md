@@ -225,7 +225,7 @@ message Network {
   string type = 3;
   NetworkConfig config = 4;
   string description = 5;
-  string managed_by = 6;  // "openvcp" | "incus" | "external"
+  string managed_by = 6;  // "openvcp" | "engine" | "external"
   string status = 7;
   map<string, string> metadata = 8;
   int64 created_at = 9;

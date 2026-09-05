@@ -1,5 +1,5 @@
 import { Form, Input, Button, message } from 'antd'
-import { LockOutlined, UserOutlined, CloudServerOutlined } from '@ant-design/icons'
+import { LockOutlined, UserOutlined } from '@ant-design/icons'
 import { useAuthStore } from '../store/authStore'
 import { useState } from 'react'
 import './Login.css'
@@ -24,7 +24,7 @@ export function Login() {
     <div className="login-page">
       <div className="login-box">
         <div className="login-brand">
-          <CloudServerOutlined className="login-brand-icon" />
+          <img src="/logo_openvcp.png" alt="OpenVCP" className="login-brand-logo" />
           <span className="login-brand-name">OpenVCP</span>
         </div>
 

@@ -70,6 +70,7 @@ const openvcpTheme = {
     Card: {
       colorBgContainer: '#17242b',
       colorBorderSecondary: '#21333b',
+      paddingLG: 16,
     },
     Input: {
       colorBgContainer: '#1b2a32',
@@ -79,6 +80,7 @@ const openvcpTheme = {
       activeShadow: '0 0 0 2px rgba(74,174,217,.15)',
     },
     Button: {
+      controlHeight: 28,
       colorPrimaryHover: '#7bc8f0',
       colorPrimaryActive: '#3d9bc4',
       defaultBorderColor: '#21333b',
@@ -91,6 +93,8 @@ const openvcpTheme = {
       headerColor: '#495865',
       rowHoverBg: '#1e303a',
       borderColor: '#21333b',
+      cellPaddingBlock: 8,
+      cellPaddingInline: 12,
     },
   },
 } as const

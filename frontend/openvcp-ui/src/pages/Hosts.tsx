@@ -61,7 +61,7 @@ export function Hosts() {
       queryKey="hosts"
       columns={columns}
       rowKey="id"
-      actions={<Button type="primary" icon={<PlusOutlined />}>Register Host</Button>}
+      actions={<Button type="primary" size="small" icon={<PlusOutlined />}>Register Host</Button>}
     />
   )
 }

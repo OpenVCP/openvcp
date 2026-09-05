@@ -52,7 +52,7 @@ export function Storage() {
       queryKey="storage-pools"
       columns={columns}
       rowKey="id"
-      actions={<Button type="primary" icon={<PlusOutlined />}>Create Pool</Button>}
+      actions={<Button type="primary" size="small" icon={<PlusOutlined />}>Create Pool</Button>}
     />
   )
 }

@@ -105,8 +105,8 @@ manager:
   client_cert: "/etc/openvcp/certs/agent-cert.pem"
   client_key: "/etc/openvcp/certs/agent-key.pem"
   
-incus:
-  socket: "/var/lib/incus/unix.socket"
+engine:
+  socket: "/var/lib/openvcp/engine.sock"
   project: "openvcp"
   
 metrics:
@@ -123,7 +123,7 @@ log:
 - **mTLS**: All gRPC mutually authenticated
 - **Certificates**: Manager CA, auto-rotated (90d validity, renew at 60d)
 - **User**: Runs as `openvcp-agent` (non-root)
-- **Incus Access**: Unix socket (group `incus-admin`) or client cert
+- **Engine Access**: Unix socket (group `openvcp-engine`) or client cert
 - **File Permissions**: Config 600, certs 400, keys 400
 - **SELinux**: Custom `openvcp_agent_t` domain
 
@@ -149,8 +149,8 @@ sudo make install   # Copies binary, systemd unit, config template
 # /etc/systemd/system/openvcp-agent.service
 [Unit]
 Description=OpenVCP Agent
-After=network.target incus.service
-Requires=incus.service
+After=network.target openvcp-engine.service
+Requires=openvcp-engine.service
 
 [Service]
 Type=notify

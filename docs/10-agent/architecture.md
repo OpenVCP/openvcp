@@ -45,7 +45,7 @@
 type TaskEngine struct {
     semaphore   chan struct{}  // Limits concurrency
     activeTasks sync.Map       // taskID -> *TaskContext
-    incusClient *incus.Client
+    engineClient *engine.Client
     netMgr      *network.Manager
     storageMgr  *storage.Manager
 }
@@ -107,7 +107,7 @@ func (s *AgentServer) CreateInstance(req *CreateInstanceRequest, stream AgentSer
 - Automatic retry with backoff for transient errors
 
 ```go
-// internal/incus/client.go
+// internal/engine/client.go
 type Client struct {
     httpClient *http.Client
     baseURL    string
@@ -207,7 +207,7 @@ var Drivers = map[string]func() Driver{
 // internal/metrics/collectors.go
 type Collectors struct {
     host     *HostCollector
-    incus    *IncusCollector
+    engine    *EngineCollector
     network  *NetworkCollector
     storage  *StorageCollector
 }
@@ -247,5 +247,5 @@ func (c *Collectors) CollectAll(ctx context.Context) []MetricPoint {
 
 ### Incus Certificates
 - If using remote Incus: Manager provisions client cert for Agent
-- Stored in `/etc/openvcp/certs/incus-client.{pem,key}`
+- Stored in `/etc/openvcp/certs/engine-client.{pem,key}`
 - Rotated same as Manager certs

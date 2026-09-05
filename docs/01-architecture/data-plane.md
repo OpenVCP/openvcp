@@ -45,7 +45,7 @@ See `docs/01-architecture/control-plane.md` for full protobuf definition.
 ### Incus Integration
 
 #### Connection
-- Local: Unix socket `/var/lib/incus/unix.socket`
+- Local: Unix socket `/var/lib/openvcp/engine.sock`
 - Remote: HTTPS with client certificate (for clustered Incus)
 - Authentication: Manager-provided certificates (mTLS)
 
@@ -93,7 +93,7 @@ See `docs/01-architecture/control-plane.md` for full protobuf definition.
 #### Volumes
 - Block (VM disks) and Filesystem (Container rootfs, custom mounts)
 - Snapshots: `inucs storage-volume snapshot`
-- Backups: `incus export` → tarball → storage pool / object store
+- Backups: `openvcp-engine export` → tarball → storage pool / object store
 
 ### Metrics Collection
 
@@ -125,10 +125,9 @@ manager:
   client_cert: "/etc/openvcp/certs/agent-cert.pem"
   client_key: "/etc/openvcp/certs/agent-key.pem"
   
-incus:
-  socket: "/var/lib/incus/unix.socket"
-  # OR remote:
-  # endpoint: "https://incus-cluster:8443"
+engine:
+  socket: "/var/lib/openvcp/engine.sock"
+  # endpoint: "https://openvcp-engine-cluster:8443"
   # project: "openvcp"
   
 metrics:
@@ -146,7 +145,7 @@ log:
 - **mTLS**: All gRPC communication mutually authenticated
 - **Certificates**: Issued by Manager's internal CA (auto-rotated)
 - **Least Privilege**: Agent runs as non-root user (`openvcp-agent`)
-- **Incus Access**: Via Incus socket (group `incus-admin`) or client cert
+- **Engine Access**: Via Engine socket (group `openvcp-engine`) or client cert
 - **File Permissions**: Config 600, certs 400, keys 400
 - **SELinux**: Custom policy for agent_t domain
 

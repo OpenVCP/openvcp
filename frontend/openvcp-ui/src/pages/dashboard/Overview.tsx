@@ -1,6 +1,6 @@
 import { useNavigate } from 'react-router-dom'
-import { Row, Col, Card, Statistic, Alert, Space, Button } from 'antd'
-import { ContainerOutlined, DatabaseOutlined, WarningOutlined, ClockCircleOutlined, CloudServerOutlined, AppstoreOutlined, ProjectOutlined } from '@ant-design/icons'
+import { Row, Col, Card, Alert, Space, Button, Statistic } from 'antd'
+import { ContainerOutlined, DatabaseOutlined, WarningOutlined, CloudServerOutlined, AppstoreOutlined, ProjectOutlined } from '@ant-design/icons'
 import { useQuery } from '@tanstack/react-query'
 import axios from 'axios'
 import { api } from '../../services/api'
@@ -32,11 +32,17 @@ function healthColor(status?: string): string {
   return 'var(--ovcp-text-tertiary)'
 }
 
-function StatCard({ title, value, icon, color, suffix, onClick }: { title: string; value: number | string; icon: React.ReactNode; color: string; suffix?: string; onClick?: () => void }) {
+function StatCard({ title, value, icon, color, sub, onClick }: { title: string; value: number | string; icon: React.ReactNode; color: string; sub?: string; onClick?: () => void }) {
   return (
-    <Card style={{ textAlign: 'center', cursor: onClick ? 'pointer' : 'default' }} hoverable={!!onClick} onClick={onClick}>
-      <Statistic value={value} prefix={icon} suffix={suffix} valueStyle={{ fontSize: 28, color }} />
-      <div style={{ marginTop: 8, color: 'var(--ovcp-text-tertiary)', fontSize: 13 }}>{title}</div>
+    <Card size="small" style={{ cursor: onClick ? 'pointer' : 'default' }} hoverable={!!onClick} onClick={onClick}>
+      <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
+        <span style={{ fontSize: 20, color }}>{icon}</span>
+        <div style={{ minWidth: 0 }}>
+          <div style={{ fontSize: 20, fontWeight: 600, color: 'var(--ovcp-text)', lineHeight: 1.2 }}>{value}</div>
+          <div style={{ fontSize: 12, color: 'var(--ovcp-text-tertiary)' }}>{title}</div>
+        </div>
+      </div>
+      {sub && <div style={{ marginTop: 8, fontSize: 12, color: 'var(--ovcp-text-tertiary)' }}>{sub}</div>}
     </Card>
   )
 }
@@ -93,38 +99,38 @@ export function Overview() {
         />
       )}
 
-      <Row gutter={[16, 16]}>
+      <Row gutter={[12, 12]}>
         <Col xs={24} sm={12} lg={6}>
-          <StatCard title="Hosts" value={stats?.hosts?.total ?? '—'} icon={<DatabaseOutlined />} color="var(--ovcp-primary)" suffix={stats ? `Healthy: ${stats?.hosts?.healthy ?? 0}` : undefined} onClick={() => navigate('/infrastructure/hosts')} />
+          <StatCard title="Hosts" value={stats?.hosts?.total ?? '—'} icon={<DatabaseOutlined />} color="var(--ovcp-primary)" sub={stats ? `Healthy: ${stats.hosts.healthy}` : undefined} onClick={() => navigate('/infrastructure/hosts')} />
         </Col>
         <Col xs={24} sm={12} lg={6}>
-          <StatCard title="Virtual Machines" value={stats?.vms?.total ?? '—'} icon={<ContainerOutlined />} color="var(--ovcp-success)" suffix={stats ? `Running: ${stats?.vms?.running ?? 0}` : undefined} onClick={() => navigate('/workloads/vms')} />
+          <StatCard title="Virtual Machines" value={stats?.vms?.total ?? '—'} icon={<ContainerOutlined />} color="var(--ovcp-success)" sub={stats ? `Running: ${stats.vms.running}` : undefined} onClick={() => navigate('/workloads/vms')} />
         </Col>
         <Col xs={24} sm={12} lg={6}>
-          <StatCard title="Containers" value={stats?.containers?.total ?? '—'} icon={<ContainerOutlined />} color="var(--ovcp-info)" suffix={stats ? `Running: ${stats?.containers?.running ?? 0}` : undefined} onClick={() => navigate('/workloads/containers')} />
+          <StatCard title="Containers" value={stats?.containers?.total ?? '—'} icon={<ContainerOutlined />} color="var(--ovcp-info)" sub={stats ? `Running: ${stats.containers.running}` : undefined} onClick={() => navigate('/workloads/containers')} />
         </Col>
         <Col xs={24} sm={12} lg={6}>
-          <StatCard title="Active Alerts" value={stats ? (stats?.alerts?.critical ?? 0) + (stats?.alerts?.warning ?? 0) : '—'} icon={<WarningOutlined />} color="var(--ovcp-error)" suffix={stats ? `Critical: ${stats?.alerts?.critical ?? 0}, Warning: ${stats?.alerts?.warning ?? 0}` : undefined} />
+          <StatCard title="Active Alerts" value={stats ? (stats.alerts.critical + stats.alerts.warning) : '—'} icon={<WarningOutlined />} color="var(--ovcp-error)" sub={stats ? `Critical: ${stats.alerts.critical} · Warning: ${stats.alerts.warning}` : undefined} />
         </Col>
       </Row>
 
-      <Card title="Quick Access" style={{ marginTop: 16 }}>
-        <Space wrap>
+      <Card size="small" title="Quick Access" style={{ marginTop: 12 }}>
+        <Space wrap size={8}>
           {shortcuts.map((s) => (
-            <Button key={s.path} icon={s.icon} onClick={() => navigate(s.path)}>
+            <Button key={s.path} size="small" icon={s.icon} onClick={() => navigate(s.path)}>
               {s.label}
             </Button>
           ))}
         </Space>
       </Card>
 
-      <Card title="System Health" style={{ marginTop: 16 }}>
-        <Row gutter={16} style={{ padding: 16 }}>
+      <Card size="small" title="System Health" style={{ marginTop: 12 }}>
+        <Row gutter={16}>
           <Col span={12}>
-            <Statistic title="OpenVCP Manager" value={healthLabel(managerStatus)} prefix={<ClockCircleOutlined />} valueStyle={{ color: healthColor(managerStatus) }} />
+            <Statistic title="OpenVCP Manager" value={healthLabel(managerStatus)} valueStyle={{ color: healthColor(managerStatus), fontSize: 18 }} />
           </Col>
           <Col span={12}>
-            <Statistic title="Database" value={healthLabel(dbStatus)} valueStyle={{ color: healthColor(dbStatus) }} />
+            <Statistic title="Database" value={healthLabel(dbStatus)} valueStyle={{ color: healthColor(dbStatus), fontSize: 18 }} />
           </Col>
         </Row>
       </Card>

@@ -77,7 +77,10 @@
 - [ ] Flux/ArgoCD integration (optional)
 
 ### Automation
-- [ ] OpenVCP CLI (Go)
+- [ ] OpenVCP CLI (Go) — `ovc` binary per ovc.md specification
+  - [ ] Phase 1: root, version, config, host, instance, lxc, vm, exec, shell, image, network, storage, profile, snapshot
+  - [ ] Phase 2: remote, project, task, event, system, OpenVCP API client
+  - [ ] Phase 3: cluster, migration, backup, observability, GitOps, Terraform
 - [ ] Terraform Provider (published to registry)
 - [ ] Webhooks (instance events, task completion)
 - [ ] Python/Go SDKs (generated from OpenAPI)
@@ -172,9 +175,15 @@ This repository is at **pre-MVP bootstrap** phase:
 - [x] Documentation structure defined
 - [x] Architecture documented
 - [x] GitOps principles defined
-- [ ] Repository initialized with base structure
-- [ ] CI/CD pipelines
-- [ ] First code commits
+- [x] Repository initialized with base structure (85 files committed)
+- [x] CI/CD pipelines (.github/workflows)
+- [x] First code commits (Spring Boot, React UI, Go Agent/CLI/Terraform, scripts)
+- [ ] PostgreSQL schema (Flyway migrations)
+- [ ] Spring Boot REST API endpoints
+- [ ] React UI consuming real API
+- [ ] Go Agent with Incus integration
+- [ ] ovc CLI binary
+- [ ] First integration test
 
 ## Milestone Tracking
 
