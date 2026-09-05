@@ -1,7 +1,11 @@
-import { Button, Space, Tag } from 'antd'
-import { PlusOutlined, PlayCircleOutlined, StopOutlined, ReloadOutlined, DesktopOutlined, DeleteOutlined } from '@ant-design/icons'
+import { useState } from 'react'
+import { Card, Table, Tag, Button, Space, Dropdown, Modal, Form, Input, Select, message } from 'antd'
+import { PlusOutlined, MoreOutlined, ReloadOutlined } from '@ant-design/icons'
+import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
 import { ColumnType } from 'antd/es/table'
-import { DataTablePage } from '../components/DataTablePage'
+import { api } from '../services/api'
+import { PageHeader } from '../components/PageHeader'
+import { EmptyState } from '../components/EmptyState'
 
 interface VM {
   id: string
@@ -23,40 +27,131 @@ const statusColors: Record<string, string> = {
   error: 'error',
 }
 
-const columns: ColumnType<VM>[] = [
-  { title: 'Name', dataIndex: 'name', key: 'name', width: 200 },
-  { title: 'Status', dataIndex: 'status', key: 'status', width: 120, render: (status: string) => <Tag color={statusColors[status] || 'default'}>{status}</Tag> },
-  { title: 'Type', dataIndex: 'type', key: 'type', width: 120 },
-  { title: 'CPU', dataIndex: 'cpu', key: 'cpu', width: 80, render: (cpu: number) => `${cpu} vCPU` },
-  { title: 'Memory', dataIndex: 'memory', key: 'memory', width: 100, render: (mem: number) => `${(mem / 1024).toFixed(1)} GB` },
-  { title: 'Host', dataIndex: 'host', key: 'host', width: 150 },
-  { title: 'IP', dataIndex: 'ip', key: 'ip', width: 150 },
-  {
-    title: 'Actions',
-    key: 'actions',
-    width: 200,
-    render: () => (
-      <Space>
-        <Button type="link" icon={<PlayCircleOutlined />} size="small">Start</Button>
-        <Button type="link" icon={<StopOutlined />} size="small" danger>Stop</Button>
-        <Button type="link" icon={<ReloadOutlined />} size="small">Restart</Button>
-        <Button type="link" icon={<DesktopOutlined />} size="small">Console</Button>
-        <Button type="link" icon={<DeleteOutlined />} size="small" danger>Delete</Button>
-      </Space>
-    ),
-  },
-]
-
 export function VirtualMachines() {
+  const queryClient = useQueryClient()
+  const [createOpen, setCreateOpen] = useState(false)
+  const [form] = Form.useForm()
+
+  const { data, isLoading, error } = useQuery<VM[]>({
+    queryKey: ['vms'],
+    queryFn: async () => {
+      const response = await api.get('/instances?type=virtual-machine')
+      return (response.data?.data ?? []) as VM[]
+    },
+    refetchInterval: 15000,
+  })
+
+  const invalidate = () => queryClient.invalidateQueries({ queryKey: ['vms'] })
+
+  const lifecycleMutation = useMutation({
+    mutationFn: ({ name, op }: { name: string; op: string }) => api.post(`/instances/${name}/${op}`),
+    onSuccess: () => {
+      message.success('Operation completed')
+      invalidate()
+    },
+    onError: (e: any) => message.error(e?.response?.data?.detail || e?.message || 'Operation failed'),
+  })
+
+  const createMutation = useMutation({
+    mutationFn: (values: { name: string; image: string }) =>
+      api.post('/instances', { ...values, type: 'virtual-machine' }),
+    onSuccess: () => {
+      message.success('VM creation started')
+      setCreateOpen(false)
+      form.resetFields()
+      invalidate()
+    },
+    onError: (e: any) => message.error(e?.response?.data?.detail || e?.message || 'Create failed'),
+  })
+
+  const columns: ColumnType<VM>[] = [
+    { title: 'Name', dataIndex: 'name', key: 'name', width: 200 },
+    { title: 'Status', dataIndex: 'status', key: 'status', width: 110, render: (s: string) => <Tag color={statusColors[s] || 'default'}>{s}</Tag> },
+    { title: 'Type', dataIndex: 'type', key: 'type', width: 110 },
+    { title: 'CPU', dataIndex: 'cpu', key: 'cpu', width: 90, render: (c: number) => `${c} vCPU` },
+    { title: 'Memory', dataIndex: 'memory', key: 'memory', width: 110, render: (m: number) => `${(m / 1024 / 1024 / 1024).toFixed(1)} GB` },
+    { title: 'IP', dataIndex: 'ip', key: 'ip', width: 140 },
+    {
+      title: 'Actions',
+      key: 'actions',
+      width: 140,
+      render: (_, record) => {
+        const menuItems = [
+          { key: 'start', label: 'Power On' },
+          { key: 'stop', label: 'Power Off' },
+          { key: 'restart', label: 'Restart' },
+          { key: 'reset', label: 'Reset', danger: true },
+          { type: 'divider' as const },
+          { key: 'snapshot', label: 'Snapshot' },
+          { key: 'delete', label: 'Delete', danger: true },
+        ]
+        return (
+          <Dropdown
+            menu={{
+              items: menuItems,
+              onClick: ({ key }) => lifecycleMutation.mutate({ name: record.name, op: key }),
+            }}
+          >
+            <Button size="small" icon={<MoreOutlined />}>Actions</Button>
+          </Dropdown>
+        )
+      },
+    },
+  ]
+
   return (
-    <DataTablePage<VM>
-      title="Virtual Machines"
-      subtitle="Virtual machines managed by OpenVCP"
-      endpoint="/instances?type=virtual-machine"
-      queryKey="vms"
-      columns={columns}
-      rowKey="id"
-      actions={<Button type="primary" size="small" icon={<PlusOutlined />}>Create VM</Button>}
-    />
+    <div>
+      <PageHeader
+        title="Virtual Machines"
+        subtitle="Virtual machines managed by OpenVCP"
+        actions={
+          <Space size={8}>
+            <Button size="small" icon={<ReloadOutlined />} onClick={() => invalidate()}>Refresh</Button>
+            <Button type="primary" size="small" icon={<PlusOutlined />} onClick={() => setCreateOpen(true)}>Create VM</Button>
+          </Space>
+        }
+      />
+      <Card>
+        <Table
+          columns={columns}
+          dataSource={data ?? []}
+          loading={isLoading}
+          rowKey="id"
+          pagination={{ pageSize: 20 }}
+          locale={{
+            emptyText: error ? (
+              <EmptyState title="Not available" description="The /instances endpoint is not implemented yet (NOT_IMPLEMENTED)." />
+            ) : (
+              <EmptyState title="No virtual machines" description="Virtual machines managed by Incus will appear here." />
+            ),
+          }}
+        />
+      </Card>
+
+      <Modal
+        title="Create Virtual Machine"
+        open={createOpen}
+        onCancel={() => setCreateOpen(false)}
+        onOk={() => form.submit()}
+        confirmLoading={createMutation.isPending}
+        okText="Create"
+      >
+        <Form form={form} layout="vertical" onFinish={(values) => createMutation.mutate(values)}>
+          <Form.Item name="name" label="Name" rules={[{ required: true, message: 'Enter a VM name' }]}>
+            <Input placeholder="e.g. my-vm" />
+          </Form.Item>
+          <Form.Item name="image" label="Image" initialValue="images:rockylinux/10">
+            <Select
+              placeholder="Image"
+              options={[
+                { value: 'images:rockylinux/10', label: 'Rocky Linux 10' },
+                { value: 'images:ubuntu/24.04', label: 'Ubuntu 24.04' },
+                { value: 'images:debian/12', label: 'Debian 12' },
+              ]}
+            />
+          </Form.Item>
+        </Form>
+      </Modal>
+    </div>
   )
 }

@@ -51,14 +51,35 @@ public class IncusClient {
     }
 
     public JsonNode get(String path) throws Exception {
-        HttpRequest request = HttpRequest.newBuilder()
+        return send("GET", path, null);
+    }
+
+    public JsonNode put(String path, String body) throws Exception {
+        return send("PUT", path, body);
+    }
+
+    public JsonNode post(String path, String body) throws Exception {
+        return send("POST", path, body);
+    }
+
+    public JsonNode delete(String path) throws Exception {
+        return send("DELETE", path, null);
+    }
+
+    private JsonNode send(String method, String path, String body) throws Exception {
+        HttpRequest.Builder builder = HttpRequest.newBuilder()
             .uri(URI.create(props.getBaseUrl() + path))
-            .header("Accept", "application/json")
-            .GET()
-            .build();
-        HttpResponse<String> response = httpClient.send(request, HttpResponse.BodyHandlers.ofString());
-        if (response.statusCode() != 200) {
+            .header("Accept", "application/json");
+        if (body != null) {
+            builder.header("Content-Type", "application/json");
+        }
+        builder.method(method, body == null ? HttpRequest.BodyPublishers.noBody() : HttpRequest.BodyPublishers.ofString(body));
+        HttpResponse<String> response = httpClient.send(builder.build(), HttpResponse.BodyHandlers.ofString());
+        if (response.statusCode() < 200 || response.statusCode() >= 300) {
             throw new RuntimeException("Incus API error " + response.statusCode() + ": " + response.body());
+        }
+        if (response.body() == null || response.body().isBlank()) {
+            return mapper.createObjectNode();
         }
         return mapper.readTree(response.body());
     }
