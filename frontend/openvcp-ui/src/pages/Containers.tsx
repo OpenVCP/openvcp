@@ -1,6 +1,6 @@
 import { useState } from 'react'
-import { Card, Table, Tag, Button, Space, Dropdown, Modal, Form, Input, Select, message } from 'antd'
-import { PlusOutlined, MoreOutlined, ReloadOutlined } from '@ant-design/icons'
+import { Card, Table, Tag, Button, Space, Dropdown, Modal, Form, Input, Select, message, Popconfirm } from 'antd'
+import { PlusOutlined, MoreOutlined, ReloadOutlined, CameraOutlined } from '@ant-design/icons'
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
 import { ColumnType } from 'antd/es/table'
 import { api } from '../services/api'
@@ -18,6 +18,16 @@ interface Container {
   ip: string
 }
 
+interface Snapshot {
+  id: string
+  name: string
+  description: string
+  createdAt: string
+  expiresAt: string
+  stateful: boolean
+  status: string
+}
+
 const statusColors: Record<string, string> = {
   running: 'success',
   stopped: 'default',
@@ -29,10 +39,20 @@ const statusColors: Record<string, string> = {
 
 const ecosystem = 'openvcp, openvcp-api, openvcp-appliance, openvcp-db, openvcp-docs, openvcp-manager, openvcp-observability, openvcp-terraform, openvcp-ui, openvdc, openvp'
 
+function expiresFromRetention(retentionDays: number): string | undefined {
+  if (retentionDays <= 0) return undefined
+  const date = new Date(Date.now() + retentionDays * 24 * 60 * 60 * 1000)
+  return date.toISOString()
+}
+
 export function Containers() {
   const queryClient = useQueryClient()
   const [createOpen, setCreateOpen] = useState(false)
+  const [snapshotOpen, setSnapshotOpen] = useState(false)
+  const [snapshotTarget, setSnapshotTarget] = useState<string | null>(null)
+  const [snapshotsTarget, setSnapshotsTarget] = useState<string | null>(null)
   const [form] = Form.useForm()
+  const [snapForm] = Form.useForm()
 
   const { data, isLoading, error } = useQuery<Container[]>({
     queryKey: ['containers'],
@@ -43,7 +63,19 @@ export function Containers() {
     refetchInterval: 15000,
   })
 
-  const invalidate = () => queryClient.invalidateQueries({ queryKey: ['containers'] })
+  const { data: snapshots, isLoading: snapsLoading } = useQuery<Snapshot[]>({
+    queryKey: ['snapshots', snapshotsTarget],
+    queryFn: async () => {
+      const response = await api.get(`/instances/${snapshotsTarget}/snapshots`)
+      return (response.data?.data ?? []) as Snapshot[]
+    },
+    enabled: !!snapshotsTarget,
+  })
+
+  const invalidate = () => {
+    queryClient.invalidateQueries({ queryKey: ['containers'] })
+    if (snapshotsTarget) queryClient.invalidateQueries({ queryKey: ['snapshots', snapshotsTarget] })
+  }
 
   const lifecycleMutation = useMutation({
     mutationFn: ({ name, op }: { name: string; op: string }) => api.post(`/instances/${name}/${op}`),
@@ -55,8 +87,7 @@ export function Containers() {
   })
 
   const createMutation = useMutation({
-    mutationFn: (values: { name: string; image: string }) =>
-      api.post('/instances', { ...values, type: 'container' }),
+    mutationFn: (values: { name: string; image: string }) => api.post('/instances', { ...values, type: 'container' }),
     onSuccess: () => {
       message.success('Container creation started')
       setCreateOpen(false)
@@ -64,6 +95,34 @@ export function Containers() {
       invalidate()
     },
     onError: (e: any) => message.error(e?.response?.data?.detail || e?.message || 'Create failed'),
+  })
+
+  const snapshotMutation = useMutation({
+    mutationFn: (values: { name: string; retentionDays: number }) =>
+      api.post(`/instances/${snapshotTarget}/snapshots`, {
+        name: values.name,
+        description: 'Manual snapshot',
+        expires_at: expiresFromRetention(values.retentionDays),
+      }),
+    onSuccess: () => {
+      message.success('Snapshot created')
+      setSnapshotOpen(false)
+      snapForm.resetFields()
+      if (snapshotsTarget) queryClient.invalidateQueries({ queryKey: ['snapshots', snapshotsTarget] })
+    },
+    onError: (e: any) => message.error(e?.response?.data?.detail || e?.message || 'Snapshot failed'),
+  })
+
+  const snapshotAction = useMutation({
+    mutationFn: ({ op, snap }: { op: string; snap: string }) =>
+      op === 'restore'
+        ? api.post(`/instances/${snapshotsTarget}/snapshots/${snap}/restore`)
+        : api.delete(`/instances/${snapshotsTarget}/snapshots/${snap}`),
+    onSuccess: () => {
+      message.success('Snapshot operation completed')
+      invalidate()
+    },
+    onError: (e: any) => message.error(e?.response?.data?.detail || e?.message || 'Operation failed'),
   })
 
   const columns: ColumnType<Container>[] = [
@@ -84,20 +143,52 @@ export function Containers() {
           { key: 'restart', label: 'Restart' },
           { key: 'reset', label: 'Reset', danger: true },
           { type: 'divider' as const },
-          { key: 'snapshot', label: 'Snapshot' },
+          { key: 'snapshot', label: 'Snapshot', icon: <CameraOutlined /> },
+          { key: 'manage', label: 'Manage Snapshots' },
+          { type: 'divider' as const },
           { key: 'delete', label: 'Delete', danger: true },
         ]
         return (
           <Dropdown
             menu={{
               items: menuItems,
-              onClick: ({ key }) => lifecycleMutation.mutate({ name: record.name, op: key }),
+              onClick: ({ key }) => {
+                if (key === 'snapshot') {
+                  setSnapshotTarget(record.name)
+                  setSnapshotOpen(true)
+                } else if (key === 'manage') {
+                  setSnapshotsTarget(record.name)
+                } else {
+                  lifecycleMutation.mutate({ name: record.name, op: key })
+                }
+              },
             }}
           >
             <Button size="small" icon={<MoreOutlined />}>Actions</Button>
           </Dropdown>
         )
       },
+    },
+  ]
+
+  const snapshotColumns: ColumnType<Snapshot>[] = [
+    { title: 'Name', dataIndex: 'name', key: 'name', width: 200 },
+    { title: 'Description', dataIndex: 'description', key: 'description', width: 180 },
+    { title: 'Created', dataIndex: 'createdAt', key: 'createdAt', width: 180 },
+    { title: 'Expires', dataIndex: 'expiresAt', key: 'expiresAt', width: 180, render: (v: string) => v || 'Forever' },
+    { title: 'Status', dataIndex: 'status', key: 'status', width: 100, render: (s: string) => <Tag color="processing">{s}</Tag> },
+    {
+      title: 'Actions',
+      key: 'actions',
+      width: 160,
+      render: (_, record) => (
+        <Space size={4}>
+          <Button size="small" type="link" onClick={() => snapshotAction.mutate({ op: 'restore', snap: record.name })}>Restore</Button>
+          <Popconfirm title="Delete snapshot?" onConfirm={() => snapshotAction.mutate({ op: 'delete', snap: record.name })}>
+            <Button size="small" type="link" danger>Delete</Button>
+          </Popconfirm>
+        </Space>
+      ),
     },
   ]
 
@@ -153,6 +244,51 @@ export function Containers() {
             />
           </Form.Item>
         </Form>
+      </Modal>
+
+      <Modal
+        title={`Snapshot ${snapshotTarget ?? ''}`}
+        open={snapshotOpen}
+        onCancel={() => setSnapshotOpen(false)}
+        onOk={() => snapForm.submit()}
+        confirmLoading={snapshotMutation.isPending}
+        okText="Create Snapshot"
+      >
+        <Form form={snapForm} layout="vertical" onFinish={(values) => snapshotMutation.mutate(values)}>
+          <Form.Item name="name" label="Snapshot name" rules={[{ required: true, message: 'Enter a snapshot name' }]}>
+            <Input placeholder="e.g. snap-2026-09-05" />
+          </Form.Item>
+          <Form.Item name="retentionDays" label="Keep alive for" initialValue={7}>
+            <Select
+              placeholder="Retention"
+              options={[
+                { value: 0, label: 'Forever' },
+                { value: 1, label: '1 day' },
+                { value: 3, label: '3 days' },
+                { value: 7, label: '7 days' },
+                { value: 30, label: '30 days' },
+              ]}
+            />
+          </Form.Item>
+        </Form>
+      </Modal>
+
+      <Modal
+        title={`Snapshots — ${snapshotsTarget ?? ''}`}
+        open={!!snapshotsTarget}
+        onCancel={() => setSnapshotsTarget(null)}
+        footer={null}
+        width={720}
+      >
+        <Table
+          columns={snapshotColumns}
+          dataSource={snapshots ?? []}
+          loading={snapsLoading}
+          rowKey="id"
+          pagination={false}
+          size="small"
+          locale={{ emptyText: <EmptyState title="No snapshots" description="Create a snapshot to protect this container." /> }}
+        />
       </Modal>
     </div>
   )

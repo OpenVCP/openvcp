@@ -108,17 +108,6 @@ public class InstanceController {
         return Map.of("message", "Instance deleted");
     }
 
-    @PostMapping("/{name}/snapshot")
-    public Map<String, Object> snapshot(@PathVariable("name") String name,
-                                        @RequestBody(required = false) Map<String, String> body) throws Exception {
-        String snapName = body == null ? null : body.get("name");
-        String payload = snapName == null || snapName.isBlank()
-            ? "{\"name\":\"snap-" + System.currentTimeMillis() + "\"}"
-            : "{\"name\":\"" + snapName + "\"}";
-        incus.post("/1.0/instances/" + name + "/snapshots", payload);
-        return Map.of("message", "Snapshot created");
-    }
-
     private String extractIp(JsonNode inst, JsonNode state) {
         JsonNode dev = inst.path("expanded_devices").path("eth0").path("ipv4.address");
         if (dev.isTextual()) {
