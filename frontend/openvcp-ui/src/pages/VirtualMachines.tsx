@@ -116,6 +116,7 @@ export function VirtualMachines() {
       return (response.data?.data ?? []) as Snapshot[]
     },
     enabled: !!snapshotsTarget,
+    refetchInterval: snapshotsTarget ? 5000 : false,
   })
 
   const { data: instanceConfig } = useQuery<InstanceConfig>({
@@ -148,7 +149,7 @@ export function VirtualMachines() {
 
   const invalidate = () => {
     queryClient.invalidateQueries({ queryKey: ['vms'] })
-    if (snapshotsTarget) queryClient.invalidateQueries({ queryKey: ['vms-snapshots', snapshotsTarget] })
+    queryClient.invalidateQueries({ queryKey: ['vms-snapshots'] })
   }
 
   const lifecycleMutation = useMutation({
@@ -191,7 +192,7 @@ export function VirtualMachines() {
       message.success('Snapshot created')
       setSnapshotOpen(false)
       snapForm.resetFields()
-      if (snapshotsTarget) queryClient.invalidateQueries({ queryKey: ['vms-snapshots', snapshotsTarget] })
+      queryClient.invalidateQueries({ queryKey: ['vms-snapshots'] })
     },
     onError: (e: any) => message.error(e?.response?.data?.detail || e?.message || 'Snapshot failed'),
   })

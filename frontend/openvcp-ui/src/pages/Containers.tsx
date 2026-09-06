@@ -113,6 +113,7 @@ export function Containers() {
       return (response.data?.data ?? []) as Snapshot[]
     },
     enabled: !!snapshotsTarget,
+    refetchInterval: snapshotsTarget ? 5000 : false,
   })
 
   const { data: instanceConfig } = useQuery<InstanceConfig>({
@@ -126,7 +127,7 @@ export function Containers() {
 
   const invalidate = () => {
     queryClient.invalidateQueries({ queryKey: ['containers'] })
-    if (snapshotsTarget) queryClient.invalidateQueries({ queryKey: ['snapshots', snapshotsTarget] })
+    queryClient.invalidateQueries({ queryKey: ['snapshots'] })
   }
 
   const lifecycleMutation = useMutation({
@@ -169,7 +170,7 @@ export function Containers() {
       message.success('Snapshot created')
       setSnapshotOpen(false)
       snapForm.resetFields()
-      if (snapshotsTarget) queryClient.invalidateQueries({ queryKey: ['snapshots', snapshotsTarget] })
+      queryClient.invalidateQueries({ queryKey: ['snapshots'] })
     },
     onError: (e: any) => message.error(e?.response?.data?.detail || e?.message || 'Snapshot failed'),
   })
