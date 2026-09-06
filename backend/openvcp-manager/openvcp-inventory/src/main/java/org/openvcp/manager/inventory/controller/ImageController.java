@@ -40,9 +40,21 @@ public class ImageController {
                 continue;
             }
 
+            String alias = "";
+            JsonNode aliases = img.path("aliases");
+            if (aliases.isArray() && aliases.size() > 0) {
+                alias = aliases.get(0).path("name").asText("");
+            }
+            String os = img.path("properties").path("os").asText("");
+            String release = img.path("properties").path("release").asText("");
+            String name = !alias.isBlank()
+                ? alias
+                : (!os.isBlank() ? os + (release.isBlank() ? "" : " " + release) : img.path("description").asText(""));
+
             Map<String, Object> item = new LinkedHashMap<>();
             item.put("id", fingerprint);
             item.put("fingerprint", fingerprint);
+            item.put("name", name);
             item.put("type", imgType);
             item.put("description", img.path("description").asText(""));
             item.put("architecture", img.path("architecture").asText(""));

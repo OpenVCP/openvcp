@@ -31,6 +31,7 @@ interface Snapshot {
 interface Image {
   id: string
   fingerprint: string
+  name: string
   description: string
   architecture: string
 }
@@ -216,7 +217,7 @@ export function Containers() {
 
   const imageOptions = (images ?? []).map((img) => ({
     value: img.fingerprint,
-    label: img.description ? `${img.description} (${img.architecture})` : img.fingerprint.slice(0, 12),
+    label: img.name || img.description || img.fingerprint.slice(0, 12),
   }))
 
   const networkOptions = (networks ?? [])
