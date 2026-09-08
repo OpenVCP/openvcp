@@ -101,7 +101,7 @@ openvcp:
         ca-path: ${GRPC_CA_PATH:/etc/openvcp/certs/ca.pem}
     jwt:
       secret: ${JWT_SECRET:changeme}
-      access-token-ttl: 15m
+      access-token-ttl: 8h
       refresh-token-ttl: 7d
     scheduler:
       default-strategy: spread
