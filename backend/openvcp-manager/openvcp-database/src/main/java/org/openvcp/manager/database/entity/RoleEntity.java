@@ -20,4 +20,11 @@ public class RoleEntity {
 
     @Column(nullable = false, unique = true, length = 64)
     private String name;
+
+    @Column(length = 500)
+    private String description;
+
+    private int permissions;
+
+    private boolean builtin;
 }
