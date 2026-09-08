@@ -126,6 +126,7 @@ public class InstanceController {
         telemetry.task("instance.create", "running", 0, name, type);
         telemetry.event("instance", "info", "openvcp-manager", "Instance creation started: " + name, name);
         telemetry.audit("openvcp", "create", name, "success");
+        telemetry.log("INFO", "openvcp-manager", "Create " + type + " " + name);
         return Map.of("message", "Instance creation started");
     }
 
@@ -189,6 +190,7 @@ public class InstanceController {
         telemetry.task("instance.start", "success", 100, name, "instance");
         telemetry.event("instance", "info", "openvcp-manager", "Instance started: " + name, name);
         telemetry.audit("openvcp", "start", name, "success");
+        telemetry.log("INFO", "openvcp-manager", "Start " + name);
         return Map.of("message", "Instance started");
     }
 

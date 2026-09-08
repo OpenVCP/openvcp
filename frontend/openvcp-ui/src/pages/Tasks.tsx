@@ -1,6 +1,7 @@
 import { Card, Table, Tag, Tabs, Row, Col, Statistic } from 'antd'
 import { useQuery } from '@tanstack/react-query'
 import { ColumnType } from 'antd/es/table'
+import { LineChart, Line, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer } from 'recharts'
 import { api } from '../services/api'
 import { PageHeader } from '../components/PageHeader'
 import { EmptyState } from '../components/EmptyState'
@@ -141,9 +142,23 @@ function StatisticsTab() {
     refetchInterval: 10000,
   })
 
+  const { data: series } = useQuery<any[]>({
+    queryKey: ['host-metrics-series'],
+    queryFn: async () => {
+      const response = await api.get('/metrics')
+      return (response.data?.data ?? []) as any[]
+    },
+    refetchInterval: 10000,
+  })
+
   const stats = data as { hosts?: { total: number }; vms?: { total: number }; containers?: { total: number }; tasks?: { total: number } } | undefined
   const mem = metrics?.memory || {}
   const disk = metrics?.disk || {}
+  const chartData = (series ?? []).map((s) => ({
+    time: s.ts ? new Date(s.ts).toLocaleTimeString() : '',
+    load: s.load ?? 0,
+    memUsed: s.memory?.used ? +(s.memory.used / 1024 / 1024 / 1024).toFixed(2) : 0,
+  }))
 
   return (
     <div>
@@ -175,6 +190,22 @@ function StatisticsTab() {
           <Card><Statistic title="Disk Used" value={disk.used ? `${(disk.used / 1024 / 1024 / 1024).toFixed(1)} GB` : '—'} valueStyle={{ color: 'var(--ovcp-error)' }} /></Card>
         </Col>
       </Row>
+      <Card title="Usage over time" style={{ marginTop: 16 }}>
+        {chartData.length > 0 ? (
+          <ResponsiveContainer width="100%" height={280}>
+            <LineChart data={chartData}>
+              <CartesianGrid strokeDasharray="3 3" stroke="var(--ovcp-border)" />
+              <XAxis dataKey="time" stroke="var(--ovcp-text-secondary)" tick={{ fontSize: 11 }} />
+              <YAxis stroke="var(--ovcp-text-secondary)" tick={{ fontSize: 11 }} />
+              <Tooltip contentStyle={{ background: 'var(--ovcp-card)', border: '1px solid var(--ovcp-border)', color: 'var(--ovcp-text)' }} />
+              <Line type="monotone" dataKey="load" name="Load" stroke="var(--ovcp-primary)" strokeWidth={2} dot={false} />
+              <Line type="monotone" dataKey="memUsed" name="Memory (GiB)" stroke="var(--ovcp-warning)" strokeWidth={2} dot={false} />
+            </LineChart>
+          </ResponsiveContainer>
+        ) : (
+          <EmptyState title="No metrics yet" description="Metrics will appear as the agent reports them." />
+        )}
+      </Card>
     </div>
   )
 }

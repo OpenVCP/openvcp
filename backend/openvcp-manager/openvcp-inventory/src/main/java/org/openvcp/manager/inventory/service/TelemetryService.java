@@ -2,15 +2,17 @@ package org.openvcp.manager.inventory.service;
 
 import org.openvcp.manager.database.entity.AuditLogEntity;
 import org.openvcp.manager.database.entity.EventEntity;
+import org.openvcp.manager.database.entity.LogEntity;
 import org.openvcp.manager.database.entity.TaskEntity;
 import org.openvcp.manager.database.repository.AuditLogRepository;
 import org.openvcp.manager.database.repository.EventRepository;
+import org.openvcp.manager.database.repository.LogRepository;
 import org.openvcp.manager.database.repository.TaskRepository;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 /**
- * Records platform telemetry (tasks, events and audit trail) for the UI.
+ * Records platform telemetry (tasks, events, logs and audit trail) for the UI.
  */
 @Service
 public class TelemetryService {
@@ -18,12 +20,14 @@ public class TelemetryService {
     private final TaskRepository taskRepository;
     private final EventRepository eventRepository;
     private final AuditLogRepository auditRepository;
+    private final LogRepository logRepository;
 
     public TelemetryService(TaskRepository taskRepository, EventRepository eventRepository,
-                            AuditLogRepository auditRepository) {
+                            AuditLogRepository auditRepository, LogRepository logRepository) {
         this.taskRepository = taskRepository;
         this.eventRepository = eventRepository;
         this.auditRepository = auditRepository;
+        this.logRepository = logRepository;
     }
 
     @Transactional
@@ -56,5 +60,14 @@ public class TelemetryService {
         a.setResource(resource);
         a.setOutcome(outcome);
         auditRepository.save(a);
+    }
+
+    @Transactional
+    public void log(String level, String source, String message) {
+        LogEntity l = new LogEntity();
+        l.setLevel(level);
+        l.setSource(source);
+        l.setMessage(message);
+        logRepository.save(l);
     }
 }
