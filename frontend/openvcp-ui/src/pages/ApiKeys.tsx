@@ -68,7 +68,7 @@ export function ApiKeys() {
       width: 120,
       render: (_, record) => (
         <Popconfirm title="Revoke API key?" onConfirm={() => revokeMutation.mutate(record.id)}>
-          <Button size="small" type="link" danger icon={<DeleteOutlined />}>Revoke</Button>
+          <Button size="small" type="default" danger icon={<DeleteOutlined />}>Revoke</Button>
         </Popconfirm>
       ),
     },

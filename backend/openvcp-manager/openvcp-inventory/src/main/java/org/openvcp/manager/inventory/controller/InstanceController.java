@@ -223,10 +223,17 @@ public class InstanceController {
 
     @PostMapping("/{name}/delete")
     public Map<String, Object> delete(@PathVariable("name") String name) throws Exception {
-        incus.delete("/1.0/instances/" + name);
+        try {
+            incus.put("/1.0/instances/" + name + "/state", "{\"action\":\"stop\",\"force\":true}");
+        } catch (Exception ignored) {
+            // instance already stopped
+        }
+        waitUntilStopped(name);
+        incus.delete("/1.0/instances/" + name + "?force=1");
         telemetry.task("instance.delete", "success", 100, name, "instance");
         telemetry.event("instance", "warning", "openvcp-manager", "Instance deleted: " + name, name);
         telemetry.audit("openvcp", "delete", name, "success");
+        telemetry.log("INFO", "openvcp-manager", "Delete " + name);
         return Map.of("message", "Instance deleted");
     }
 
@@ -269,6 +276,20 @@ public class InstanceController {
         item.put("memory", state.path("memory"));
         item.put("network", state.path("network"));
         return item;
+    }
+
+    private void waitUntilStopped(String name) throws Exception {
+        for (int i = 0; i < 30; i++) {
+            try {
+                JsonNode inst = incus.metadata("/1.0/instances/" + name);
+                if ("stopped".equalsIgnoreCase(inst.path("status").asText(""))) {
+                    return;
+                }
+            } catch (Exception ignored) {
+                // instance may already be gone; deletion will confirm
+            }
+            Thread.sleep(1000);
+        }
     }
 
     private String extractIp(JsonNode inst, JsonNode state) {

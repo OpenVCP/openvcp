@@ -20,7 +20,7 @@ api.interceptors.response.use(
   (response) => response,
   async (error) => {
     const status = error.response?.status
-    if (status === 401 || status === 403) {
+    if (status === 401) {
       localStorage.removeItem('openvcp-auth')
       if (window.location.pathname !== '/login') {
         window.location.href = '/login'

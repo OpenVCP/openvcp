@@ -63,6 +63,10 @@ artifacts/
 *.war
 *.ear
 
+# Go
+agent/openvcp-agent/bin/
+coverage.out
+
 # gh.md contains credentials - DO NOT COMMIT
 gh.md
 # Incus client certs/keys (do not commit)

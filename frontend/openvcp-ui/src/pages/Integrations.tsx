@@ -68,7 +68,7 @@ export function Integrations() {
       width: 120,
       render: (_, record) => (
         <Popconfirm title="Remove integration?" onConfirm={() => deleteMutation.mutate(record.id)}>
-          <Button size="small" type="link" danger icon={<DeleteOutlined />}>Remove</Button>
+          <Button size="small" type="default" danger icon={<DeleteOutlined />}>Remove</Button>
         </Popconfirm>
       ),
     },

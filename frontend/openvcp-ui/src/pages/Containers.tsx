@@ -1,11 +1,12 @@
 import { useEffect, useState } from 'react'
 import { Card, Table, Tag, Button, Space, Dropdown, Modal, Form, Input, InputNumber, Select, message, Popconfirm } from 'antd'
-import { PlusOutlined, MoreOutlined, ReloadOutlined, CameraOutlined, SettingOutlined } from '@ant-design/icons'
+import { PlusOutlined, MoreOutlined, ReloadOutlined, CameraOutlined, SettingOutlined, ConsoleSqlOutlined } from '@ant-design/icons'
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
 import { ColumnType } from 'antd/es/table'
 import { api } from '../services/api'
 import { PageHeader } from '../components/PageHeader'
 import { EmptyState } from '../components/EmptyState'
+import { ConsoleModal } from '../components/ConsoleModal'
 
 interface Container {
   id: string
@@ -78,6 +79,7 @@ export function Containers() {
   const [snapshotTarget, setSnapshotTarget] = useState<string | null>(null)
   const [snapshotsTarget, setSnapshotsTarget] = useState<string | null>(null)
   const [settingsTarget, setSettingsTarget] = useState<string | null>(null)
+  const [consoleTarget, setConsoleTarget] = useState<string | null>(null)
   const [form] = Form.useForm()
   const [snapForm] = Form.useForm()
   const [settingsForm] = Form.useForm()
@@ -238,6 +240,7 @@ export function Containers() {
       render: (_, record) => {
         const menuItems = [
           { key: 'settings', label: 'Settings', icon: <SettingOutlined /> },
+          { key: 'console', label: 'Console', icon: <ConsoleSqlOutlined /> },
           { key: 'start', label: 'Power On' },
           { key: 'stop', label: 'Power Off' },
           { key: 'restart', label: 'Restart' },
@@ -260,6 +263,8 @@ export function Containers() {
                   setSnapshotsTarget(record.name)
                 } else if (key === 'settings') {
                   setSettingsTarget(record.name)
+                } else if (key === 'console') {
+                  setConsoleTarget(record.name)
                 } else {
                   lifecycleMutation.mutate({ name: record.name, op: key })
                 }
@@ -294,7 +299,7 @@ export function Containers() {
         <Space size={4}>
           <Button size="small" type="link" onClick={() => snapshotAction.mutate({ op: 'restore', snap: record.name })}>Restore</Button>
           <Popconfirm title="Delete snapshot?" onConfirm={() => snapshotAction.mutate({ op: 'delete', snap: record.name })}>
-            <Button size="small" type="link" danger>Delete</Button>
+            <Button size="small" type="default" danger>Delete</Button>
           </Popconfirm>
         </Space>
       ),
@@ -440,6 +445,7 @@ export function Containers() {
           </Space>
         </Form>
       </Modal>
+      <ConsoleModal name={consoleTarget} onClose={() => setConsoleTarget(null)} />
     </div>
   )
 }

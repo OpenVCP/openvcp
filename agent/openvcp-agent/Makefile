@@ -1,4 +1,4 @@
-.PHONY: build build-all test vet fmt lint install clean container rpm deb
+.PHONY: build build-all test vet fmt lint install clean rpm
 
 VERSION := $(shell git describe --tags --always --dirty 2>/dev/null || echo "dev")
 BUILD_TIME := $(shell date -u +%Y-%m-%dT%H:%M:%SZ)
@@ -40,10 +40,6 @@ install: build
 	sudo mkdir -p /etc/openvcp
 	[ -f /etc/openvcp/agent.yaml ] || sudo install -m 600 scripts/agent.yaml.example /etc/openvcp/agent.yaml
 	sudo systemctl daemon-reload
-
-container:
-	docker build -t openvcp-agent:$(VERSION) -f Dockerfile .
-	docker tag openvcp-agent:$(VERSION) openvcp-agent:latest
 
 rpm: build
 	@echo "Building RPM package..."

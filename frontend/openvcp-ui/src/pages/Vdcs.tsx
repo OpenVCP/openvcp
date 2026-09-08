@@ -104,7 +104,7 @@ export function Vdcs() {
         <Space>
           <Button size="small" type="link" icon={<EditOutlined />} onClick={() => openEdit(record)}>Edit</Button>
           <Popconfirm title="Delete VDC?" onConfirm={() => deleteMutation.mutate(record.id)}>
-            <Button size="small" type="link" danger>Delete</Button>
+            <Button size="small" type="default" danger>Delete</Button>
           </Popconfirm>
         </Space>
       ),

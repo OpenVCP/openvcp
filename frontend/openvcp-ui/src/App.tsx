@@ -16,6 +16,7 @@ import { Settings } from './pages/Settings'
 import { Integrations } from './pages/Integrations'
 import { About } from './pages/About'
 import { Login } from './pages/Login'
+import { ConsolePage } from './pages/Console'
 import { useAuthStore } from './store/authStore'
 
 function PrivateRoute({ children }: { children: React.ReactNode }) {
@@ -58,6 +59,7 @@ export function App() {
         <Route path="administration/integrations" element={<Integrations />} />
         <Route path="administration/about" element={<About />} />
       </Route>
+      <Route element={<PrivateRoute><ConsolePage /></PrivateRoute>} path="/console/:name" />
       <Route path="*" element={<Navigate to="/" replace />} />
     </Routes>
   )

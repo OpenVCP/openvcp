@@ -112,7 +112,7 @@ export function Storage() {
       width: 120,
       render: (_, record) => (
         <Popconfirm title="Delete volume?" onConfirm={() => deleteVolume.mutate(record.name)}>
-          <Button size="small" type="link" danger>Delete</Button>
+          <Button size="small" type="default" danger>Delete</Button>
         </Popconfirm>
       ),
     },

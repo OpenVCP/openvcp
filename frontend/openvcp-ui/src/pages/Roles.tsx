@@ -62,7 +62,7 @@ export function Roles() {
       width: 120,
       render: (_, record) => (
         <Popconfirm title="Delete role?" onConfirm={() => deleteMutation.mutate(record.id)}>
-          <Button size="small" type="link" danger icon={<DeleteOutlined />} disabled={record.builtin}>Delete</Button>
+          <Button size="small" type="default" danger icon={<DeleteOutlined />} disabled={record.builtin}>Delete</Button>
         </Popconfirm>
       ),
     },

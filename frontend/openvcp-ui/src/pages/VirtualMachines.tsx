@@ -1,11 +1,12 @@
 import { useEffect, useState } from 'react'
 import { Card, Table, Tag, Button, Space, Dropdown, Modal, Form, Input, InputNumber, Select, message, Popconfirm } from 'antd'
-import { PlusOutlined, MoreOutlined, ReloadOutlined, CameraOutlined, SettingOutlined, CopyOutlined, EditOutlined, DashboardOutlined } from '@ant-design/icons'
+import { PlusOutlined, MoreOutlined, ReloadOutlined, CameraOutlined, SettingOutlined, CopyOutlined, EditOutlined, DashboardOutlined, ConsoleSqlOutlined } from '@ant-design/icons'
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
 import { ColumnType } from 'antd/es/table'
 import { api } from '../services/api'
 import { PageHeader } from '../components/PageHeader'
 import { EmptyState } from '../components/EmptyState'
+import { ConsoleModal } from '../components/ConsoleModal'
 
 interface VM {
   id: string
@@ -79,6 +80,7 @@ export function VirtualMachines() {
   const [cloneTarget, setCloneTarget] = useState<string | null>(null)
   const [renameTarget, setRenameTarget] = useState<string | null>(null)
   const [statsTarget, setStatsTarget] = useState<string | null>(null)
+  const [consoleTarget, setConsoleTarget] = useState<string | null>(null)
   const [form] = Form.useForm()
   const [snapForm] = Form.useForm()
   const [settingsForm] = Form.useForm()
@@ -283,6 +285,7 @@ export function VirtualMachines() {
       render: (_, record) => {
         const menuItems = [
           { key: 'settings', label: 'Settings', icon: <SettingOutlined /> },
+          { key: 'console', label: 'Console', icon: <ConsoleSqlOutlined /> },
           { key: 'clone', label: 'Clone', icon: <CopyOutlined /> },
           { key: 'rename', label: 'Rename', icon: <EditOutlined /> },
           { key: 'stats', label: 'Stats', icon: <DashboardOutlined /> },
@@ -314,6 +317,8 @@ export function VirtualMachines() {
                   setRenameTarget(record.name)
                 } else if (key === 'stats') {
                   setStatsTarget(record.name)
+                } else if (key === 'console') {
+                  setConsoleTarget(record.name)
                 } else {
                   lifecycleMutation.mutate({ name: record.name, op: key })
                 }
@@ -560,6 +565,7 @@ export function VirtualMachines() {
           ]}
         />
       </Modal>
+      <ConsoleModal name={consoleTarget} onClose={() => setConsoleTarget(null)} />
     </div>
   )
 }

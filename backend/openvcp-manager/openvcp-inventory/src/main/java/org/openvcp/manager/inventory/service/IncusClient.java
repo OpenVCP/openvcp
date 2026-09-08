@@ -41,11 +41,13 @@ public class IncusClient {
     private final IncusProperties props;
     private final ObjectMapper mapper = new ObjectMapper();
     private final HttpClient httpClient;
+    private final SSLContext sslContext;
 
     public IncusClient(IncusProperties props) throws Exception {
         this.props = props;
+        this.sslContext = buildSslContext();
         this.httpClient = HttpClient.newBuilder()
-            .sslContext(buildSslContext())
+            .sslContext(sslContext)
             .connectTimeout(Duration.ofSeconds(10))
             .build();
     }
@@ -56,6 +58,10 @@ public class IncusClient {
 
     public JsonNode put(String path, String body) throws Exception {
         return send("PUT", path, body);
+    }
+
+    public JsonNode patch(String path, String body) throws Exception {
+        return send("PATCH", path, body);
     }
 
     public JsonNode post(String path, String body) throws Exception {
@@ -90,6 +96,15 @@ public class IncusClient {
 
     public String serverName() throws Exception {
         return metadata("/1.0").path("environment").path("server_name").asText("openvcp");
+    }
+
+    /** Exposes the SSLContext (client cert + pinned CA) for WebSocket console proxying. */
+    public SSLContext sslContext() {
+        return sslContext;
+    }
+
+    public String baseUrl() {
+        return props.getBaseUrl();
     }
 
     private SSLContext buildSslContext() throws Exception {

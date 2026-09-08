@@ -1,0 +1,29 @@
+[Unit]
+Description=OpenVCP Agent (host metrics, Prometheus + OTLP)
+After=network.target incus.service
+Wants=incus.service
+
+[Service]
+Type=simple
+User=root
+ExecStart=/usr/local/bin/openvcp-agent \
+    --interval 15s \
+    --metrics-addr 0.0.0.0:9100 \
+    --socket /run/incus/unix.socket \
+    --otlp-endpoint ${OTLP_ENDPOINT}
+EnvironmentFile=-/etc/openvcp/agent.yaml
+Restart=on-failure
+RestartSec=5
+LimitNOFILE=65536
+
+# Hardening
+NoNewPrivileges=true
+ProtectSystem=strict
+ProtectHome=true
+PrivateTmp=true
+ProtectKernelTunables=true
+ProtectControlGroups=true
+RestrictSUIDSGID=true
+
+[Install]
+WantedBy=multi-user.target

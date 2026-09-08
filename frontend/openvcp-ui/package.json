@@ -30,6 +30,8 @@
     "@hookform/resolvers": "^3.3.0",
     "zod": "^3.22.0",
     "dayjs": "^1.11.10",
+    "@xterm/xterm": "^6.0.0",
+    "@xterm/addon-fit": "^0.11.0",
     "clsx": "^2.1.0",
     "tailwind-merge": "^2.2.0"
   },

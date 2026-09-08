@@ -1,0 +1,3 @@
+# OpenVCP Agent configuration (systemd EnvironmentFile)
+# Interval between Incus resource collections.
+# OTLP_ENDPOINT=10.124.0.19:4318
