@@ -4,6 +4,7 @@ import com.fasterxml.jackson.databind.JsonNode;
 import org.openvcp.manager.database.entity.SnapshotEntity;
 import org.openvcp.manager.database.repository.SnapshotRepository;
 import org.openvcp.manager.inventory.service.IncusClient;
+import org.openvcp.manager.inventory.service.TelemetryService;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;

@@ -3,6 +3,7 @@ package org.openvcp.manager.inventory.controller;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import org.openvcp.manager.inventory.service.IncusClient;
+import org.openvcp.manager.inventory.service.TelemetryService;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
@@ -28,9 +29,11 @@ public class InstanceController {
 
     private final IncusClient incus;
     private final ObjectMapper mapper = new ObjectMapper();
+    private final TelemetryService telemetry;
 
-    public InstanceController(IncusClient incus) {
+    public InstanceController(IncusClient incus, TelemetryService telemetry) {
         this.incus = incus;
+        this.telemetry = telemetry;
     }
 
     @GetMapping
@@ -120,6 +123,9 @@ public class InstanceController {
         }
 
         incus.post("/1.0/instances", mapper.writeValueAsString(payload));
+        telemetry.task("instance.create", "running", 0, name, type);
+        telemetry.event("instance", "info", "openvcp-manager", "Instance creation started: " + name, name);
+        telemetry.audit("openvcp", "create", name, "success");
         return Map.of("message", "Instance creation started");
     }
 
@@ -180,30 +186,45 @@ public class InstanceController {
     @PostMapping("/{name}/start")
     public Map<String, Object> start(@PathVariable("name") String name) throws Exception {
         incus.put("/1.0/instances/" + name + "/state", "{\"action\":\"start\"}");
+        telemetry.task("instance.start", "success", 100, name, "instance");
+        telemetry.event("instance", "info", "openvcp-manager", "Instance started: " + name, name);
+        telemetry.audit("openvcp", "start", name, "success");
         return Map.of("message", "Instance started");
     }
 
     @PostMapping("/{name}/stop")
     public Map<String, Object> stop(@PathVariable("name") String name) throws Exception {
         incus.put("/1.0/instances/" + name + "/state", "{\"action\":\"stop\"}");
+        telemetry.task("instance.stop", "success", 100, name, "instance");
+        telemetry.event("instance", "warning", "openvcp-manager", "Instance stopped: " + name, name);
+        telemetry.audit("openvcp", "stop", name, "success");
         return Map.of("message", "Instance stopped");
     }
 
     @PostMapping("/{name}/restart")
     public Map<String, Object> restart(@PathVariable("name") String name) throws Exception {
         incus.put("/1.0/instances/" + name + "/state", "{\"action\":\"restart\"}");
+        telemetry.task("instance.restart", "success", 100, name, "instance");
+        telemetry.event("instance", "info", "openvcp-manager", "Instance restarted: " + name, name);
+        telemetry.audit("openvcp", "restart", name, "success");
         return Map.of("message", "Instance restarted");
     }
 
     @PostMapping("/{name}/reset")
     public Map<String, Object> reset(@PathVariable("name") String name) throws Exception {
         incus.put("/1.0/instances/" + name + "/state", "{\"action\":\"restart\",\"force\":true}");
+        telemetry.task("instance.reset", "success", 100, name, "instance");
+        telemetry.event("instance", "warning", "openvcp-manager", "Instance reset: " + name, name);
+        telemetry.audit("openvcp", "reset", name, "success");
         return Map.of("message", "Instance reset");
     }
 
     @PostMapping("/{name}/delete")
     public Map<String, Object> delete(@PathVariable("name") String name) throws Exception {
         incus.delete("/1.0/instances/" + name);
+        telemetry.task("instance.delete", "success", 100, name, "instance");
+        telemetry.event("instance", "warning", "openvcp-manager", "Instance deleted: " + name, name);
+        telemetry.audit("openvcp", "delete", name, "success");
         return Map.of("message", "Instance deleted");
     }
 
@@ -217,6 +238,9 @@ public class InstanceController {
             : String.format("{\"type\":\"copy\",\"source\":\"%s\"}", name);
         String payload = String.format("{\"name\":\"%s\",\"source\":%s}", newName, source);
         incus.post("/1.0/instances", payload);
+        telemetry.task("instance.clone", "running", 0, newName, "instance");
+        telemetry.event("instance", "info", "openvcp-manager", "Clone started: " + name + " -> " + newName, newName);
+        telemetry.audit("openvcp", "clone", newName, "success");
         return Map.of("message", "Clone started");
     }
 
@@ -225,6 +249,9 @@ public class InstanceController {
                                       @RequestBody Map<String, String> body) throws Exception {
         String newName = body.get("new_name");
         incus.post("/1.0/instances/" + name, "{\"name\":\"" + newName + "\"}");
+        telemetry.task("instance.rename", "success", 100, newName, "instance");
+        telemetry.event("instance", "info", "openvcp-manager", "Instance renamed: " + name + " -> " + newName, newName);
+        telemetry.audit("openvcp", "rename", newName, "success");
         return Map.of("message", "Instance renamed");
     }
 

@@ -114,6 +114,8 @@ openvcp:
       keystore-path: ${INCUS_KEYSTORE:/etc/openvcp/incus/manager.p12}
       keystore-password: ${INCUS_KEYSTORE_PASSWORD:changeit}
       server-ca-path: ${INCUS_SERVER_CA:/etc/openvcp/incus/incus-server.crt}
+  observability:
+    base-url: ${OBSERVABILITY_URL:http://10.124.0.19:8080}
 
 springdoc:
   api-docs:

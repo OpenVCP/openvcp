@@ -132,23 +132,50 @@ function StatisticsTab() {
     retry: false,
   })
 
+  const { data: metrics } = useQuery<any>({
+    queryKey: ['host-metrics'],
+    queryFn: async () => {
+      const response = await api.get('/metrics/latest')
+      return response.data?.data
+    },
+    refetchInterval: 10000,
+  })
+
   const stats = data as { hosts?: { total: number }; vms?: { total: number }; containers?: { total: number }; tasks?: { total: number } } | undefined
+  const mem = metrics?.memory || {}
+  const disk = metrics?.disk || {}
 
   return (
-    <Row gutter={[16, 16]}>
-      <Col xs={24} sm={12} lg={6}>
-        <Card><Statistic title="Hosts" value={stats?.hosts?.total ?? '—'} valueStyle={{ color: 'var(--ovcp-primary)' }} /></Card>
-      </Col>
-      <Col xs={24} sm={12} lg={6}>
-        <Card><Statistic title="Virtual Machines" value={stats?.vms?.total ?? '—'} valueStyle={{ color: 'var(--ovcp-success)' }} /></Card>
-      </Col>
-      <Col xs={24} sm={12} lg={6}>
-        <Card><Statistic title="Containers" value={stats?.containers?.total ?? '—'} valueStyle={{ color: 'var(--ovcp-info)' }} /></Card>
-      </Col>
-      <Col xs={24} sm={12} lg={6}>
-        <Card><Statistic title="Tasks" value={stats?.tasks?.total ?? '—'} valueStyle={{ color: 'var(--ovcp-warning)' }} /></Card>
-      </Col>
-    </Row>
+    <div>
+      <Row gutter={[16, 16]}>
+        <Col xs={24} sm={12} lg={6}>
+          <Card><Statistic title="Hosts" value={stats?.hosts?.total ?? '—'} valueStyle={{ color: 'var(--ovcp-primary)' }} /></Card>
+        </Col>
+        <Col xs={24} sm={12} lg={6}>
+          <Card><Statistic title="Virtual Machines" value={stats?.vms?.total ?? '—'} valueStyle={{ color: 'var(--ovcp-success)' }} /></Card>
+        </Col>
+        <Col xs={24} sm={12} lg={6}>
+          <Card><Statistic title="Containers" value={stats?.containers?.total ?? '—'} valueStyle={{ color: 'var(--ovcp-info)' }} /></Card>
+        </Col>
+        <Col xs={24} sm={12} lg={6}>
+          <Card><Statistic title="Tasks" value={stats?.tasks?.total ?? '—'} valueStyle={{ color: 'var(--ovcp-warning)' }} /></Card>
+        </Col>
+      </Row>
+      <Row gutter={[16, 16]} style={{ marginTop: 16 }}>
+        <Col xs={24} sm={12} lg={6}>
+          <Card><Statistic title="Host Load" value={metrics?.load ?? '—'} precision={2} valueStyle={{ color: 'var(--ovcp-primary)' }} /></Card>
+        </Col>
+        <Col xs={24} sm={12} lg={6}>
+          <Card><Statistic title="Memory Used" value={mem.used ? `${(mem.used / 1024 / 1024 / 1024).toFixed(1)} GiB` : '—'} valueStyle={{ color: 'var(--ovcp-warning)' }} /></Card>
+        </Col>
+        <Col xs={24} sm={12} lg={6}>
+          <Card><Statistic title="Memory Total" value={mem.total ? `${(mem.total / 1024 / 1024 / 1024).toFixed(1)} GiB` : '—'} valueStyle={{ color: 'var(--ovcp-info)' }} /></Card>
+        </Col>
+        <Col xs={24} sm={12} lg={6}>
+          <Card><Statistic title="Disk Used" value={disk.used ? `${(disk.used / 1024 / 1024 / 1024).toFixed(1)} GB` : '—'} valueStyle={{ color: 'var(--ovcp-error)' }} /></Card>
+        </Col>
+      </Row>
+    </div>
   )
 }
 
