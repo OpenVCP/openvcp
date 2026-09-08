@@ -12,6 +12,8 @@ interface Vdc {
   name: string
   description: string
   tenant: string
+  datacenter: string
+  cluster: string
   cpuCores: number
   memoryBytes: number
   storageBytes: number
@@ -76,6 +78,8 @@ export function Vdcs() {
       name: record.name,
       description: record.description,
       tenant: record.tenant,
+      datacenter: record.datacenter,
+      cluster: record.cluster,
       cpuCores: record.cpuCores,
       memoryBytes: record.memoryBytes ? Math.round(record.memoryBytes / 1024 / 1024 / 1024) : undefined,
       storageBytes: record.storageBytes ? Math.round(record.storageBytes / 1024 / 1024 / 1024) : undefined,
@@ -84,16 +88,18 @@ export function Vdcs() {
   }
 
   const columns: ColumnType<Vdc>[] = [
-    { title: 'Name', dataIndex: 'name', key: 'name', width: 180 },
-    { title: 'Tenant', dataIndex: 'tenant', key: 'tenant', width: 140 },
-    { title: 'CPU', dataIndex: 'cpuCores', key: 'cpuCores', width: 90, render: (c: number) => `${c} cores` },
-    { title: 'Memory', dataIndex: 'memoryBytes', key: 'memoryBytes', width: 120, render: (b: number) => `${(b / 1024 / 1024 / 1024).toFixed(1)} GB` },
-    { title: 'Storage', dataIndex: 'storageBytes', key: 'storageBytes', width: 120, render: (b: number) => `${(b / 1024 / 1024 / 1024).toFixed(1)} GB` },
-    { title: 'Status', dataIndex: 'status', key: 'status', width: 110, render: (s: string) => <Tag color={statusColors[s] || 'default'}>{s}</Tag> },
+    { title: 'Name', dataIndex: 'name', key: 'name', width: 150 },
+    { title: 'Datacenter', dataIndex: 'datacenter', key: 'datacenter', width: 130 },
+    { title: 'Cluster', dataIndex: 'cluster', key: 'cluster', width: 120 },
+    { title: 'Tenant', dataIndex: 'tenant', key: 'tenant', width: 130 },
+    { title: 'CPU', dataIndex: 'cpuCores', key: 'cpuCores', width: 80, render: (c: number) => `${c} cores` },
+    { title: 'Memory', dataIndex: 'memoryBytes', key: 'memoryBytes', width: 100, render: (b: number) => `${(b / 1024 / 1024 / 1024).toFixed(1)} GB` },
+    { title: 'Storage', dataIndex: 'storageBytes', key: 'storageBytes', width: 100, render: (b: number) => `${(b / 1024 / 1024 / 1024).toFixed(1)} GB` },
+    { title: 'Status', dataIndex: 'status', key: 'status', width: 100, render: (s: string) => <Tag color={statusColors[s] || 'default'}>{s}</Tag> },
     {
       title: 'Actions',
       key: 'actions',
-      width: 160,
+      width: 150,
       render: (_, record) => (
         <Space>
           <Button size="small" type="link" icon={<EditOutlined />} onClick={() => openEdit(record)}>Edit</Button>
@@ -153,9 +159,17 @@ export function Vdcs() {
           <Form.Item name="description" label="Description">
             <Input placeholder="Description" />
           </Form.Item>
-          <Form.Item name="tenant" label="Tenant">
-            <Input placeholder="e.g. tenant-a" />
-          </Form.Item>
+          <Space size={12} style={{ display: 'flex' }}>
+            <Form.Item name="datacenter" label="Datacenter" style={{ flex: 1 }}>
+              <Input placeholder="e.g. dc-01" />
+            </Form.Item>
+            <Form.Item name="cluster" label="Cluster" style={{ flex: 1 }}>
+              <Input placeholder="e.g. cluster-a" />
+            </Form.Item>
+            <Form.Item name="tenant" label="Tenant" style={{ flex: 1 }}>
+              <Input placeholder="e.g. tenant-a" />
+            </Form.Item>
+          </Space>
           <Space size={12} style={{ display: 'flex' }}>
             <Form.Item name="cpuCores" label="CPU cores" style={{ flex: 1 }}>
               <InputNumber min={0} placeholder="4" style={{ width: '100%' }} />

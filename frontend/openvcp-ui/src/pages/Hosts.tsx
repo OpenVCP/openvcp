@@ -12,8 +12,8 @@ interface Host {
   memoryBytes: number
   zone: string
   agentVersion: string
-  incusVersion: string
-  incusStatus: string
+  engineVersion: string
+  engineStatus: string
 }
 
 const statusColors: Record<string, string> = {
@@ -24,7 +24,7 @@ const statusColors: Record<string, string> = {
   unknown: 'default',
 }
 
-const incusColors: Record<string, string> = {
+const engineColors: Record<string, string> = {
   up: 'success',
   down: 'error',
   unknown: 'default',
@@ -33,12 +33,12 @@ const incusColors: Record<string, string> = {
 const columns: ColumnType<Host>[] = [
   { title: 'Name', dataIndex: 'name', key: 'name', width: 180 },
   { title: 'Status', dataIndex: 'status', key: 'status', width: 110, render: (status: string) => <Tag color={statusColors[status] || 'default'}>{status}</Tag> },
-  { title: 'Incus', dataIndex: 'incusStatus', key: 'incusStatus', width: 100, render: (status: string) => <Tag color={incusColors[status] || 'default'}>{status}</Tag> },
+  { title: 'Runtime', dataIndex: 'engineStatus', key: 'engineStatus', width: 100, render: (status: string) => <Tag color={engineColors[status] || 'default'}>{status}</Tag> },
   { title: 'Zone', dataIndex: 'zone', key: 'zone', width: 100 },
   { title: 'CPU', dataIndex: 'cpuCores', key: 'cpuCores', width: 110, render: (cores: number, record: Host) => `${cores} / ${record.cpuThreads} threads` },
   { title: 'Memory', dataIndex: 'memoryBytes', key: 'memoryBytes', width: 120, render: (mem: number) => `${(mem / 1024 / 1024 / 1024).toFixed(1)} GB` },
   { title: 'Agent', dataIndex: 'agentVersion', key: 'agentVersion', width: 110 },
-  { title: 'Engine', dataIndex: 'incusVersion', key: 'incusVersion', width: 110 },
+  { title: 'Version', dataIndex: 'engineVersion', key: 'engineVersion', width: 110 },
   {
     title: 'Actions',
     key: 'actions',

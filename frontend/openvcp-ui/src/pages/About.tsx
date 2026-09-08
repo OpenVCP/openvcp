@@ -14,7 +14,7 @@ export function About() {
           </div>
         </div>
         <p style={{ color: 'var(--ovcp-text-secondary)', textAlign: 'center', maxWidth: 480, margin: '16px auto' }}>
-          OpenVCP is an open-source infrastructure and virtualization platform built on Linux and Incus.
+          OpenVCP is an open-source infrastructure and virtualization platform built on Linux.
           It provides compute, storage, networking and orchestration for virtual machines and Linux containers.
         </p>
         <Row gutter={16} style={{ textAlign: 'center', marginTop: 24 }}>
@@ -25,7 +25,7 @@ export function About() {
             <Statistic title="License" value="Open Source" valueStyle={{ color: 'var(--ovcp-primary)' }} />
           </Col>
           <Col span={8}>
-            <Statistic title="Runtime" value="Incus" valueStyle={{ color: 'var(--ovcp-primary)' }} />
+            <Statistic title="Runtime" value="LXC / KVM" valueStyle={{ color: 'var(--ovcp-primary)' }} />
           </Col>
         </Row>
       </Card>

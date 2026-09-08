@@ -41,8 +41,8 @@ public class HostController {
         host.put("memoryBytes", memory.path("total").asLong(0));
         host.put("zone", "default");
         host.put("agentVersion", env.path("driver_version").asText(""));
-        host.put("incusVersion", env.path("server_version").asText(""));
-        host.put("incusStatus", "up");
+        host.put("engineVersion", env.path("server_version").asText(""));
+        host.put("engineStatus", "up");
 
         return Map.of("data", List.of(host));
     }

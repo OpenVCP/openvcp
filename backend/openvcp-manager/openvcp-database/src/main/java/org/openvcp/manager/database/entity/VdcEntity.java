@@ -41,6 +41,12 @@ public class VdcEntity {
     @Column(name = "storage_bytes")
     private long storageBytes;
 
+    @Column(length = 128)
+    private String datacenter;
+
+    @Column(name = "cluster_name", length = 128)
+    private String clusterName;
+
     @Column(length = 32)
     private String status = "active";
 

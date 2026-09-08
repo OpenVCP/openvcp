@@ -37,7 +37,7 @@ public class AuditController {
                 m.put("action", e.getAction());
                 m.put("resource", e.getResource());
                 m.put("outcome", e.getOutcome());
-                m.put("createdAt", e.getCreatedAt() != null ? e.getCreatedAt().toString() : "");
+                m.put("timestamp", e.getCreatedAt() != null ? e.getCreatedAt().toString() : "");
                 return m;
             }).toList();
         return Map.of("data", result);

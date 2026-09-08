@@ -378,7 +378,7 @@ export function VirtualMachines() {
             emptyText: error ? (
               <EmptyState title="Not available" description="The /instances endpoint is not implemented yet (NOT_IMPLEMENTED)." />
             ) : (
-              <EmptyState title="No virtual machines" description="Virtual machines managed by Incus will appear here." />
+              <EmptyState title="No virtual machines" description="Virtual machines managed by OpenVCP will appear here." />
             ),
           }}
         />

@@ -2,6 +2,7 @@ package org.openvcp.manager.inventory.controller;
 
 import org.openvcp.manager.database.entity.VdcEntity;
 import org.openvcp.manager.database.repository.VdcRepository;
+import org.openvcp.manager.inventory.service.TelemetryService;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -18,17 +19,19 @@ import java.util.Map;
 import java.util.UUID;
 
 /**
- * Virtual Data Centers: logical resource pools per tenant, persisted in
- * PostgreSQL (workloads use LXC on the host).
+ * Virtual Data Centers: logical organization of infrastructure
+ * (Datacenter / Cluster / Hosts), persisted in PostgreSQL.
  */
 @RestController
 @RequestMapping("/api/v1/vdcs")
 public class VdcController {
 
     private final VdcRepository repository;
+    private final TelemetryService telemetry;
 
-    public VdcController(VdcRepository repository) {
+    public VdcController(VdcRepository repository, TelemetryService telemetry) {
         this.repository = repository;
+        this.telemetry = telemetry;
     }
 
     @GetMapping
@@ -44,11 +47,20 @@ public class VdcController {
         entity.setName((String) body.get("name"));
         entity.setDescription((String) body.get("description"));
         entity.setTenant((String) body.get("tenant"));
+        entity.setDatacenter((String) body.get("datacenter"));
+        entity.setClusterName((String) body.get("cluster"));
         entity.setCpuCores(body.get("cpuCores") != null ? ((Number) body.get("cpuCores")).intValue() : 0);
         entity.setMemoryBytes(body.get("memoryBytes") != null ? ((Number) body.get("memoryBytes")).longValue() : 0);
         entity.setStorageBytes(body.get("storageBytes") != null ? ((Number) body.get("storageBytes")).longValue() : 0);
         entity.setStatus("active");
         repository.save(entity);
+
+        String name = entity.getName();
+        telemetry.task("vdc.create", "success", 100, name, "vdc");
+        telemetry.event("vdc", "info", "openvcp-manager", "VDC created: " + name, name);
+        telemetry.audit("openvcp", "create-vdc", name, "success");
+        telemetry.log("INFO", "openvcp-manager", "Create VDC " + name);
+
         return Map.of("message", "VDC created");
     }
 
@@ -59,11 +71,16 @@ public class VdcController {
             if (body.get("name") != null) entity.setName((String) body.get("name"));
             if (body.get("description") != null) entity.setDescription((String) body.get("description"));
             if (body.get("tenant") != null) entity.setTenant((String) body.get("tenant"));
+            if (body.get("datacenter") != null) entity.setDatacenter((String) body.get("datacenter"));
+            if (body.get("cluster") != null) entity.setClusterName((String) body.get("cluster"));
             if (body.get("cpuCores") != null) entity.setCpuCores(((Number) body.get("cpuCores")).intValue());
             if (body.get("memoryBytes") != null) entity.setMemoryBytes(((Number) body.get("memoryBytes")).longValue());
             if (body.get("storageBytes") != null) entity.setStorageBytes(((Number) body.get("storageBytes")).longValue());
             if (body.get("status") != null) entity.setStatus((String) body.get("status"));
             repository.save(entity);
+            telemetry.event("vdc", "info", "openvcp-manager", "VDC updated: " + entity.getName(), entity.getName());
+            telemetry.audit("openvcp", "update-vdc", entity.getName(), "success");
+            telemetry.log("INFO", "openvcp-manager", "Update VDC " + entity.getName());
         });
         return Map.of("message", "VDC updated");
     }
@@ -71,7 +88,12 @@ public class VdcController {
     @DeleteMapping("/{id}")
     @Transactional
     public Map<String, Object> delete(@PathVariable("id") UUID id) {
-        repository.deleteById(id);
+        repository.findById(id).ifPresent(e -> {
+            repository.delete(e);
+            telemetry.event("vdc", "warning", "openvcp-manager", "VDC deleted: " + e.getName(), e.getName());
+            telemetry.audit("openvcp", "delete-vdc", e.getName(), "success");
+            telemetry.log("WARN", "openvcp-manager", "Delete VDC " + e.getName());
+        });
         return Map.of("message", "VDC deleted");
     }
 
@@ -81,6 +103,8 @@ public class VdcController {
         m.put("name", e.getName());
         m.put("description", e.getDescription());
         m.put("tenant", e.getTenant());
+        m.put("datacenter", e.getDatacenter());
+        m.put("cluster", e.getClusterName());
         m.put("cpuCores", e.getCpuCores());
         m.put("memoryBytes", e.getMemoryBytes());
         m.put("storageBytes", e.getStorageBytes());
