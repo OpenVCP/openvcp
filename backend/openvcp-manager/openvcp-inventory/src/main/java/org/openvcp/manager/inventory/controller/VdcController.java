@@ -54,7 +54,7 @@ public class VdcController {
 
     @PutMapping("/{id}")
     @Transactional
-    public Map<String, Object> update(@PathVariable UUID id, @RequestBody Map<String, Object> body) {
+    public Map<String, Object> update(@PathVariable("id") UUID id, @RequestBody Map<String, Object> body) {
         repository.findById(id).ifPresent(entity -> {
             if (body.get("name") != null) entity.setName((String) body.get("name"));
             if (body.get("description") != null) entity.setDescription((String) body.get("description"));
@@ -70,7 +70,7 @@ public class VdcController {
 
     @DeleteMapping("/{id}")
     @Transactional
-    public Map<String, Object> delete(@PathVariable UUID id) {
+    public Map<String, Object> delete(@PathVariable("id") UUID id) {
         repository.deleteById(id);
         return Map.of("message", "VDC deleted");
     }

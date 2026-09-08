@@ -55,7 +55,7 @@ public class ApiKeyController {
 
     @DeleteMapping("/{id}")
     @Transactional
-    public Map<String, Object> delete(@PathVariable UUID id) {
+    public Map<String, Object> delete(@PathVariable("id") UUID id) {
         repository.deleteById(id);
         return Map.of("message", "API key revoked");
     }
