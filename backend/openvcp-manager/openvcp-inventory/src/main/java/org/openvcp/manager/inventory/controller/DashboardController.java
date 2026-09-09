@@ -1,6 +1,7 @@
 package org.openvcp.manager.inventory.controller;
 
 import com.fasterxml.jackson.databind.JsonNode;
+import com.fasterxml.jackson.databind.ObjectMapper;
 import org.openvcp.manager.inventory.service.IncusClient;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
@@ -49,8 +50,19 @@ public class DashboardController {
             }
         }
 
+        // Host resources from Incus
+        JsonNode resources = incus.metadata("/1.0/resources");
+        long totalMemory = 0L;
+        long usedMemory = 0L;
+        double load1 = 0.0;
+        if (resources != null) {
+            totalMemory = resources.path("memory").asLong(0L);
+            usedMemory = resources.path("memory").path("used").asLong(0L);
+            load1 = resources.path("load").path("average").path("1min").asDouble(0.0);
+        }
+
         Map<String, Object> result = new LinkedHashMap<>();
-        result.put("hosts", Map.of("total", 1, "healthy", 1));
+        result.put("hosts", Map.of("total", 1, "healthy", 1, "memory_total_bytes", totalMemory, "memory_used_bytes", usedMemory, "load_1min", load1));
         result.put("vms", Map.of("total", totalVms, "running", runningVms));
         result.put("containers", Map.of("total", totalContainers, "running", runningContainers));
         result.put("tasks", Map.of("total", 0, "running", 0, "failed", 0));

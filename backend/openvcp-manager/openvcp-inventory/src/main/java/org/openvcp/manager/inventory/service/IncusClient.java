@@ -53,28 +53,33 @@ public class IncusClient {
     }
 
     public JsonNode get(String path) throws Exception {
-        return send("GET", path, null);
+        return send(props.getBaseUrl(), "GET", path, null);
     }
 
     public JsonNode put(String path, String body) throws Exception {
-        return send("PUT", path, body);
+        return send(props.getBaseUrl(), "PUT", path, body);
     }
 
     public JsonNode patch(String path, String body) throws Exception {
-        return send("PATCH", path, body);
+        return send(props.getBaseUrl(), "PATCH", path, body);
     }
 
     public JsonNode post(String path, String body) throws Exception {
-        return send("POST", path, body);
+        return send(props.getBaseUrl(), "POST", path, body);
     }
 
     public JsonNode delete(String path) throws Exception {
-        return send("DELETE", path, null);
+        return send(props.getBaseUrl(), "DELETE", path, null);
     }
 
-    private JsonNode send(String method, String path, String body) throws Exception {
+    /** Sends a request to a specific Incus endpoint (used when registering hosts). */
+    public JsonNode probe(String baseUrl, String path) throws Exception {
+        return send(baseUrl, "GET", path, null);
+    }
+
+    private JsonNode send(String baseUrl, String method, String path, String body) throws Exception {
         HttpRequest.Builder builder = HttpRequest.newBuilder()
-            .uri(URI.create(props.getBaseUrl() + path))
+            .uri(URI.create(baseUrl + path))
             .header("Accept", "application/json");
         if (body != null) {
             builder.header("Content-Type", "application/json");
@@ -82,7 +87,7 @@ public class IncusClient {
         builder.method(method, body == null ? HttpRequest.BodyPublishers.noBody() : HttpRequest.BodyPublishers.ofString(body));
         HttpResponse<String> response = httpClient.send(builder.build(), HttpResponse.BodyHandlers.ofString());
         if (response.statusCode() < 200 || response.statusCode() >= 300) {
-            throw new RuntimeException("Incus API error " + response.statusCode() + ": " + response.body());
+            throw new RuntimeException("API error " + response.statusCode() + ": " + response.body());
         }
         if (response.body() == null || response.body().isBlank()) {
             return mapper.createObjectNode();
@@ -92,6 +97,11 @@ public class IncusClient {
 
     public JsonNode metadata(String path) throws Exception {
         return get(path).path("metadata");
+    }
+
+    /** Reads metadata for a specific Incus endpoint (used when registering hosts). */
+    public JsonNode metadataFor(String baseUrl, String path) throws Exception {
+        return probe(baseUrl, path).path("metadata");
     }
 
     public String serverName() throws Exception {
@@ -172,7 +182,7 @@ public class IncusClient {
                         return;
                     }
                 }
-                throw new CertificateException("Untrusted Incus server certificate");
+                throw new CertificateException("Untrusted server certificate");
             }
         };
         return new TrustManager[]{trustManager};

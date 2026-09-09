@@ -12,7 +12,6 @@ import {
   ContainerOutlined,
   CloudServerOutlined,
   AppstoreOutlined,
-  ProjectOutlined,
   LeftOutlined,
   RightOutlined,
   HddOutlined,
@@ -21,7 +20,11 @@ import {
   SafetyOutlined,
   InfoCircleOutlined,
   ApiOutlined,
-  KeyOutlined,
+  MonitorOutlined,
+  BarChartOutlined,
+  FileTextOutlined,
+  WarningOutlined,
+  HeartOutlined,
 } from '@ant-design/icons'
 import { useAuthStore } from '../store/authStore'
 import { useUIStore } from '../store/uiStore'
@@ -36,8 +39,11 @@ const menuItems = [
     label: 'Infrastructure',
     children: [
       { key: '/infrastructure/hosts', label: 'Hosts', icon: <CloudServerOutlined /> },
+      { key: '/infrastructure/clusters', label: 'Clusters', icon: <AppstoreOutlined /> },
+      { key: '/infrastructure/zones', label: 'Zones', icon: <GlobalOutlined /> },
       { key: '/infrastructure/storage', label: 'Storage', icon: <HddOutlined /> },
       { key: '/infrastructure/networks', label: 'Networks', icon: <GlobalOutlined /> },
+      { key: '/infrastructure/services', label: 'Services', icon: <MonitorOutlined /> },
     ],
   },
   {
@@ -50,7 +56,21 @@ const menuItems = [
     ],
   },
   { key: '/resources/vdcs', icon: <AppstoreOutlined />, label: 'Resources' },
-  { key: '/operations/tasks', icon: <ProjectOutlined />, label: 'Operations' },
+  { key: '/operations/tasks', icon: <DashboardOutlined />, label: 'Operations' },
+  {
+    key: 'observability',
+    icon: <MonitorOutlined />,
+    label: 'Observability',
+    children: [
+      { key: '/observability/overview', label: 'Overview', icon: <BarChartOutlined /> },
+      { key: '/observability/metrics', label: 'Metrics', icon: <FileTextOutlined /> },
+      { key: '/observability/logs', label: 'Logs', icon: <FileTextOutlined /> },
+      { key: '/observability/events', label: 'Events', icon: <WarningOutlined /> },
+      { key: '/observability/alerts', label: 'Alerts', icon: <WarningOutlined /> },
+      { key: '/observability/health', label: 'Health', icon: <HeartOutlined /> },
+      { key: '/observability/capacity', label: 'Capacity', icon: <DatabaseOutlined /> },
+    ],
+  },
   {
     key: 'administration',
     icon: <SettingOutlined />,
@@ -58,7 +78,7 @@ const menuItems = [
     children: [
       { key: '/administration/users', label: 'Users', icon: <TeamOutlined /> },
       { key: '/administration/roles', label: 'Roles', icon: <SafetyOutlined /> },
-      { key: '/administration/api-keys', label: 'API Keys', icon: <KeyOutlined /> },
+      { key: '/administration/api-keys', label: 'API Keys', icon: <ApiOutlined /> },
       { key: '/administration/settings', label: 'Settings', icon: <SettingOutlined /> },
       { key: '/administration/integrations', label: 'Integrations', icon: <ApiOutlined /> },
       { key: '/administration/about', label: 'About', icon: <InfoCircleOutlined /> },
@@ -70,8 +90,11 @@ const routeMap: Record<string, string> = {
   '/': '/overview',
   '/overview': '/overview',
   '/infrastructure/hosts': '/infrastructure/hosts',
+  '/infrastructure/clusters': '/infrastructure/clusters',
+  '/infrastructure/zones': '/infrastructure/zones',
   '/infrastructure/storage': '/infrastructure/storage',
   '/infrastructure/networks': '/infrastructure/networks',
+  '/infrastructure/services': '/infrastructure/services',
   '/workloads/containers': '/workloads/containers',
   '/workloads/vms': '/workloads/vms',
   '/resources/vdcs': '/resources/vdcs',
@@ -82,12 +105,22 @@ const routeMap: Record<string, string> = {
   '/administration/settings': '/administration/settings',
   '/administration/integrations': '/administration/integrations',
   '/administration/about': '/administration/about',
+  '/observability/overview': '/observability/overview',
+  '/observability/metrics': '/observability/metrics',
+  '/observability/logs': '/observability/logs',
+  '/observability/events': '/observability/events',
+  '/observability/alerts': '/observability/alerts',
+  '/observability/health': '/observability/health',
+  '/observability/capacity': '/observability/capacity',
 }
 
 const groupByKey: Record<string, string> = {
   '/infrastructure/hosts': 'infrastructure',
+  '/infrastructure/clusters': 'infrastructure',
+  '/infrastructure/zones': 'infrastructure',
   '/infrastructure/storage': 'infrastructure',
   '/infrastructure/networks': 'infrastructure',
+  '/infrastructure/services': 'infrastructure',
   '/workloads/containers': 'workloads',
   '/workloads/vms': 'workloads',
   '/administration/users': 'administration',
@@ -96,6 +129,13 @@ const groupByKey: Record<string, string> = {
   '/administration/settings': 'administration',
   '/administration/integrations': 'administration',
   '/administration/about': 'administration',
+  '/observability/overview': 'observability',
+  '/observability/metrics': 'observability',
+  '/observability/logs': 'observability',
+  '/observability/events': 'observability',
+  '/observability/alerts': 'observability',
+  '/observability/health': 'observability',
+  '/observability/capacity': 'observability',
 }
 
 export function AppLayout() {

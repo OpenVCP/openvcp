@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { Card, Table, Tag, Button, Space, Modal, Form, Input, InputNumber, message, Popconfirm } from 'antd'
+import { Card, Table, Tag, Button, Space, Modal, Form, Input, InputNumber, Select, message, Popconfirm } from 'antd'
 import { PlusOutlined, ReloadOutlined, EditOutlined } from '@ant-design/icons'
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
 import { ColumnType } from 'antd/es/table'
@@ -43,6 +43,22 @@ export function Vdcs() {
   })
 
   const invalidate = () => queryClient.invalidateQueries({ queryKey: ['vdcs'] })
+
+  const { data: zones } = useQuery<string[]>({
+    queryKey: ['zone-options'],
+    queryFn: async () => {
+      const response = await api.get('/zones')
+      return ((response.data?.data ?? []) as any[]).map((z) => z.name)
+    },
+  })
+
+  const { data: clusters } = useQuery<string[]>({
+    queryKey: ['cluster-options'],
+    queryFn: async () => {
+      const response = await api.get('/clusters')
+      return ((response.data?.data ?? []) as any[]).map((c) => c.name)
+    },
+  })
 
   const saveMutation = useMutation({
     mutationFn: (values: any) =>
@@ -161,10 +177,10 @@ export function Vdcs() {
           </Form.Item>
           <Space size={12} style={{ display: 'flex' }}>
             <Form.Item name="datacenter" label="Datacenter" style={{ flex: 1 }}>
-              <Input placeholder="e.g. dc-01" />
+              <Select allowClear showSearch placeholder="Select zone" options={(zones ?? []).map((z) => ({ label: z, value: z }))} />
             </Form.Item>
             <Form.Item name="cluster" label="Cluster" style={{ flex: 1 }}>
-              <Input placeholder="e.g. cluster-a" />
+              <Select allowClear showSearch placeholder="Select cluster" options={(clusters ?? []).map((c) => ({ label: c, value: c }))} />
             </Form.Item>
             <Form.Item name="tenant" label="Tenant" style={{ flex: 1 }}>
               <Input placeholder="e.g. tenant-a" />

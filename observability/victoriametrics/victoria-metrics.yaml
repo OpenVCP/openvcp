@@ -1,0 +1,22 @@
+# VictoriaMetrics single-node configuration
+# Runs as systemd service on the OpenVCP host
+
+# Storage
+storageDataPath: /var/lib/victoriametrics/data
+retentionPeriod: 30d
+
+# HTTP
+httpListenAddr: 0.0.0.0:8428
+
+# Prometheus remote write/read
+promscrape:
+  config: /etc/victoriametrics/promscrape.yaml
+
+# Resource limits
+memory.allowedPercent: 60
+maxConcurrentInserts: 16
+maxInsertRequestSize: 104857600
+
+# Logging
+loggerFormat: json
+loggerLevel: INFO

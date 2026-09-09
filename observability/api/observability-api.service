@@ -1,0 +1,33 @@
+[Unit]
+Description=OpenVCP Observability API
+After=network.target otelcol.service victoriametrics.service
+Wants=otelcol.service victoriametrics.service
+
+[Service]
+Type=simple
+User=observability
+Group=observability
+Environment=CONFIG_PATH=/etc/observability-api/config.yaml
+ExecStart=/usr/local/bin/observability-api
+Restart=always
+RestartSec=10
+StandardOutput=journal
+StandardError=journal
+SyslogIdentifier=observability-api
+
+# Security
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectSystem=strict
+ProtectHome=true
+ReadWritePaths=/var/lib/observability-api /var/log/observability-api /etc/observability-api
+ProtectKernelTunables=true
+ProtectKernelModules=true
+ProtectControlGroups=true
+RestrictNamespaces=true
+LockPersonality=true
+MemoryDenyWriteExecute=true
+RestrictAddressFamilies=AF_INET AF_INET6 AF_UNIX
+
+[Install]
+WantedBy=multi-user.target

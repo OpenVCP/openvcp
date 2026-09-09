@@ -3,6 +3,8 @@ import { Routes, Route, Navigate } from 'react-router-dom'
 import { AppLayout } from './layouts/AppLayout'
 import { Overview } from './pages/dashboard/Overview'
 import { Hosts } from './pages/Hosts'
+import { Clusters } from './pages/Clusters'
+import { Zones } from './pages/Zones'
 import { Storage } from './pages/Storage'
 import { Networks } from './pages/Networks'
 import { Containers } from './pages/Containers'
@@ -16,7 +18,14 @@ import { Settings } from './pages/Settings'
 import { Integrations } from './pages/Integrations'
 import { About } from './pages/About'
 import { Login } from './pages/Login'
-import { ConsolePage } from './pages/Console'
+import { Services } from './pages/Services'
+import { ObservabilityOverview } from './pages/observability/ObservabilityOverview'
+import { ObservabilityMetrics } from './pages/observability/ObservabilityMetrics'
+import { ObservabilityLogs } from './pages/observability/ObservabilityLogs'
+import { ObservabilityEvents } from './pages/observability/ObservabilityEvents'
+import { ObservabilityAlerts } from './pages/observability/ObservabilityAlerts'
+import { ObservabilityHealth } from './pages/observability/ObservabilityHealth'
+import { ObservabilityCapacity } from './pages/observability/ObservabilityCapacity'
 import { useAuthStore } from './store/authStore'
 
 function PrivateRoute({ children }: { children: React.ReactNode }) {
@@ -46,8 +55,11 @@ export function App() {
         <Route index element={<Overview />} />
         <Route path="overview" element={<Overview />} />
         <Route path="infrastructure/hosts" element={<Hosts />} />
+        <Route path="infrastructure/clusters" element={<Clusters />} />
+        <Route path="infrastructure/zones" element={<Zones />} />
         <Route path="infrastructure/storage" element={<Storage />} />
         <Route path="infrastructure/networks" element={<Networks />} />
+        <Route path="infrastructure/services" element={<Services />} />
         <Route path="workloads/containers" element={<Containers />} />
         <Route path="workloads/vms" element={<VirtualMachines />} />
         <Route path="resources/vdcs" element={<Vdcs />} />
@@ -56,10 +68,16 @@ export function App() {
         <Route path="administration/roles" element={<Roles />} />
         <Route path="administration/api-keys" element={<ApiKeys />} />
         <Route path="administration/settings" element={<Settings />} />
-        <Route path="administration/integrations" element={<Integrations />} />
+<Route element={<PrivateRoute><Integrations /></PrivateRoute>} path="administration/integrations" />
         <Route path="administration/about" element={<About />} />
+        <Route element={<PrivateRoute><ObservabilityOverview /></PrivateRoute>} path="/observability/overview" />
+        <Route element={<PrivateRoute><ObservabilityMetrics /></PrivateRoute>} path="/observability/metrics" />
+        <Route element={<PrivateRoute><ObservabilityLogs /></PrivateRoute>} path="/observability/logs" />
+        <Route element={<PrivateRoute><ObservabilityEvents /></PrivateRoute>} path="/observability/events" />
+        <Route element={<PrivateRoute><ObservabilityAlerts /></PrivateRoute>} path="/observability/alerts" />
+        <Route element={<PrivateRoute><ObservabilityHealth /></PrivateRoute>} path="/observability/health" />
+        <Route element={<PrivateRoute><ObservabilityCapacity /></PrivateRoute>} path="/observability/capacity" />
       </Route>
-      <Route element={<PrivateRoute><ConsolePage /></PrivateRoute>} path="/console/:name" />
       <Route path="*" element={<Navigate to="/" replace />} />
     </Routes>
   )

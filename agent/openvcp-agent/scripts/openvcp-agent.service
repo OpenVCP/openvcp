@@ -6,11 +6,7 @@ Wants=incus.service
 [Service]
 Type=simple
 User=root
-ExecStart=/usr/local/bin/openvcp-agent \
-    --interval 15s \
-    --metrics-addr 0.0.0.0:9100 \
-    --socket /run/incus/unix.socket \
-    --otlp-endpoint ${OTLP_ENDPOINT}
+ExecStart=/usr/local/bin/openvcp-agent
 EnvironmentFile=-/etc/openvcp/agent.yaml
 Restart=on-failure
 RestartSec=5

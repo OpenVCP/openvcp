@@ -24,7 +24,7 @@ function wsUrl(name: string): string {
 
 /**
  * Standalone xterm.js terminal bridged over the manager's WebSocket to the
- * Incus instance console. Reused by the workload console modal and the
+ * Instance console. Reused by the workload console modal and the
  * full-page /console/:name view.
  */
 export function WorkloadTerminal({ name, className, autoFocusText }: WorkloadTerminalProps) {

@@ -1,0 +1,42 @@
+[Unit]
+Description=VictoriaMetrics - Cost-effective scalable monitoring solution
+After=network.target
+Wants=network.target
+
+[Service]
+Type=simple
+User=victoriametrics
+Group=victoriametrics
+ExecStart=/usr/local/bin/victoria-metrics-prod \
+    -storageDataPath=/var/lib/victoriametrics \
+    -retentionPeriod=30d \
+    -httpListenAddr=:8428 \
+    -http.pathPrefix=/ \
+    -search.maxPointsPerTimeseries=30000 \
+    -search.maxUniqueTimeseries=300000 \
+    -memory.allowedPercent=60 \
+    -maxDailySeries=0 \
+    -maxDailyMetrics=0 \
+    -maxDailyLabelValues=0
+Restart=always
+RestartSec=10
+StandardOutput=journal
+StandardError=journal
+SyslogIdentifier=victoriametrics
+
+# Security
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectSystem=strict
+ProtectHome=true
+ReadWritePaths=/var/lib/victoriametrics /var/log/victoriametrics
+ProtectKernelTunables=true
+ProtectKernelModules=true
+ProtectControlGroups=true
+RestrictNamespaces=true
+LockPersonality=true
+MemoryDenyWriteExecute=true
+RestrictAddressFamilies=AF_INET AF_INET6 AF_UNIX
+
+[Install]
+WantedBy=multi-user.target

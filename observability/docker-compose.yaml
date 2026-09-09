@@ -1,0 +1,78 @@
+version: '3.8'
+
+services:
+  victoriametrics:
+    image: victoriametrics/victoria-metrics:v1.93.16
+    container_name: openvcp-victoriametrics
+    command:
+      - -storageDataPath=/victoria-metrics-data
+      - -retentionPeriod=30d
+      - -httpListenAddr=:8428
+      - -memory.allowedPercent=60
+    ports:
+      - "8428:8428"
+    volumes:
+      - victoriametrics-data:/victoria-metrics-data
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "wget", "-q", "--spider", "http://localhost:8428/health"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+
+  otelcol:
+    image: otel/opentelemetry-collector-contrib:0.106.1
+    container_name: openvcp-otelcol
+    command:
+      - --config=/etc/otelcol-contrib/config.yaml
+    ports:
+      - "4317:4317"   # OTLP gRPC
+      - "4318:4318"   # OTLP HTTP
+      - "8888:8888"   # Prometheus metrics (collector self-metrics)
+      - "13133:13133" # Health check
+    volumes:
+      - ./otelcol/otelcol-config.yaml:/etc/otelcol-contrib/config.yaml:ro
+    depends_on:
+      victoriametrics:
+        condition: service_healthy
+    restart: unless-stopped
+
+  observability-api:
+    build:
+      context: ./api
+      dockerfile: Dockerfile
+    container_name: openvcp-observability-api
+    ports:
+      - "8081:8081"
+    environment:
+      - VICTORIA_URL=http://victoriametrics:8428
+      - JWT_SECRET=${JWT_SECRET:-change-me-in-production}
+      - LISTEN_ADDR=0.0.0.0:8081
+    depends_on:
+      victoriametrics:
+        condition: service_healthy
+      otelcol:
+        condition: service_started
+    restart: unless-stopped
+
+  openvcp-agent:
+    build:
+      context: ../agent/openvcp-agent
+      dockerfile: Dockerfile
+    container_name: openvcp-agent
+    environment:
+      - OTEL_ENDPOINT=http://otelcol:4318
+      - COLLECTION_INTERVAL=15s
+      - METRICS_ADDR=:9100
+    ports:
+      - "9100:9100"
+    volumes:
+      - /var/run/incus:/var/run/incus:ro
+    depends_on:
+      otelcol:
+        condition: service_started
+    restart: unless-stopped
+
+volumes:
+  victoriametrics-data:
+    driver: local

@@ -42,7 +42,7 @@ func main() {
 	flags := root.PersistentFlags()
 	flags.DurationVarP(&collectionInterval, "interval", "i", 15*time.Second, "resource collection interval")
 	flags.StringVarP(&metricsAddr, "metrics-addr", "m", ":9100", "address to serve Prometheus /metrics on")
-	flags.StringVarP(&incusSocket, "socket", "s", "/var/lib/incus/unix.socket", "Incus unix socket path")
+	flags.StringVarP(&incusSocket, "socket", "s", "/run/incus/unix.socket", "Incus unix socket path")
 	flags.StringVar(&otlpEndpoint, "otlp-endpoint", "", "OpenTelemetry OTLP/HTTP endpoint (e.g. 10.124.0.19:4318), empty disables OTLP")
 
 	if err := root.Execute(); err != nil {

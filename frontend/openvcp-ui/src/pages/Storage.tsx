@@ -1,6 +1,6 @@
 import { useState } from 'react'
-import { Card, Table, Tag, Button, Space, Modal, Form, Input, InputNumber, message, Popconfirm } from 'antd'
-import { PlusOutlined, ReloadOutlined, HddOutlined } from '@ant-design/icons'
+import { Card, Table, Tag, Button, Space, Modal, Form, Input, InputNumber, Select, message, Popconfirm } from 'antd'
+import { PlusOutlined, ReloadOutlined, HddOutlined, EditOutlined } from '@ant-design/icons'
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
 import { ColumnType } from 'antd/es/table'
 import { api } from '../services/api'
@@ -11,8 +11,12 @@ interface StoragePool {
   id: string
   name: string
   driver: string
+  type: string
   totalBytes: number
   usedBytes: number
+  cluster?: string
+  zone?: string
+  description?: string
   status: string
 }
 
@@ -36,7 +40,11 @@ export function Storage() {
   const queryClient = useQueryClient()
   const [volumesPool, setVolumesPool] = useState<string | null>(null)
   const [createOpen, setCreateOpen] = useState(false)
-  const [form] = Form.useForm()
+  const [volCreateOpen, setVolCreateOpen] = useState(false)
+  const [editPool, setEditPool] = useState<StoragePool | null>(null)
+  const [createForm] = Form.useForm()
+  const [editForm] = Form.useForm()
+  const [volForm] = Form.useForm()
 
   const { data, isLoading, error } = useQuery<StoragePool[]>({
     queryKey: ['storage-pools'],
@@ -45,6 +53,22 @@ export function Storage() {
       return (response.data?.data ?? []) as StoragePool[]
     },
     refetchInterval: 15000,
+  })
+
+  const { data: zones } = useQuery<string[]>({
+    queryKey: ['zone-options'],
+    queryFn: async () => {
+      const response = await api.get('/zones')
+      return ((response.data?.data ?? []) as any[]).map((z) => z.name)
+    },
+  })
+
+  const { data: clusters } = useQuery<string[]>({
+    queryKey: ['cluster-options'],
+    queryFn: async () => {
+      const response = await api.get('/clusters')
+      return ((response.data?.data ?? []) as any[]).map((c) => c.name)
+    },
   })
 
   const { data: volumes, isLoading: volLoading } = useQuery<Volume[]>({
@@ -62,16 +86,46 @@ export function Storage() {
     if (volumesPool) queryClient.invalidateQueries({ queryKey: ['volumes', volumesPool] })
   }
 
+  const createPool = useMutation({
+    mutationFn: (values: any) => api.post('/storage-pools', values),
+    onSuccess: () => {
+      message.success('Storage pool created')
+      setCreateOpen(false)
+      createForm.resetFields()
+      invalidate()
+    },
+    onError: (e: any) => message.error(e?.response?.data?.detail || e?.response?.data?.message || e?.message || 'Create failed'),
+  })
+
+  const updatePool = useMutation({
+    mutationFn: (values: any) => api.put(`/storage-pools/${editPool?.name}`, values),
+    onSuccess: () => {
+      message.success('Storage pool updated')
+      setEditPool(null)
+      invalidate()
+    },
+    onError: (e: any) => message.error(e?.response?.data?.detail || e?.response?.data?.message || e?.message || 'Update failed'),
+  })
+
+  const deletePool = useMutation({
+    mutationFn: (name: string) => api.delete(`/storage-pools/${name}`),
+    onSuccess: () => {
+      message.success('Storage pool deleted')
+      invalidate()
+    },
+    onError: (e: any) => message.error(e?.response?.data?.detail || e?.response?.data?.message || e?.message || 'Delete failed'),
+  })
+
   const createVolume = useMutation({
     mutationFn: (values: { name: string; size: number }) =>
       api.post(`/storage-pools/${volumesPool}/volumes`, { name: values.name, size: `${values.size}GiB` }),
     onSuccess: () => {
       message.success('Volume created')
-      setCreateOpen(false)
-      form.resetFields()
+      setVolCreateOpen(false)
+      volForm.resetFields()
       invalidate()
     },
-    onError: (e: any) => message.error(e?.response?.data?.detail || e?.message || 'Create failed'),
+    onError: (e: any) => message.error(e?.response?.data?.detail || e?.response?.data?.message || e?.message || 'Create failed'),
   })
 
   const deleteVolume = useMutation({
@@ -80,22 +134,36 @@ export function Storage() {
       message.success('Volume deleted')
       invalidate()
     },
-    onError: (e: any) => message.error(e?.response?.data?.detail || e?.message || 'Delete failed'),
+    onError: (e: any) => message.error(e?.response?.data?.detail || e?.response?.data?.message || e?.message || 'Delete failed'),
   })
 
+  const createDriver = Form.useWatch('driver', createForm)
+
+  const openEdit = (record: StoragePool) => {
+    setEditPool(record)
+    editForm.setFieldsValue({ description: record.description, cluster: record.cluster, zone: record.zone })
+  }
+
   const columns: ColumnType<StoragePool>[] = [
-    { title: 'Name', dataIndex: 'name', key: 'name', width: 180 },
-    { title: 'Driver', dataIndex: 'driver', key: 'driver', width: 120 },
-    { title: 'Total', dataIndex: 'totalBytes', key: 'totalBytes', width: 140, render: (b: number) => b ? `${(b / 1024 / 1024 / 1024).toFixed(1)} GB` : '—' },
-    { title: 'Used', dataIndex: 'usedBytes', key: 'usedBytes', width: 140, render: (b: number) => b ? `${(b / 1024 / 1024 / 1024).toFixed(1)} GB` : '—' },
-    { title: 'Status', dataIndex: 'status', key: 'status', width: 120, render: (s: string) => <Tag color={statusColors[s] || 'default'}>{s}</Tag> },
+    { title: 'Name', dataIndex: 'name', key: 'name', width: 160 },
+    { title: 'Driver', dataIndex: 'driver', key: 'driver', width: 100 },
+    { title: 'Type', dataIndex: 'type', key: 'type', width: 110, render: (t: string) => <Tag color={t === 'distributed' ? 'blue' : 'green'}>{t}</Tag> },
+    { title: 'Total', dataIndex: 'totalBytes', key: 'totalBytes', width: 130, render: (b: number) => b ? `${(b / 1024 / 1024 / 1024).toFixed(1)} GB` : '—' },
+    { title: 'Used', dataIndex: 'usedBytes', key: 'usedBytes', width: 130, render: (b: number) => b ? `${(b / 1024 / 1024 / 1024).toFixed(1)} GB` : '—' },
+    { title: 'Cluster', dataIndex: 'cluster', key: 'cluster', width: 110, render: (c?: string) => c || '—' },
+    { title: 'Zone', dataIndex: 'zone', key: 'zone', width: 110, render: (z?: string) => z || '—' },
+    { title: 'Status', dataIndex: 'status', key: 'status', width: 110, render: (s: string) => <Tag color={statusColors[s] || 'default'}>{s}</Tag> },
     {
       title: 'Actions',
       key: 'actions',
-      width: 160,
+      width: 250,
       render: (_, record) => (
-        <Space>
+        <Space size={4}>
           <Button size="small" icon={<HddOutlined />} onClick={() => setVolumesPool(record.name)}>Volumes</Button>
+          <Button size="small" icon={<EditOutlined />} onClick={() => openEdit(record)}>Edit</Button>
+          <Popconfirm title="Delete storage pool?" onConfirm={() => deletePool.mutate(record.name)}>
+            <Button size="small" type="default" danger>Delete</Button>
+          </Popconfirm>
         </Space>
       ),
     },
@@ -122,8 +190,13 @@ export function Storage() {
     <div>
       <PageHeader
         title="Storage"
-        subtitle="Storage pools and volumes"
-        actions={<Button size="small" icon={<ReloadOutlined />} onClick={() => invalidate()}>Refresh</Button>}
+        subtitle="Storage pools and volumes (dir/ZFS local, NFS/CEPH distributed)"
+        actions={
+          <Space size={8}>
+            <Button size="small" icon={<ReloadOutlined />} onClick={() => invalidate()}>Refresh</Button>
+            <Button type="primary" size="small" icon={<PlusOutlined />} onClick={() => { setEditPool(null); createForm.resetFields(); setCreateOpen(true) }}>Create Pool</Button>
+          </Space>
+        }
       />
       <Card>
         <Table
@@ -134,13 +207,89 @@ export function Storage() {
           pagination={{ pageSize: 20 }}
           locale={{
             emptyText: error ? (
-              <EmptyState title="Not available" description="The /storage-pools endpoint is not implemented yet (NOT_IMPLEMENTED)." />
+              <EmptyState title="Not available" description="The /storage-pools endpoint returned an error." />
             ) : (
               <EmptyState title="No storage pools" description="Storage pools (e.g. openvcp-nfs) will appear here." />
             ),
           }}
         />
       </Card>
+
+      <Modal
+        title="Create Storage Pool"
+        open={createOpen}
+        onCancel={() => setCreateOpen(false)}
+        onOk={() => createForm.submit()}
+        confirmLoading={createPool.isPending}
+        okText="Create"
+        width={560}
+      >
+        <Form form={createForm} layout="vertical" onFinish={(values) => createPool.mutate(values)}>
+          <Form.Item name="name" label="Name" rules={[{ required: true, message: 'Enter a pool name' }]}>
+            <Input placeholder="e.g. openvcp-zfs" />
+          </Form.Item>
+          <Form.Item name="driver" label="Driver" initialValue="dir">
+            <Select
+              options={[
+                { label: 'dir (local)', value: 'dir' },
+                { label: 'ZFS (local)', value: 'zfs' },
+                { label: 'CEPH (distributed)', value: 'ceph' },
+                { label: 'NFS (distributed)', value: 'nfs' },
+              ]}
+            />
+          </Form.Item>
+          {(createDriver === 'nfs') && (
+            <Space size={12} style={{ display: 'flex' }}>
+              <Form.Item name="nfsServer" label="NFS server" rules={[{ required: true, message: 'NFS server is required' }]} style={{ flex: 1 }}>
+                <Input placeholder="e.g. 10.124.0.18" />
+              </Form.Item>
+              <Form.Item name="nfsShare" label="Share" rules={[{ required: true, message: 'Share is required' }]} style={{ flex: 1 }}>
+                <Input placeholder="e.g. /exports/data" />
+              </Form.Item>
+            </Space>
+          )}
+          {(createDriver === 'dir' || createDriver === 'zfs' || createDriver === 'ceph') && (
+            <Form.Item name="source" label={createDriver === 'zfs' ? 'ZFS source (optional)' : 'Source path (optional)'}>
+              <Input placeholder={createDriver === 'ceph' ? 'e.g. pool=ceph-name' : '/var/lib/openvcp/storage-pools'} />
+            </Form.Item>
+          )}
+          <Space size={12} style={{ display: 'flex' }}>
+            <Form.Item name="cluster" label="Cluster" style={{ flex: 1 }}>
+              <Select allowClear placeholder="Associate with cluster" options={(clusters ?? []).map((c) => ({ label: c, value: c }))} />
+            </Form.Item>
+            <Form.Item name="zone" label="Zone" style={{ flex: 1 }}>
+              <Select allowClear placeholder="Associate with zone" options={(zones ?? []).map((z) => ({ label: z, value: z }))} />
+            </Form.Item>
+          </Space>
+          <Form.Item name="description" label="Description">
+            <Input placeholder="Pool description" />
+          </Form.Item>
+        </Form>
+      </Modal>
+
+      <Modal
+        title={`Edit Pool — ${editPool?.name ?? ''}`}
+        open={!!editPool}
+        onCancel={() => setEditPool(null)}
+        onOk={() => editForm.submit()}
+        confirmLoading={updatePool.isPending}
+        okText="Save"
+        width={480}
+      >
+        <Form form={editForm} layout="vertical" onFinish={(values) => updatePool.mutate(values)}>
+          <Form.Item name="description" label="Description">
+            <Input placeholder="Pool description" />
+          </Form.Item>
+          <Space size={12} style={{ display: 'flex' }}>
+            <Form.Item name="cluster" label="Cluster" style={{ flex: 1 }}>
+              <Select allowClear placeholder="Associate with cluster" options={(clusters ?? []).map((c) => ({ label: c, value: c }))} />
+            </Form.Item>
+            <Form.Item name="zone" label="Zone" style={{ flex: 1 }}>
+              <Select allowClear placeholder="Associate with zone" options={(zones ?? []).map((z) => ({ label: z, value: z }))} />
+            </Form.Item>
+          </Space>
+        </Form>
+      </Modal>
 
       <Modal
         title={`Volumes — ${volumesPool ?? ''}`}
@@ -150,7 +299,7 @@ export function Storage() {
         width={720}
       >
         <div style={{ marginBottom: 12 }}>
-          <Button size="small" type="primary" icon={<PlusOutlined />} onClick={() => setCreateOpen(true)}>Create Volume</Button>
+          <Button size="small" type="primary" icon={<PlusOutlined />} onClick={() => { volForm.resetFields(); setVolCreateOpen(true) }}>Create Volume</Button>
         </div>
         <Table
           columns={volumeColumns}
@@ -165,13 +314,13 @@ export function Storage() {
 
       <Modal
         title="Create Volume"
-        open={createOpen}
-        onCancel={() => setCreateOpen(false)}
-        onOk={() => form.submit()}
+        open={volCreateOpen}
+        onCancel={() => setVolCreateOpen(false)}
+        onOk={() => volForm.submit()}
         confirmLoading={createVolume.isPending}
         okText="Create"
       >
-        <Form form={form} layout="vertical" onFinish={(values) => createVolume.mutate(values)}>
+        <Form form={volForm} layout="vertical" onFinish={(values) => createVolume.mutate(values)}>
           <Form.Item name="name" label="Name" rules={[{ required: true, message: 'Enter a volume name' }]}>
             <Input placeholder="e.g. data-vol" />
           </Form.Item>

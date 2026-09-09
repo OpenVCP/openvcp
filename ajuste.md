@@ -1,0 +1,21 @@
+# ajustes necessários!
+-----------------------------------
+- https://10.105.0.205/infrastructure/hosts -> actions -> Config -> ao mudar os dados e clicar para. (SAVE) erro 500
+Request failed with status code 500
+-----------------------------------
+- https://10.105.0.205/infrastructure/hosts -> Register Host (NÃO FUNCIONA) DEVE FUNCIONAR COMPLETAMENTE!
+- AINDA DENTRO DE infrastructure -> DEVE TER: CLUSTER (PARA CRIAR CLUSTER ASSIM QUE ADICIONAR MAIS QUE 2 HOSTS OPENVP!
+- PREPARAR O BACKEND PARA LOAD BALANCER + HA + LIVE MIGRATION + DRS
+-----------------------------------
+- https://10.105.0.205/infrastructure/networks -> BOTÃO: CREATE NETWORK -> DEVE FUNCIONAR COMPLETAMENTE!
+- USAR: openvcp-net (QUE USARIA OVS completo para criação de redes overlays, como o NSXT-T da VMWARE) podendo criar bonds, redes distribuídas etc!
+- BOTÃO: DETAILS -> DEVE FUNCIONAR COMPLETAMENTE!
+-----------------------------------
+- https://10.105.0.205/infrastructure/storage -> DEVE TER UM COMPLETO UPGRADE! USANDO: openvcp-zfs para storage local, e openvcp-ceph para storage distribuído!
+- Volumes — openvcp-nfs -> opções como: resize, etc! completo!
+- DEVE TER O BOTÃO: CREATE STORAGE -> COM OPÇÕES: ZFS, CEPH, NFS
+-----------------------------------
+- https://10.105.0.205/workloads/containers -> ACTIONS -> CONSOLE -> OPEN IN NEW TAB (NÃO FUNCIONA)
+- DEVE TER ISSO PARA CONTAINERS E VMS!
+-----------------------------------
+- https://10.105.0.205/resources/vdcs -> DEVE TER MUITO MAIS COISAS!

@@ -1,0 +1,62 @@
+# OpenTelemetry Collector configuration for OpenVCP
+# Receives OTLP from agents, exports to VictoriaMetrics
+
+receivers:
+  otlp:
+    protocols:
+      http:
+        endpoint: 0.0.0.0:4318
+      grpc:
+        endpoint: 0.0.0.0:4317
+
+  prometheus:
+    config:
+      scrape_configs:
+        - job_name: 'victoriametrics'
+          static_configs:
+            - targets: ['localhost:8428']
+
+exporters:
+  prometheusremotewrite:
+    endpoint: http://localhost:8428/api/v1/write
+    tls:
+      insecure: true
+    # Add OpenVCP labels to all metrics
+    resource_to_telemetry_conversion:
+      enabled: true
+
+  debug:
+    verbosity: detailed
+    sampling_initial: 5
+    sampling_thereafter: 200
+
+processors:
+  batch:
+    timeout: 10s
+    send_batch_size: 1000
+
+  memory_limiter:
+    check_interval: 1s
+    limit_mib: 512
+    spike_limit_mib: 128
+
+  resource:
+    attributes:
+      - key: openvcp.cluster
+        value: "openvcp-cluster"
+        action: upsert
+
+  # Add OpenVCP specific labels
+  attributes:
+    actions:
+      - key: openvcp.environment
+        value: "production"
+        action: upsert
+
+service:
+  extensions: []
+  pipelines:
+    metrics:
+      receivers: [otlp, prometheus]
+      processors: [memory_limiter, batch, resource, attributes]
+      exporters: [prometheusremotewrite, debug]
