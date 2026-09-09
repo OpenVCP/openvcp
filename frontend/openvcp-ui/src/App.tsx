@@ -19,6 +19,7 @@ import { Integrations } from './pages/Integrations'
 import { About } from './pages/About'
 import { Login } from './pages/Login'
 import { Services } from './pages/Services'
+import { ConsolePage } from './pages/Console'
 import { ObservabilityOverview } from './pages/observability/ObservabilityOverview'
 import { ObservabilityMetrics } from './pages/observability/ObservabilityMetrics'
 import { ObservabilityLogs } from './pages/observability/ObservabilityLogs'
@@ -62,6 +63,7 @@ export function App() {
         <Route path="infrastructure/services" element={<Services />} />
         <Route path="workloads/containers" element={<Containers />} />
         <Route path="workloads/vms" element={<VirtualMachines />} />
+        <Route path="workloads/console/:name" element={<ConsolePage />} />
         <Route path="resources/vdcs" element={<Vdcs />} />
         <Route path="operations/tasks" element={<Tasks />} />
         <Route path="administration/users" element={<Users />} />

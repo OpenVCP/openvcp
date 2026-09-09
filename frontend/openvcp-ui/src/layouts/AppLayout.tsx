@@ -53,6 +53,7 @@ const menuItems = [
     children: [
       { key: '/workloads/containers', label: 'Containers', icon: <ContainerOutlined /> },
       { key: '/workloads/vms', label: 'Virtual Machines', icon: <ContainerOutlined /> },
+      { key: '/workloads/console', label: 'Console', icon: <BarChartOutlined /> },
     ],
   },
   { key: '/resources/vdcs', icon: <AppstoreOutlined />, label: 'Resources' },
@@ -97,6 +98,7 @@ const routeMap: Record<string, string> = {
   '/infrastructure/services': '/infrastructure/services',
   '/workloads/containers': '/workloads/containers',
   '/workloads/vms': '/workloads/vms',
+  '/workloads/console': '/workloads/console',
   '/resources/vdcs': '/resources/vdcs',
   '/operations/tasks': '/operations/tasks',
   '/administration/users': '/administration/users',
@@ -123,6 +125,7 @@ const groupByKey: Record<string, string> = {
   '/infrastructure/services': 'infrastructure',
   '/workloads/containers': 'workloads',
   '/workloads/vms': 'workloads',
+  '/workloads/console': 'workloads',
   '/administration/users': 'administration',
   '/administration/roles': 'administration',
   '/administration/api-keys': 'administration',
