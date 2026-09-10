@@ -408,8 +408,19 @@ public class NetworkController {
     public Map<String, Object> delete(@PathVariable("name") String name) {
         try {
             incus.delete("/1.0/networks/" + name);
-        } catch (Exception ex) {
-            throw new IllegalArgumentException("Failed to delete network: " + ex.getMessage());
+        } catch (Exception incusEx) {
+            // The Incus API does not know this name; it may be a host-level
+            // interface (dummy/bridge member). Fall back to deleting the link.
+            if (java.nio.file.Files.exists(java.nio.file.Path.of("/sys/class/net/" + name))) {
+                try {
+                    exec("ip", "link", "delete", name);
+                    return Map.of("message", "Network deleted");
+                } catch (Exception ipEx) {
+                    throw new IllegalArgumentException(
+                        "Failed to delete network: " + ipEx.getMessage());
+                }
+            }
+            throw new IllegalArgumentException("Failed to delete network: " + incusEx.getMessage());
         }
         return Map.of("message", "Network deleted");
     }
