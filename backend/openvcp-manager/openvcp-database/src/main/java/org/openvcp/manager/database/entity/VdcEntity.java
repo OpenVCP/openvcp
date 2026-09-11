@@ -56,6 +56,12 @@ public class VdcEntity {
     @Column(name = "cluster_name", length = 128)
     private String clusterName;
 
+    @Column(name = "project_name", length = 128)
+    private String projectName;
+
+    @Column(name = "project_status", length = 32)
+    private String projectStatus = "not_provisioned";
+
     @Column(length = 32)
     private String status = "active";
 

@@ -77,16 +77,27 @@ public class IncusClient {
      */
     public JsonNode postAndWait(String path, String body) throws Exception {
         JsonNode response = send(props.getBaseUrl(), "POST", path, body);
-        if (response != null && response.has("operation")) {
-            return waitForOperation(response.get("operation").asText());
+        String operation = response == null ? null : response.path("operation").asText("");
+        if (operation != null && !operation.isBlank()) {
+            return waitForOperation(operation);
+        }
+        return response;
+    }
+
+    public JsonNode putAndWait(String path, String body) throws Exception {
+        JsonNode response = send(props.getBaseUrl(), "PUT", path, body);
+        String operation = response == null ? null : response.path("operation").asText("");
+        if (operation != null && !operation.isBlank()) {
+            return waitForOperation(operation);
         }
         return response;
     }
 
     public JsonNode deleteAndWait(String path) throws Exception {
         JsonNode response = send(props.getBaseUrl(), "DELETE", path, null);
-        if (response != null && response.has("operation")) {
-            return waitForOperation(response.get("operation").asText());
+        String operation = response == null ? null : response.path("operation").asText("");
+        if (operation != null && !operation.isBlank()) {
+            return waitForOperation(operation);
         }
         return response;
     }
