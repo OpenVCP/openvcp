@@ -41,6 +41,15 @@ public class VdcEntity {
     @Column(name = "storage_bytes")
     private long storageBytes;
 
+    @Column(name = "cpu_cores_used")
+    private int cpuCoresUsed;
+
+    @Column(name = "memory_bytes_used")
+    private long memoryBytesUsed;
+
+    @Column(name = "storage_bytes_used")
+    private long storageBytesUsed;
+
     @Column(length = 128)
     private String datacenter;
 

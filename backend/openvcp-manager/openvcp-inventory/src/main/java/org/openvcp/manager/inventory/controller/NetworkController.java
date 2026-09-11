@@ -258,7 +258,7 @@ public class NetworkController {
         payload.put("config", config);
 
         try {
-            incus.post("/1.0/networks", mapper.writeValueAsString(payload));
+            incus.postAndWait("/1.0/networks", mapper.writeValueAsString(payload));
         } catch (Exception ex) {
             throw new IllegalArgumentException("Failed to create network: " + ex.getMessage());
         }
@@ -396,7 +396,7 @@ public class NetworkController {
         payload.put("description", "Bond " + bondName + " (mode " + mode + ") bridged as " + bridgeName);
         payload.put("config", config);
         try {
-            incus.post("/1.0/networks", mapper.writeValueAsString(payload));
+            incus.postAndWait("/1.0/networks", mapper.writeValueAsString(payload));
         } catch (Exception ex) {
             throw new IllegalArgumentException(
                 "Bridge creation failed after bond setup: " + ex.getMessage());
@@ -407,7 +407,7 @@ public class NetworkController {
     @DeleteMapping("/{name}")
     public Map<String, Object> delete(@PathVariable("name") String name) {
         try {
-            incus.delete("/1.0/networks/" + name);
+            incus.deleteAndWait("/1.0/networks/" + name);
         } catch (Exception incusEx) {
             // The Incus API does not know this name; it may be a host-level
             // interface (dummy/bridge member). Fall back to deleting the link.

@@ -78,9 +78,20 @@ func (ic IncusCollector) Collect(ch chan<- prometheus.Metric) {
 	// Storage pools
 	for _, pool := range ic.c.storagePools {
 		pl := prometheus.Labels{"host": node, "node": node, "pool": pool.Name, "driver": pool.Driver}
+		used := int64(0)
+		if ic.c.poolUsage != nil {
+			used = ic.c.poolUsage[pool.Name]
+		}
 		ch <- prometheus.MustNewConstMetric(
 			prometheus.NewDesc(metric("storage_pool_used_bytes"), "Used storage pool bytes.", nil, pl),
-			prometheus.GaugeValue, float64(ic.c.PoolUsageBytes(pool.Name)))
+			prometheus.GaugeValue, float64(used))
+		total := int64(0)
+		if ic.c.poolTotal != nil {
+			total = ic.c.poolTotal[pool.Name]
+		}
+		ch <- prometheus.MustNewConstMetric(
+			prometheus.NewDesc(metric("storage_pool_total_bytes"), "Total storage pool capacity in bytes.", nil, pl),
+			prometheus.GaugeValue, float64(total))
 	}
 
 	// Volumes

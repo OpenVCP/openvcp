@@ -27,6 +27,8 @@ type Collector struct {
 	instances     []api.Instance
 	instanceState map[string]*api.InstanceState
 	storagePools  []api.StoragePool
+	poolUsage     map[string]int64
+	poolTotal     map[string]int64
 	volumes       []VolumeMetric
 	networks      []api.Network
 	images        []api.Image
@@ -102,6 +104,12 @@ func (c *Collector) SnapshotPools() []api.StoragePool { return c.storagePools }
 // SnapshotVolumes returns the cached volume list.
 func (c *Collector) SnapshotVolumes() []VolumeMetric { return c.volumes }
 
+// SnapshotPoolUsage returns the cached storage pool usage (bytes).
+func (c *Collector) SnapshotPoolUsage() map[string]int64 { return c.poolUsage }
+
+// SnapshotPoolTotal returns the cached storage pool total capacity (bytes).
+func (c *Collector) SnapshotPoolTotal() map[string]int64 { return c.poolTotal }
+
 // SnapshotNetworks returns the cached network list.
 func (c *Collector) SnapshotNetworks() []api.Network { return c.networks }
 
@@ -167,6 +175,19 @@ func (c *Collector) collectStorage() {
 		pools = nil
 	}
 	c.storagePools = pools
+
+	usage := map[string]int64{}
+	total := map[string]int64{}
+	for _, pool := range pools {
+		res, err := c.incus.GetStoragePoolResources(pool.Name)
+		if err != nil {
+			continue
+		}
+		usage[pool.Name] = int64(res.Space.Used)
+		total[pool.Name] = int64(res.Space.Total)
+	}
+	c.poolUsage = usage
+	c.poolTotal = total
 
 	var volumes []VolumeMetric
 	for _, pool := range pools {

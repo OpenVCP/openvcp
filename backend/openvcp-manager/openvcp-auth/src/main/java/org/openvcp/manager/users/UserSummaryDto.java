@@ -8,6 +8,7 @@ public record UserSummaryDto(
     String email,
     String displayName,
     boolean enabled,
-    List<String> roles
+    List<String> roles,
+    List<String> groups
 ) {
 }

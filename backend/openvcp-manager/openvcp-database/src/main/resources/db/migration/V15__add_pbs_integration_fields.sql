@@ -1,0 +1,5 @@
+ALTER TABLE integration 
+    ADD COLUMN IF NOT EXISTS pbs_server VARCHAR(255),
+    ADD COLUMN IF NOT EXISTS pbs_user VARCHAR(128),
+    ADD COLUMN IF NOT EXISTS pbs_datastore VARCHAR(128),
+    ADD COLUMN IF NOT EXISTS pbs_fingerprint VARCHAR(255);

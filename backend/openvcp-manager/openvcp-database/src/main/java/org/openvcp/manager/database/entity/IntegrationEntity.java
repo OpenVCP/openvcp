@@ -35,6 +35,19 @@ public class IntegrationEntity {
     @Column(length = 32)
     private String status = "connected";
 
+    // PBS-specific fields
+    @Column(name = "pbs_server", length = 255)
+    private String pbsServer;
+
+    @Column(name = "pbs_user", length = 128)
+    private String pbsUser;
+
+    @Column(name = "pbs_datastore", length = 128)
+    private String pbsDatastore;
+
+    @Column(name = "pbs_fingerprint", length = 255)
+    private String pbsFingerprint;
+
     @Column(name = "created_at", insertable = false, updatable = false)
     private OffsetDateTime createdAt;
 }

@@ -1,7 +1,10 @@
 package org.openvcp.manager.inventory.controller;
 
+import com.fasterxml.jackson.databind.JsonNode;
+import com.fasterxml.jackson.databind.ObjectMapper;
 import org.openvcp.manager.database.entity.VdcEntity;
 import org.openvcp.manager.database.repository.VdcRepository;
+import org.openvcp.manager.inventory.service.IncusClient;
 import org.openvcp.manager.inventory.service.TelemetryService;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.bind.annotation.DeleteMapping;
@@ -28,10 +31,13 @@ public class VdcController {
 
     private final VdcRepository repository;
     private final TelemetryService telemetry;
+    private final IncusClient incus;
+    private final ObjectMapper mapper = new ObjectMapper();
 
-    public VdcController(VdcRepository repository, TelemetryService telemetry) {
+    public VdcController(VdcRepository repository, TelemetryService telemetry, IncusClient incus) {
         this.repository = repository;
         this.telemetry = telemetry;
+        this.incus = incus;
     }
 
     @GetMapping
@@ -108,8 +114,78 @@ public class VdcController {
         m.put("cpuCores", e.getCpuCores());
         m.put("memoryBytes", e.getMemoryBytes());
         m.put("storageBytes", e.getStorageBytes());
+        m.put("cpuCoresUsed", e.getCpuCoresUsed());
+        m.put("memoryBytesUsed", e.getMemoryBytesUsed());
+        m.put("storageBytesUsed", e.getStorageBytesUsed());
         m.put("status", e.getStatus());
         m.put("createdAt", e.getCreatedAt() != null ? e.getCreatedAt().toString() : "");
         return m;
+    }
+
+    @PostMapping("/{id}/recalculate")
+    @Transactional
+    public Map<String, Object> recalculate(@PathVariable("id") UUID id) throws Exception {
+        var entityOpt = repository.findById(id);
+        if (entityOpt.isEmpty()) {
+            throw new IllegalArgumentException("VDC not found");
+        }
+        VdcEntity entity = entityOpt.get();
+
+        String clusterName = entity.getClusterName();
+        if (clusterName == null || clusterName.isBlank()) {
+            return Map.of("message", "VDC has no cluster assigned");
+        }
+
+        // Get all instances from Incus
+        JsonNode urls = incus.metadata("/1.0/instances");
+        int cpuUsed = 0;
+        long memUsed = 0L;
+        long storageUsed = 0L;
+
+        for (JsonNode url : urls) {
+            String name = url.asText().substring(url.asText().lastIndexOf('/') + 1);
+            JsonNode inst = incus.metadata("/1.0/instances/" + name);
+            String type = inst.path("type").asText("container");
+            String location = inst.path("location").asText("");
+
+            // Only count instances in the VDC's cluster
+            if (!clusterName.equals(location)) {
+                continue;
+            }
+
+            JsonNode state = inst.path("state");
+            JsonNode resources = state.path("resources");
+
+            // CPU cores used (sum of CPU limits or actual usage)
+            if (resources.has("cpu")) {
+                cpuUsed += resources.path("cpu").path("cores").asInt(0);
+            }
+
+            // Memory used
+            if (resources.has("memory")) {
+                memUsed += resources.path("memory").path("usage").asLong(0L);
+            }
+
+            // Storage used (root disk)
+            if (resources.has("disks")) {
+                for (JsonNode disk : resources.path("disks")) {
+                    if ("root".equals(disk.path("device").asText(""))) {
+                        storageUsed += disk.path("usage").asLong(0L);
+                    }
+                }
+            }
+        }
+
+        entity.setCpuCoresUsed(cpuUsed);
+        entity.setMemoryBytesUsed(memUsed);
+        entity.setStorageBytesUsed(storageUsed);
+        repository.save(entity);
+
+        Map<String, Object> result = new LinkedHashMap<>();
+        result.put("message", "VDC usage recalculated");
+        result.put("cpuCoresUsed", cpuUsed);
+        result.put("memoryBytesUsed", memUsed);
+        result.put("storageBytesUsed", storageUsed);
+        return result;
     }
 }

@@ -1,15 +1,20 @@
 package org.openvcp.manager.auth;
 
 import jakarta.validation.Valid;
+import jakarta.servlet.http.HttpServletRequest;
+import jakarta.servlet.http.HttpServletResponse;
 import org.openvcp.manager.auth.dto.LoginRequest;
 import org.openvcp.manager.auth.dto.LoginResponse;
+import org.openvcp.manager.auth.dto.ChangePasswordRequest;
 import org.openvcp.manager.database.entity.RoleEntity;
 import org.openvcp.manager.database.entity.UserEntity;
 import org.openvcp.manager.database.repository.UserRepository;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.authentication.BadCredentialsException;
+import org.springframework.security.core.Authentication;
 import org.springframework.security.crypto.password.PasswordEncoder;
+import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
@@ -69,6 +74,28 @@ public class AuthController {
         );
 
         return ResponseEntity.ok(response);
+    }
+
+    @PostMapping("/change-password")
+    @Transactional
+    public ResponseEntity<Map<String, String>> changePassword(@RequestBody @Valid ChangePasswordRequest request,
+                                                              Authentication authentication) {
+        if (authentication == null || authentication.getName() == null) {
+            throw new BadCredentialsException("Not authenticated");
+        }
+        UserEntity user = userRepository.findByUsername(authentication.getName())
+            .orElseThrow(() -> new BadCredentialsException("User not found"));
+
+        if (!passwordEncoder.matches(request.currentPassword(), user.getPasswordHash())) {
+            throw new BadCredentialsException("Current password is incorrect");
+        }
+        if (request.newPassword() == null || request.newPassword().length() < 8) {
+            throw new BadCredentialsException("New password must be at least 8 characters");
+        }
+
+        user.setPasswordHash(passwordEncoder.encode(request.newPassword()));
+        userRepository.save(user);
+        return ResponseEntity.ok(Map.of("message", "Password updated"));
     }
 
     @ExceptionHandler(BadCredentialsException.class)

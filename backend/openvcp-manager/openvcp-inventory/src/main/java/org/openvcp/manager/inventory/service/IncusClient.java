@@ -68,6 +68,46 @@ public class IncusClient {
         return send(props.getBaseUrl(), "POST", path, body);
     }
 
+    /**
+     * POSTs to an endpoint and blocks until the returned operation completes.
+     * Incus answers resource creation with {@code 202 Accepted} plus an
+     * operation object; this method polls it to {@code success} and throws on
+     * failure, so callers observe a finished resource instead of a half-applied
+     * one.
+     */
+    public JsonNode postAndWait(String path, String body) throws Exception {
+        JsonNode response = send(props.getBaseUrl(), "POST", path, body);
+        if (response != null && response.has("operation")) {
+            return waitForOperation(response.get("operation").asText());
+        }
+        return response;
+    }
+
+    public JsonNode deleteAndWait(String path) throws Exception {
+        JsonNode response = send(props.getBaseUrl(), "DELETE", path, null);
+        if (response != null && response.has("operation")) {
+            return waitForOperation(response.get("operation").asText());
+        }
+        return response;
+    }
+
+    public JsonNode waitForOperation(String operationUrl) throws Exception {
+        long deadline = System.currentTimeMillis() + Duration.ofSeconds(120).toMillis();
+        while (System.currentTimeMillis() < deadline) {
+            JsonNode op = get(operationUrl).path("metadata");
+            String status = op.path("status").asText("");
+            if ("success".equalsIgnoreCase(status)) {
+                return op;
+            }
+            if ("failure".equalsIgnoreCase(status) || "cancelled".equalsIgnoreCase(status)) {
+                String err = op.path("err").asText("operation failed");
+                throw new RuntimeException("Operation " + operationUrl + " failed: " + err);
+            }
+            Thread.sleep(500);
+        }
+        throw new RuntimeException("Timed out waiting for operation " + operationUrl);
+    }
+
     public JsonNode delete(String path) throws Exception {
         return send(props.getBaseUrl(), "DELETE", path, null);
     }

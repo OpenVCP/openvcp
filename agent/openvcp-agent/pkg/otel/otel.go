@@ -133,8 +133,31 @@ func (e *Exporter) RegisterBridges(c *collector.Collector) {
 		"openvcp_storage_pool_used_bytes",
 		metric.WithDescription("Used storage pool bytes."),
 		metric.WithFloat64Callback(func(_ context.Context, o metric.Float64Observer) error {
+			usage := c.SnapshotPoolUsage()
 			for _, p := range c.SnapshotPools() {
-				o.Observe(float64(c.PoolUsageBytes(p.Name)), metric.WithAttributes(
+				used := int64(0)
+				if usage != nil {
+					used = usage[p.Name]
+				}
+				o.Observe(float64(used), metric.WithAttributes(
+					attribute.String("host", host), attribute.String("pool", p.Name),
+					attribute.String("driver", p.Driver)))
+			}
+			return nil
+		}),
+	))
+
+	must(meter.Float64ObservableGauge(
+		"openvcp_storage_pool_total_bytes",
+		metric.WithDescription("Total storage pool capacity in bytes."),
+		metric.WithFloat64Callback(func(_ context.Context, o metric.Float64Observer) error {
+			total := c.SnapshotPoolTotal()
+			for _, p := range c.SnapshotPools() {
+				t := int64(0)
+				if total != nil {
+					t = total[p.Name]
+				}
+				o.Observe(float64(t), metric.WithAttributes(
 					attribute.String("host", host), attribute.String("pool", p.Name),
 					attribute.String("driver", p.Driver)))
 			}

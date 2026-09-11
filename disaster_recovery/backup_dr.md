@@ -21,6 +21,13 @@ Você é um engenheiro de software sênior especializado em:
 * segurança de infraestrutura
 
 Você deverá projetar e implementar um novo componente da plataforma OpenVCP chamado:
+------------------------------------------------------------------------------------
+# # OpenVCP Backup
+- o openvcp-backup deve ser um APLICANCE LXC COMPLETO! (EQUIVALENTE AO VEEAM BACKUP & RECOVERY) completamente integrado com o openvcp-manager (integrado VIA backend, e tambem via UI openvcp-ui ( pelo frontend )
+- UM LXC usando rocky linux 10.2 completamente HARDENIZADO PRA O PROPÓSITO DE BACKUPS! (POR PADRÃO O OPENVCP-BACKUP DEVE TER DOIS DISCOS)
+- EXECUTE COMPLETAMENTE!
+
+
 
 # OpenVCP Backup
 
