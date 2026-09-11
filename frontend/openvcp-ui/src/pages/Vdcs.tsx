@@ -1,6 +1,6 @@
 import { useState } from 'react'
-import { Card, Table, Tag, Button, Space, Modal, Form, Input, InputNumber, Select, message, Popconfirm } from 'antd'
-import { PlusOutlined, ReloadOutlined, EditOutlined } from '@ant-design/icons'
+import { Card, Table, Tag, Button, Space, Modal, Form, Input, InputNumber, Select, message, Popconfirm, Drawer, Tabs, Descriptions, Switch, Divider, Alert, Tooltip } from 'antd'
+import { PlusOutlined, ReloadOutlined, EditOutlined, DeploymentUnitOutlined, RocketOutlined, DeleteOutlined, PoweroffOutlined, CaretRightOutlined, StopOutlined, CloudServerOutlined, ApartmentOutlined } from '@ant-design/icons'
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
 import { ColumnType } from 'antd/es/table'
 import { api } from '../services/api'
@@ -20,6 +20,47 @@ interface Vdc {
   status: string
 }
 
+interface VdcProject {
+  project: string
+  status: string
+  name?: string
+  description?: string
+  config?: Record<string, string>
+  incusError?: string
+}
+
+interface ProjectNetwork {
+  id: string
+  name: string
+  type: string
+  cidr: string
+  gateway: string
+  dns: string
+  dhcp: boolean
+  nat: boolean
+  status: string
+  project: string
+}
+
+interface ProjectInstance {
+  id: string
+  name: string
+  status: string
+  type: string
+  cpu: number
+  memory: number
+  ip: string
+  project: string
+}
+
+interface Image {
+  id: string
+  fingerprint: string
+  name: string
+  type: string
+  description: string
+}
+
 const statusColors: Record<string, string> = {
   active: 'success',
   degraded: 'warning',
@@ -27,11 +68,27 @@ const statusColors: Record<string, string> = {
   error: 'error',
 }
 
+const instStatusColors: Record<string, string> = {
+  running: 'success',
+  stopped: 'default',
+  starting: 'processing',
+  stopping: 'processing',
+  error: 'error',
+}
+
+const netStatusColors: Record<string, string> = { created: 'success', pending: 'processing', error: 'error' }
+const netTypeColors: Record<string, string> = { bridge: 'blue', ovn: 'purple', physical: 'geekblue', loopback: 'default' }
+
 export function Vdcs() {
   const queryClient = useQueryClient()
   const [modalOpen, setModalOpen] = useState(false)
   const [editing, setEditing] = useState<Vdc | null>(null)
+  const [manageVdc, setManageVdc] = useState<Vdc | null>(null)
+  const [netModalOpen, setNetModalOpen] = useState(false)
+  const [instModalOpen, setInstModalOpen] = useState(false)
   const [form] = Form.useForm()
+  const [netForm] = Form.useForm()
+  const [instForm] = Form.useForm()
 
   const { data, isLoading, error } = useQuery<Vdc[]>({
     queryKey: ['vdcs'],
@@ -60,6 +117,45 @@ export function Vdcs() {
     },
   })
 
+  const project = useQuery<VdcProject | null>({
+    queryKey: ['vdc-project', manageVdc?.id],
+    queryFn: async () => {
+      const response = await api.get(`/vdcs/${manageVdc!.id}/project`)
+      return response.data as VdcProject
+    },
+    enabled: !!manageVdc,
+    refetchInterval: manageVdc ? 15000 : false,
+  })
+
+  const projectNetworks = useQuery<ProjectNetwork[]>({
+    queryKey: ['vdc-networks', manageVdc?.id],
+    queryFn: async () => {
+      const response = await api.get(`/vdcs/${manageVdc!.id}/project/networks`)
+      return (response.data?.data ?? []) as ProjectNetwork[]
+    },
+    enabled: !!manageVdc,
+    refetchInterval: manageVdc ? 15000 : false,
+  })
+
+  const projectInstances = useQuery<ProjectInstance[]>({
+    queryKey: ['vdc-instances', manageVdc?.id],
+    queryFn: async () => {
+      const response = await api.get(`/vdcs/${manageVdc!.id}/project/instances`)
+      return (response.data?.data ?? []) as ProjectInstance[]
+    },
+    enabled: !!manageVdc,
+    refetchInterval: manageVdc ? 10000 : false,
+  })
+
+  const images = useQuery<Image[]>({
+    queryKey: ['vdc-images'],
+    queryFn: async () => {
+      const response = await api.get('/images')
+      return (response.data?.data ?? []) as Image[]
+    },
+    enabled: !!manageVdc,
+  })
+
   const saveMutation = useMutation({
     mutationFn: (values: any) =>
       editing ? api.put(`/vdcs/${editing.id}`, values) : api.post('/vdcs', values),
@@ -80,6 +176,79 @@ export function Vdcs() {
       invalidate()
     },
     onError: (e: any) => message.error(e?.response?.data?.detail || e?.message || 'Delete failed'),
+  })
+
+  const provisionMutation = useMutation({
+    mutationFn: () => api.post(`/vdcs/${manageVdc!.id}/project`),
+    onSuccess: () => {
+      message.success('Project provisioned')
+      queryClient.invalidateQueries({ queryKey: ['vdc-project', manageVdc?.id] })
+      queryClient.invalidateQueries({ queryKey: ['vdc-networks', manageVdc?.id] })
+    },
+    onError: (e: any) => message.error(e?.response?.data?.detail || e?.message || 'Provision failed'),
+  })
+
+  const deprovisionMutation = useMutation({
+    mutationFn: () => api.delete(`/vdcs/${manageVdc!.id}/project`),
+    onSuccess: () => {
+      message.success('Project deleted')
+      queryClient.invalidateQueries({ queryKey: ['vdc-project', manageVdc?.id] })
+      queryClient.invalidateQueries({ queryKey: ['vdc-networks', manageVdc?.id] })
+      queryClient.invalidateQueries({ queryKey: ['vdc-instances', manageVdc?.id] })
+    },
+    onError: (e: any) => message.error(e?.response?.data?.detail || e?.message || 'Delete failed'),
+  })
+
+  const createNetwork = useMutation({
+    mutationFn: (values: any) => api.post(`/vdcs/${manageVdc!.id}/project/networks`, values),
+    onSuccess: () => {
+      message.success('Network created')
+      setNetModalOpen(false)
+      netForm.resetFields()
+      queryClient.invalidateQueries({ queryKey: ['vdc-networks', manageVdc?.id] })
+    },
+    onError: (e: any) => message.error(e?.response?.data?.detail || e?.message || 'Create failed'),
+  })
+
+  const deleteNetwork = useMutation({
+    mutationFn: (name: string) => api.delete(`/vdcs/${manageVdc!.id}/project/networks/${name}`),
+    onSuccess: () => {
+      message.success('Network deleted')
+      queryClient.invalidateQueries({ queryKey: ['vdc-networks', manageVdc?.id] })
+    },
+    onError: (e: any) => message.error(e?.response?.data?.detail || e?.message || 'Delete failed'),
+  })
+
+  const lifecycle = useMutation({
+    mutationFn: ({ name, op }: { name: string; op: string }) =>
+      op === 'delete'
+        ? api.delete(`/vdcs/${manageVdc!.id}/project/instances/${name}`)
+        : api.post(`/vdcs/${manageVdc!.id}/project/instances/${name}/${op}`),
+    onSuccess: () => {
+      message.success('Operation requested')
+      queryClient.invalidateQueries({ queryKey: ['vdc-instances', manageVdc?.id] })
+    },
+    onError: (e: any) => message.error(e?.response?.data?.detail || e?.message || 'Operation failed'),
+  })
+
+  const createInstance = useMutation({
+    mutationFn: (values: any) =>
+      api.post(`/vdcs/${manageVdc!.id}/project/instances`, {
+        name: values.name,
+        type: values.type,
+        image: values.image,
+        network: values.network,
+        cpu: values.cpu,
+        memory: values.memory ? `${values.memory}MiB` : undefined,
+        disk: values.disk,
+      }),
+    onSuccess: () => {
+      message.success('Instance creation started')
+      setInstModalOpen(false)
+      instForm.resetFields()
+      queryClient.invalidateQueries({ queryKey: ['vdc-instances', manageVdc?.id] })
+    },
+    onError: (e: any) => message.error(e?.response?.data?.detail || e?.message || 'Create failed'),
   })
 
   const openCreate = () => {
@@ -103,6 +272,23 @@ export function Vdcs() {
     setModalOpen(true)
   }
 
+  const openManage = (record: Vdc) => {
+    setManageVdc(record)
+    netForm.resetFields()
+    instForm.resetFields()
+  }
+
+  const imageOptions = (images.data ?? [])
+    .filter((img) => img.name && img.name !== img.id)
+    .map((img) => ({
+      value: img.name,
+      label: `${img.name} (${img.type === 'virtual-machine' ? 'VM' : 'container'})`,
+    }))
+
+  const networkOptions = (projectNetworks.data ?? [])
+    .filter((n) => n.type === 'bridge' && n.status === 'created')
+    .map((n) => ({ value: n.name, label: n.name }))
+
   const columns: ColumnType<Vdc>[] = [
     { title: 'Name', dataIndex: 'name', key: 'name', width: 150 },
     { title: 'Datacenter', dataIndex: 'datacenter', key: 'datacenter', width: 130 },
@@ -115,9 +301,10 @@ export function Vdcs() {
     {
       title: 'Actions',
       key: 'actions',
-      width: 150,
+      width: 250,
       render: (_, record) => (
         <Space>
+          <Button size="small" type="link" icon={<DeploymentUnitOutlined />} onClick={() => openManage(record)}>Manage</Button>
           <Button size="small" type="link" icon={<EditOutlined />} onClick={() => openEdit(record)}>Edit</Button>
           <Popconfirm title="Delete VDC?" onConfirm={() => deleteMutation.mutate(record.id)}>
             <Button size="small" type="default" danger>Delete</Button>
@@ -126,6 +313,61 @@ export function Vdcs() {
       ),
     },
   ]
+
+  const networkColumns: ColumnType<ProjectNetwork>[] = [
+    { title: 'Name', dataIndex: 'name', key: 'name', width: 150, render: (n: string) => <b>{n || '—'}</b> },
+    { title: 'Type', dataIndex: 'type', key: 'type', width: 90, render: (t: string) => <Tag color={netTypeColors[t] || 'default'}>{t || '—'}</Tag> },
+    { title: 'CIDR', dataIndex: 'cidr', key: 'cidr', width: 140, render: (v: string) => v || '—' },
+    { title: 'Gateway', dataIndex: 'gateway', key: 'gateway', width: 130, render: (v: string) => v || '—' },
+    { title: 'DNS', dataIndex: 'dns', key: 'dns', width: 120, render: (v: string) => v || '—' },
+    { title: 'DHCP', dataIndex: 'dhcp', key: 'dhcp', width: 70, render: (v: boolean) => (v ? <Tag color="green">ON</Tag> : <Tag>OFF</Tag>) },
+    { title: 'NAT', dataIndex: 'nat', key: 'nat', width: 70, render: (v: boolean) => (v ? <Tag color="green">ON</Tag> : <Tag>OFF</Tag>) },
+    { title: 'Status', dataIndex: 'status', key: 'status', width: 90, render: (s: string) => <Tag color={netStatusColors[s] || 'default'}>{s || '—'}</Tag> },
+    {
+      title: 'Actions', key: 'actions', width: 110,
+      render: (_, record) => record.name ? (
+        <Popconfirm title="Delete this network?" onConfirm={() => deleteNetwork.mutate(record.name)}>
+          <Button size="small" type="default" danger icon={<DeleteOutlined />}>Delete</Button>
+        </Popconfirm>
+      ) : <span style={{ color: '#888' }}>—</span>,
+    },
+  ]
+
+  const instanceColumns: ColumnType<ProjectInstance>[] = [
+    { title: 'Name', dataIndex: 'name', key: 'name', width: 150, render: (n: string) => <b>{n || '—'}</b> },
+    { title: 'Status', dataIndex: 'status', key: 'status', width: 100, render: (s: string) => <Tag color={instStatusColors[s] || 'default'}>{s || '—'}</Tag> },
+    { title: 'Type', dataIndex: 'type', key: 'type', width: 100, render: (t: string) => t === 'virtual-machine' ? <Tag color="purple">VM</Tag> : <Tag color="green">LXC</Tag> },
+    { title: 'CPU', dataIndex: 'cpu', key: 'cpu', width: 70, render: (c: number) => `${c} vCPU` },
+    { title: 'Memory', dataIndex: 'memory', key: 'memory', width: 100, render: (m: number) => m > 0 ? `${(m / 1024 / 1024).toFixed(0)} MiB` : '—' },
+    { title: 'IP', dataIndex: 'ip', key: 'ip', width: 130, render: (v: string) => v || '—' },
+    {
+      title: 'Actions', key: 'actions', width: 250,
+      render: (_, record) => record.name ? (
+        <Space size={4}>
+          {record.status !== 'running' && (
+            <Tooltip title="Start">
+              <Button size="small" type="link" icon={<CaretRightOutlined />} onClick={() => lifecycle.mutate({ name: record.name, op: 'start' })} />
+            </Tooltip>
+          )}
+          {record.status === 'running' && (
+            <>
+              <Tooltip title="Stop">
+                <Button size="small" type="link" icon={<StopOutlined />} onClick={() => lifecycle.mutate({ name: record.name, op: 'stop' })} />
+              </Tooltip>
+              <Tooltip title="Restart">
+                <Button size="small" type="link" icon={<ReloadOutlined />} onClick={() => lifecycle.mutate({ name: record.name, op: 'restart' })} />
+              </Tooltip>
+            </>
+          )}
+          <Popconfirm title="Delete this instance?" onConfirm={() => lifecycle.mutate({ name: record.name, op: 'delete' })}>
+            <Button size="small" type="default" danger icon={<DeleteOutlined />}>Delete</Button>
+          </Popconfirm>
+        </Space>
+      ) : <span style={{ color: '#888' }}>—</span>,
+    },
+  ]
+
+  const provisioned = project.data?.status === 'provisioned'
 
   return (
     <div>
@@ -195,6 +437,197 @@ export function Vdcs() {
             </Form.Item>
             <Form.Item name="storageBytes" label="Storage (GiB)" style={{ flex: 1 }}>
               <InputNumber min={0} placeholder="100" style={{ width: '100%' }} />
+            </Form.Item>
+          </Space>
+        </Form>
+      </Modal>
+
+      <Drawer
+        title={<Space><ApartmentOutlined /> {manageVdc?.name} — Project Resources</Space>}
+        open={!!manageVdc}
+        onClose={() => setManageVdc(null)}
+        width={980}
+      >
+        {manageVdc && (
+          <>
+            <Descriptions bordered size="small" column={2} style={{ marginBottom: 12 }}>
+              <Descriptions.Item label="Project">{project.data?.project || '—'}</Descriptions.Item>
+              <Descriptions.Item label="Status">
+                {project.data?.status ? (
+                  <Tag color={provisioned ? 'success' : 'warning'}>{project.data.status}</Tag>
+                ) : '—'}
+              </Descriptions.Item>
+              <Descriptions.Item label="Shared images">
+                {project.data?.config ? (
+                  project.data.config['features.images'] === 'false' ? 'yes (host images)' : 'no'
+                ) : '—'}
+              </Descriptions.Item>
+              <Descriptions.Item label="Storage volumes">
+                {project.data?.config ? (
+                  project.data.config['features.storage.volumes'] === 'true' ? 'isolated per VDC' : 'no'
+                ) : '—'}
+              </Descriptions.Item>
+            </Descriptions>
+            {project.data?.incusError && (
+              <Alert type="error" showIcon message={project.data.incusError} style={{ marginBottom: 12 }} />
+            )}
+            <Space style={{ marginBottom: 16 }}>
+              {!provisioned ? (
+                <Button type="primary" icon={<RocketOutlined />} loading={provisionMutation.isPending} onClick={() => provisionMutation.mutate()}>
+                  Provision project
+                </Button>
+              ) : (
+                <Popconfirm
+                  title="Delete this Incus project?"
+                  description="Networks and instances in it will be removed."
+                  onConfirm={() => deprovisionMutation.mutate()}
+                >
+                  <Button type="default" danger icon={<PoweroffOutlined />} loading={deprovisionMutation.isPending}>
+                    Remove project
+                  </Button>
+                </Popconfirm>
+              )}
+            </Space>
+
+            <Tabs
+              defaultActiveKey="instances"
+              items={[
+                {
+                  key: 'instances',
+                  label: <Space><CloudServerOutlined /> Instances ({projectInstances.data?.length ?? 0})</Space>,
+                  children: (
+                    <>
+                      <Table
+                        columns={instanceColumns}
+                        dataSource={projectInstances.data ?? []}
+                        loading={projectInstances.isLoading}
+                        rowKey="id"
+                        size="small"
+                        pagination={{ pageSize: 10 }}
+                        locale={{ emptyText: <EmptyState title="No instances" description="Provision the project and create a VM or LXC inside it." /> }}
+                      />
+                      <Divider style={{ margin: '12px 0' }} />
+                      <Button type="primary" icon={<PlusOutlined />} disabled={!provisioned} onClick={() => { instForm.resetFields(); setInstModalOpen(true) }}>
+                        Create Instance
+                      </Button>
+                    </>
+                  ),
+                },
+                {
+                  key: 'networks',
+                  label: <Space><ApartmentOutlined /> Networks ({projectNetworks.data?.length ?? 0})</Space>,
+                  children: (
+                    <>
+                      <Table
+                        columns={networkColumns}
+                        dataSource={projectNetworks.data ?? []}
+                        loading={projectNetworks.isLoading}
+                        rowKey="id"
+                        size="small"
+                        pagination={{ pageSize: 10 }}
+                        locale={{ emptyText: <EmptyState title="No networks" description="Provision the project and create a network for its instances." /> }}
+                      />
+                      <Divider style={{ margin: '12px 0' }} />
+                      <Alert
+                        type="info"
+                        showIcon
+                        message="No OVN is available on this host, so networks are created at the hypervisor level (host-wide bridges). Instances in the VDC project can still attach to them."
+                        style={{ marginBottom: 12 }}
+                      />
+                      <Button type="primary" icon={<PlusOutlined />} disabled={!provisioned} onClick={() => { netForm.resetFields(); setNetModalOpen(true) }}>
+                        Create Network
+                      </Button>
+                    </>
+                  ),
+                },
+              ]}
+            />
+          </>
+        )}
+      </Drawer>
+
+      <Modal
+        title={`Create Network — ${manageVdc?.name ?? ''}`}
+        open={netModalOpen}
+        onCancel={() => setNetModalOpen(false)}
+        onOk={() => netForm.submit()}
+        confirmLoading={createNetwork.isPending}
+        okText="Create"
+        width={560}
+      >
+        <Form form={netForm} layout="vertical" onFinish={(values) => createNetwork.mutate(values)}>
+          <Form.Item name="name" label="Name" rules={[{ required: true, message: 'Enter a network name' }]}>
+            <Input placeholder="e.g. vdc-net-1" />
+          </Form.Item>
+          <Form.Item name="ipv4Address" label="IPv4 subnet (L3 + gateway + DHCP)">
+            <Input placeholder="e.g. 10.88.1.1/24" />
+          </Form.Item>
+          <Space size="large" style={{ display: 'flex' }}>
+            <Form.Item name="ipv4Gateway" label="IPv4 gateway">
+              <Input placeholder="e.g. 10.88.1.1" style={{ width: 220 }} />
+            </Form.Item>
+            <Form.Item name="dns" label="DNS nameservers">
+              <Input placeholder="e.g. 1.1.1.1, 8.8.8.8" style={{ width: 220 }} />
+            </Form.Item>
+          </Space>
+          <Space size="large" style={{ display: 'flex' }}>
+            <Form.Item name="ipv4DhcpStart" label="DHCP start">
+              <Input placeholder="e.g. 10.88.1.100" style={{ width: 180 }} />
+            </Form.Item>
+            <Form.Item name="ipv4DhcpEnd" label="DHCP end">
+              <Input placeholder="e.g. 10.88.1.200" style={{ width: 180 }} />
+            </Form.Item>
+          </Space>
+          <Space size="large">
+            <Form.Item name="ipv4Nat" label="NAT (internet)" valuePropName="checked" initialValue={true}>
+              <Switch />
+            </Form.Item>
+            <Form.Item name="ipv4Dhcp" label="DHCP" valuePropName="checked" initialValue={true}>
+              <Switch />
+            </Form.Item>
+          </Space>
+        </Form>
+      </Modal>
+
+      <Modal
+        title={`Create Instance — ${manageVdc?.name ?? ''}`}
+        open={instModalOpen}
+        onCancel={() => setInstModalOpen(false)}
+        onOk={() => instForm.submit()}
+        confirmLoading={createInstance.isPending}
+        okText="Create"
+        width={560}
+      >
+        <Form form={instForm} layout="vertical" onFinish={(values) => createInstance.mutate(values)}>
+          <Form.Item name="name" label="Name" rules={[{ required: true, message: 'Enter an instance name' }]}>
+            <Input placeholder="e.g. vg009-web" />
+          </Form.Item>
+          <Form.Item name="image" label="Image" rules={[{ required: true, message: 'Select an image' }]}>
+            <Select
+              placeholder="Image"
+              loading={images.isLoading}
+              options={imageOptions}
+              showSearch
+              optionFilterProp="label"
+            />
+          </Form.Item>
+          <Form.Item name="network" label="Network">
+            <Select placeholder="Network" options={networkOptions} allowClear />
+          </Form.Item>
+          <Space size={12} style={{ display: 'flex' }}>
+            <Form.Item name="type" label="Type" initialValue="container" style={{ flex: 1 }}>
+              <Select options={[{ value: 'container', label: 'Container (LXC)' }, { value: 'virtual-machine', label: 'Virtual Machine (VM)' }]} />
+            </Form.Item>
+            <Form.Item name="cpu" label="vCPU" style={{ flex: 1 }}>
+              <InputNumber min={1} placeholder="1" style={{ width: '100%' }} />
+            </Form.Item>
+          </Space>
+          <Space size={12} style={{ display: 'flex' }}>
+            <Form.Item name="memory" label="Memory (MiB)" style={{ flex: 1 }}>
+              <InputNumber min={64} placeholder="512" style={{ width: '100%' }} />
+            </Form.Item>
+            <Form.Item name="disk" label="Disk (GiB)" style={{ flex: 1 }}>
+              <InputNumber min={1} placeholder="10" style={{ width: '100%' }} />
             </Form.Item>
           </Space>
         </Form>

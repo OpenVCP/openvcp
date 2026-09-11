@@ -10,7 +10,7 @@
 6° https://10.105.0.205/infrastructure/networks -> botão de Create Network deve funcionar (não funciona atualmente!) criar redes com OVS [DONE - managed:true now]
 7° deve ser possível criar redes L2 e L3 dhcp, dns gaeteway etc! [DONE]
 8° https://10.105.0.205/workloads/containers -> Actions -> Console (não está abrindo em uma NOVA ABA) [DONE]
-9° https://10.105.0.205/resources/vdcs -> deve ter todas opções de (vCD que existem no vCLOUD DIRECTOR) configurar POOLS de RECURSOS para cada VDC! com cota etc! [PARTIAL: basic CRUD + quotas + usage tracking done; per-VDC networks/firewalls pending]
+9° https://10.105.0.205/resources/vdcs -> deve ter todas opções de (vCD que existem no vCLOUD DIRECTOR) configurar POOLS de RECURSOS para cada VDC! com cota etc! [DONE: per-VDC Incus projects (shared images, host-level networks), create/start/stop/restart/delete instances + networks, Drawer UI with Instances & Networks tabs]
 - cada vdc pode criar sua rede, criar seu firewall, suas vms, e seus LXCs! [PENDING]
 10° dentro ainda do vdc: Tenant -> deve ser possível abrir -> com ID diferente por tenant! [DONE - Tenant entity + API]
 11°https://10.105.0.205/operations/tasks -> ajustas: Statistics que não tem dado ALGUM! ajuste! [DONE - /tasks/statistics real Postgres data]

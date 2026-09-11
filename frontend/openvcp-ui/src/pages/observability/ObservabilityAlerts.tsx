@@ -68,7 +68,7 @@ export function ObservabilityAlerts() {
                   <Button size="small" type="link" disabled title="Editing alerts is not supported by the API yet">
                     Edit
                   </Button>
-                  <Button size="small" danger onClick={() => handleDelete(record.key)}>
+                  <Button size="small" type="default" danger onClick={() => handleDelete(record.key)}>
                     Delete
                   </Button>
                 </Space>

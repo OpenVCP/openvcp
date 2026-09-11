@@ -1,5 +1,5 @@
 import { useState, useEffect } from 'react'
-import { Table, Button, Space, Tag, Modal, Form, Input, Select, InputNumber, Switch, Popconfirm, message, Descriptions, Tooltip, Divider, Alert } from 'antd'
+import { Table, Button, Space, Tag, Modal, Form, Input, Select, InputNumber, Switch, Popconfirm, message, Descriptions, Tooltip, Divider, Alert, Spin } from 'antd'
 import { PlusOutlined, ReloadOutlined, DeleteOutlined, LinkOutlined, EditOutlined, SafetyOutlined, GlobalOutlined } from '@ant-design/icons'
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
 import { api } from '../services/api'
@@ -97,7 +97,7 @@ function FirewallRules({ rules, onChange }: { rules: any[]; onChange: (r: any[])
           <Input size="small" placeholder="Dst port" style={{ width: 100 }} value={r.dport || ''} onChange={(e) => update(idx, 'dport', e.target.value)} />
           <Input size="small" placeholder="Src port" style={{ width: 100 }} value={r.sport || ''} onChange={(e) => update(idx, 'sport', e.target.value)} />
           <Input size="small" placeholder="Comment" style={{ width: 140 }} value={r.comment || ''} onChange={(e) => update(idx, 'comment', e.target.value)} />
-          <Button type="link" size="small" danger onClick={() => remove(idx)}>
+          <Button type="default" size="small" danger onClick={() => remove(idx)}>
             <DeleteOutlined />
           </Button>
         </Space>
@@ -137,7 +137,7 @@ function BgpPeers({ peers, onChange }: { peers: any[]; onChange: (p: any[]) => v
           <Input size="small" placeholder="Peer IP" style={{ width: 150 }} value={p.address || ''} onChange={(e) => update(idx, 'address', e.target.value)} />
           <InputNumber size="small" min={1} max={4294967294} style={{ width: 120 }} placeholder="ASN" value={p.asn || 0} onChange={(v) => update(idx, 'asn', v ?? 0)} />
           <Switch size="small" checked={p.multihop} onChange={(v) => update(idx, 'multihop', v)} checkedChildren="multihop" unCheckedChildren="single-hop" />
-          <Button type="link" size="small" danger onClick={() => remove(idx)}>
+          <Button type="default" size="small" danger onClick={() => remove(idx)}>
             <DeleteOutlined />
           </Button>
         </Space>
@@ -220,6 +220,22 @@ export function Networks() {
     onError: (e: any) => message.error(e?.response?.data?.detail || e?.response?.data?.message || e?.message || 'Firewall failed'),
   })
 
+  const firewallState = useQuery({
+    queryKey: ['firewall', firewallTarget?.name],
+    queryFn: async () => (await api.get(`/networks/${firewallTarget!.name}/firewall`)).data,
+    enabled: !!firewallTarget,
+  })
+
+  useEffect(() => {
+    if (firewallTarget && firewallState.data) {
+      firewallForm.setFieldsValue({
+        enabled: firewallState.data.enabled !== false,
+        defaultPolicy: firewallState.data.defaultPolicy || 'drop',
+        rules: firewallState.data.rules || [],
+      })
+    }
+  }, [firewallTarget, firewallState.data, firewallForm])
+
   const applyRouting = useMutation({
     mutationFn: (values: any) => api.put('/routing', values),
     onSuccess: () => {
@@ -228,6 +244,24 @@ export function Networks() {
     },
     onError: (e: any) => message.error(e?.response?.data?.detail || e?.response?.data?.message || e?.message || 'Routing failed'),
   })
+
+  const routingState = useQuery({
+    queryKey: ['routing'],
+    queryFn: async () => (await api.get('/routing')).data,
+    enabled: !!routingTarget,
+  })
+
+  useEffect(() => {
+    if (routingTarget && routingState.data) {
+      routingForm.setFieldsValue({
+        enabled: routingState.data.enabled !== false,
+        asn: routingState.data.asn || 65000,
+        routerId: routingState.data.routerId || '10.124.0.1',
+        evpn: routingState.data.evpn !== false,
+        peers: routingState.data.peers || [],
+      })
+    }
+  }, [routingTarget, routingState.data, routingForm])
 
   const createBond = useMutation({
     mutationFn: (values: any) => api.post(`/networks/${bondTarget?.name}/bond`, values),
@@ -339,6 +373,7 @@ export function Networks() {
       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 16 }}>
         <div>
           <h2 style={{ margin: 0 }}>Networks</h2>
+          <span style={{ color: '#888' }}>Network grouping and management</span>
         </div>
         <Space>
           <Button icon={<ReloadOutlined />} onClick={invalidate}>Refresh</Button>
@@ -581,10 +616,16 @@ export function Networks() {
         onCancel={() => setFirewallTarget(null)}
         onOk={() => firewallForm.submit()}
         confirmLoading={applyFirewall.isPending}
+        okButtonProps={{ disabled: firewallState.isLoading }}
         okText="Apply"
         width={720}
       >
-        {firewallTarget && (
+        {firewallTarget && firewallState.isLoading && (
+          <div style={{ textAlign: 'center', padding: 32 }}>
+            <Spin /> <span style={{ color: '#888' }}>Loading current rules…</span>
+          </div>
+        )}
+        {firewallTarget && !firewallState.isLoading && (
           <Form
             form={firewallForm}
             layout="vertical"
@@ -631,9 +672,16 @@ export function Networks() {
         onCancel={() => setRoutingTarget(null)}
         onOk={() => routingForm.submit()}
         confirmLoading={applyRouting.isPending}
+        okButtonProps={{ disabled: routingState.isLoading }}
         okText="Apply"
         width={720}
       >
+        {routingTarget && routingState.isLoading && (
+          <div style={{ textAlign: 'center', padding: 32 }}>
+            <Spin /> <span style={{ color: '#888' }}>Loading current routing config…</span>
+          </div>
+        )}
+        {routingTarget && !routingState.isLoading && (
         <Form
           form={routingForm}
           layout="vertical"
@@ -671,7 +719,8 @@ export function Networks() {
               />
             </div>
           </Form.Item>
-        </Form>
+          </Form>
+        )}
       </Modal>
     </div>
   )

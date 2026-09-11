@@ -117,7 +117,9 @@ export function Services() {
       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 16 }}>
         <div>
           <h2 style={{ margin: 0 }}>Services</h2>
-          <span style={{ color: '#888' }}>systemd services of the OpenVCP platform (OVS, ZFS, NFS, Ceph, Manager, Agent)</span>
+          <span style={{ color: '#888' }}>
+Systemd services of the OpenVCP platform, including networking, storage, control plane, compute, routing, and firewall components.
+</span>
         </div>
         <Button icon={<ReloadOutlined spin={refreshing} />} onClick={refresh}>Refresh</Button>
       </div>

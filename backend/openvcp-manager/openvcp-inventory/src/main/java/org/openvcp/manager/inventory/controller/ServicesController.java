@@ -32,8 +32,8 @@ public class ServicesController {
         SERVICES.put("openvcp-ceph.service", "Ceph storage backend");
         SERVICES.put("openvcp-manager.service", "OpenVCP Manager (control plane)");
         SERVICES.put("openvcp-agent.service", "OpenVCP Agent (compute)");
-        SERVICES.put("frr.service", "BGP / EVPN / L3 routing (FRR)");
-        SERVICES.put("nftables.service", "Firewall (nftables)");
+        SERVICES.put("openvcp-frr.service", "BGP / EVPN / L3 routing (FRR)");
+        SERVICES.put("openvcp-nftables.service", "Firewall (nftables)");
     }
 
     private static final Set<String> ACTIONS = Set.of(
