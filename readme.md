@@ -915,11 +915,54 @@ Features will only be considered complete when they are backed by real implement
 
 OpenVCP is an active development project.
 
-The architecture, domain model, infrastructure model, frontend navigation, API design, storage model, and operational model are being developed iteratively.
+**As of commit 5660cbb (Sep 2026): 11/15 checklist items from `ajuste_fino.md` are implemented with real infrastructure (no mock data).**
 
-Some components and features described in this document are architectural targets rather than currently available production functionality.
+| Domain | Item | Status | Details |
+|--------|------|--------|---------|
+| **Infrastructure** | Hosts Config/Register | ✅ | PUT /hosts/{id}, Register Host functional |
+| | Zones/Clusters CRUD | ✅ | Create/edit/list/delete |
+| **Storage** | NFS/ZFS pools | ✅ | Create/config/delete/validate via API |
+| | CEPH | ⚠️ Blocked | No upstream EL10 packages (repo empty) |
+| **Networks** | OVS L2/L3 create | ✅ | DHCP/DNS/Gateway/NAT; `managed:true` |
+| **Workloads** | Console new tab | ✅ | `window.open()` on Console action |
+| **Resources** | VDC quotas | ✅ | CRUD + CPU/Mem/Storage quotas + usage recalc |
+| | Tenant per VDC | ✅ | TenantEntity + API + externalId |
+| **Operations** | Tasks Statistics | ✅ | `/tasks/statistics` real Postgres aggregations |
+| **Observability** | Logs/Events/Alerts | ✅ PARTIAL | Real logs/events (Postgres), alerts computed from VictoriaMetrics |
+| | Host/LXC metrics | ✅ | Agent scrape → VictoriaMetrics (openvcp_host_*, openvcp_instance_*) |
+| **Administration** | Users edit/toggle/groups | ✅ | UserGroup CRUD, toggle enabled, edit modal |
+| | Change Password | ✅ | `/api/v1/auth/change-password` validates current + new |
+| | API Keys | ✅ | Real JWT `ovk_<jwt>`, SHA-256 hash, fingerprint |
+| | Integrations PBS | ✅ | PBS-specific: server, user, datastore, fingerprint |
 
-For this reason, the project does not claim that every feature described above is currently implemented.
+**Infrastructure Fixes Applied:**
+- **Incus v7.4 stable** — Resolved dual-daemon conflict (v6.23 disabled); v7.4 `Type=simple` stable at `10.124.0.1:8445`
+- **otepcol** — Scrapes agent at `10.124.0.1:9100` (host metrics) + `localhost:9100` (node_exporter)
+- **Agent** — `PoolUsageBytes` uses `GetStoragePoolResources` (real used/total)
+- **Alerts (Go)** — 5 real rules: instance_down, mem>85%, cpu>85%, host_load>85%, storage>85% + info
+
+**Database Migrations Applied:**
+- V12: user_group + user_group_member
+- V13: vdc usage tracking (cpu_cores_used, memory_bytes_used, storage_bytes_used)
+- V14: tenant table with external_id + vdc FK
+- V15: PBS fields on integration (pbs_server, pbs_user, pbs_datastore, pbs_fingerprint)
+
+---
+
+### Pending (4 items)
+
+| Item | Description | Blocking |
+|------|-------------|----------|
+| VDC complete | Per-VDC Networks/Firewalls/VMs/LXCs | Requires Incus projects for isolation |
+| Storage CEPH | Complete CEPH storage | No upstream EL10 packages |
+| Observability complete | Protection/Backup/DR section | New UI section + PBS backup integration |
+| Admin complete | Organizations/Projects | Multi-tenancy hierarchy |
+
+---
+
+### Architecture Status
+
+The architecture, domain model, infrastructure model, frontend navigation, API design, storage model, and operational model are implemented for the completed items above. The remaining items are tracked in the roadmap below.
 
 ---
 
