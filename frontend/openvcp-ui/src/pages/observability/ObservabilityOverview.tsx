@@ -48,69 +48,72 @@ function axisTick(time: number) {
 const chartTooltipStyle = { background: 'var(--ovcp-card)', border: '1px solid var(--ovcp-border)', color: 'var(--ovcp-text)' }
 const axisProps = { stroke: 'var(--ovcp-text-secondary)', tick: { fontSize: 11 } }
 
-/** Host telemetry gauges (CPU / Memory / Load / Storage) — Grafana-style. */
+/** Host telemetry gauges (CPU % / Memory % / Load / Storage %) — Grafana-style. */
 function HostGauges() {
-  const hostCpu = useQuery({ queryKey: ['obs-gauge-cpu'], queryFn: () => instantQuery('openvcp_host_cpu_cores_total'), refetchInterval: 15000 })
+  
   const hostMemUsed = useQuery({ queryKey: ['obs-gauge-mem-used'], queryFn: () => instantQuery('openvcp_host_memory_used_bytes'), refetchInterval: 15000 })
   const hostMemTotal = useQuery({ queryKey: ['obs-gauge-mem-total'], queryFn: () => instantQuery('openvcp_host_memory_bytes'), refetchInterval: 15000 })
   const hostLoad = useQuery({ queryKey: ['obs-gauge-load'], queryFn: () => instantQuery('openvcp_host_load1'), refetchInterval: 15000 })
   const storageUsed = useQuery({ queryKey: ['obs-gauge-storage-used'], queryFn: () => instantQuery('sum(openvcp_storage_pool_used_bytes)'), refetchInterval: 15000 })
   const storageTotal = useQuery({ queryKey: ['obs-gauge-storage-total'], queryFn: () => instantQuery('sum(openvcp_storage_pool_total_bytes)'), refetchInterval: 15000 })
 
+  const cpuUsagePct = useQuery({ 
+    queryKey: ['obs-gauge-cpu-usage-pct'], 
+    queryFn: () => rangeQuery('sum(rate(openvcp_instance_cpu_usage_nanoseconds[5m]))/1e9 / openvcp_host_cpu_cores_total * 100', '1h'),
+    refetchInterval: 30000,
+    select: (data) => {
+      const val = data?.[0]?.values?.[0]?.[1]
+      return val != null ? Number(val) : 0
+    }
+  })
+
   const memPct = useMemo(() => {
-    const used = sampleNumber(hostMemUsed.data?.[0]?.value)
-    const total = sampleNumber(hostMemTotal.data?.[0]?.value)
-    if (used != null && total != null && total > 0) return (used / total) * 100
+    const used = sampleNumber(hostMemUsed.data?.[0]?.value) ?? 0
+    const total = sampleNumber(hostMemTotal.data?.[0]?.value) ?? 0
+    if (total > 0) return (used / total) * 100
     return 0
   }, [hostMemUsed.data, hostMemTotal.data])
 
   const storePct = useMemo(() => {
-    const used = sampleNumber(storageUsed.data?.[0]?.value)
-    const total = sampleNumber(storageTotal.data?.[0]?.value)
-    if (used != null && total != null && total > 0) return (used / total) * 100
+    const used = sampleNumber(storageUsed.data?.[0]?.value) ?? 0
+    const total = sampleNumber(storageTotal.data?.[0]?.value) ?? 0
+    if (total > 0) return (used / total) * 100
     return 0
   }, [storageUsed.data, storageTotal.data])
 
-  const memUsedGiB = useMemo(() => {
-    const v = sampleNumber(hostMemUsed.data?.[0]?.value)
-    return v != null ? v / 1024 / 1024 / 1024 : 0
-  }, [hostMemUsed.data])
-  const memTotalGiB = useMemo(() => {
-    const v = sampleNumber(hostMemTotal.data?.[0]?.value)
-    return v != null ? v / 1024 / 1024 / 1024 : 0
-  }, [hostMemTotal.data])
+  const cpuPct = cpuUsagePct.data ?? 0
 
   return (
     <Row gutter={[16, 16]}>
       <Col xs={12} md={6}>
-        <GaugePanel title="CPU cores" value={sampleNumber(hostCpu.data?.[0]?.value) ?? 0} max={64} unit="cores" color="var(--ovcp-info)" decimals={0} subtitle="host: openvcp" />
+        <GaugePanel title="CPU usage" value={cpuPct} max={100} unit="%" color={cpuPct > 85 ? undefined : 'var(--ovcp-success)'} subtitle="of host cores" />
       </Col>
       <Col xs={12} md={6}>
-        <GaugePanel title="Memory" value={memPct} max={100} unit="%" color={memPct > 85 ? undefined : 'var(--ovcp-success)'} subtitle={`${memUsedGiB.toFixed(1)} / ${memTotalGiB.toFixed(1)} GiB`} />
+        <GaugePanel title="Memory" value={memPct} max={100} unit="%" color={memPct > 85 ? undefined : 'var(--ovcp-success)'} subtitle="of host memory" />
       </Col>
       <Col xs={12} md={6}>
         <GaugePanel title="Load (1m)" value={sampleNumber(hostLoad.data?.[0]?.value) ?? 0} max={8} unit="load" color="var(--ovcp-warning)" decimals={2} subtitle="8 cores" />
       </Col>
       <Col xs={12} md={6}>
-        <GaugePanel title="Storage" value={storePct} max={100} unit="%" color={storePct > 85 ? undefined : 'var(--ovcp-primary)'} subtitle={formatBytes(sampleNumber(storageUsed.data?.[0]?.value))} />
+        <GaugePanel title="Storage" value={storePct} max={100} unit="%" color={storePct > 85 ? undefined : 'var(--ovcp-primary)'} subtitle="of total storage" />
       </Col>
     </Row>
   )
 }
 
-/** Clean tabular panel for live instance CPU / memory — Grafana stat-table style. */
+/** Clean tabular panel for live instance CPU / memory — Grafana stat-table style (percentages). */
 function InstanceTables() {
   const instancesQuery = useQuery({ queryKey: ['obs-instances'], queryFn: listInstances, refetchInterval: 30000 })
 
   const currentCpu = useQuery({
     queryKey: ['obs-instances-current-cpu'],
-    queryFn: () => instantQuery('sum by (exported_instance) (rate(openvcp_instance_cpu_usage_nanoseconds[5m]))/1e9'),
+    queryFn: () => instantQuery('sum by (exported_instance) (rate(openvcp_instance_cpu_usage_nanoseconds[5m]))/1e9 / openvcp_host_cpu_cores_total * 100'),
     refetchInterval: 15000,
   })
 
   const currentMem = useQuery({
     queryKey: ['obs-instances-current-mem'],
-    queryFn: () => instantQuery('openvcp_instance_memory_usage_bytes'),
+    queryFn: () => instantQuery('openvcp_instance_memory_usage_bytes / openvcp_host_memory_bytes * 100'),
     refetchInterval: 15000,
   })
 
@@ -134,13 +137,13 @@ function InstanceTables() {
       name: inst.name,
       type: inst.type,
       status: inst.status,
-      cpu: cpuBy.get(inst.name) ?? null,
-      memoryGiB: memBy.get(inst.name) != null ? Number(((memBy.get(inst.name) ?? 0) / 1024 / 1024 / 1024).toFixed(2)) : null,
+      cpuPct: cpuBy.get(inst.name) ?? null,
+      memPct: memBy.get(inst.name) ?? null,
     }))
   }, [instances, currentCpu.data, currentMem.data])
 
   return (
-    <Card title="Instance telemetry" style={{ height: '100%' }}>
+    <Card title="Instance telemetry (%)" style={{ height: '100%' }}>
       <Table
         dataSource={rows}
         rowKey="key"
@@ -153,21 +156,23 @@ function InstanceTables() {
           { title: 'Instance', dataIndex: 'name', key: 'name' },
           { title: 'Type', dataIndex: 'type', key: 'type', width: 110, render: (t: string) => <Tag color={t === 'virtual-machine' ? 'blue' : 'green'}>{t === 'virtual-machine' ? 'VM' : 'LXC'}</Tag> },
           { title: 'Status', dataIndex: 'status', key: 'status', width: 110, render: (s: string) => <Tag color={s === 'Running' ? 'success' : 'error'}>{s}</Tag> },
-          { title: 'CPU (cores)', dataIndex: 'cpu', key: 'cpu', width: 130, render: (v: number | null) => (v == null ? '—' : v.toFixed(2)) },
-          { title: 'Memory (GiB)', dataIndex: 'memoryGiB', key: 'memoryGiB', width: 140, render: (v: number | null) => (v == null ? '—' : v.toFixed(2)) },
+          { title: 'CPU (%)', dataIndex: 'cpuPct', key: 'cpuPct', width: 130, render: (v: number | null) => (v == null ? '—' : `${v.toFixed(1)}%`) },
+          { title: 'Memory (%)', dataIndex: 'memPct', key: 'memPct', width: 140, render: (v: number | null) => (v == null ? '—' : `${v.toFixed(1)}%`) },
         ]}
       />
     </Card>
   )
 }
 
-/** Per-instance CPU / memory trend with Grafana-style area fills. */
+/** Per-instance CPU / memory trend with Grafana-style area fills — percentages. */
 function UsageTrends({ selected, range }: { selected: string; range: RangeKey }) {
   const filter = selected === 'all' ? '' : `{exported_instance="${selected}"}`
   const window = rangeParams(range).window
 
-  const cpuQuery = `sum by (exported_instance) (rate(openvcp_instance_cpu_usage_nanoseconds${filter}[${window}]))/1e9`
-  const memQuery = `openvcp_instance_memory_usage_bytes${filter}/1073741824`
+  // CPU: percentage of host cores per instance
+  const cpuQuery = `sum by (exported_instance) (rate(openvcp_instance_cpu_usage_nanoseconds${filter}[${window}]))/1e9 / openvcp_host_cpu_cores_total * 100`
+  // Memory: percentage of host memory per instance
+  const memQuery = `openvcp_instance_memory_usage_bytes${filter} / openvcp_host_memory_bytes * 100`
 
   const cpuResult = useQuery({ queryKey: ['obs-trend-cpu', cpuQuery, range], queryFn: () => rangeQuery(cpuQuery, range), refetchInterval: 30000 })
   const memResult = useQuery({ queryKey: ['obs-trend-mem', memQuery, range], queryFn: () => rangeQuery(memQuery, range), refetchInterval: 30000 })
@@ -182,7 +187,7 @@ function UsageTrends({ selected, range }: { selected: string; range: RangeKey })
   return (
     <Row gutter={[16, 16]}>
       <Col xs={24}>
-        <Card title="CPU usage (cores)" size="small">
+        <Card title="CPU usage (%)" size="small">
           {cpuData.length > 0 ? (
             <ResponsiveContainer width="100%" height={220}>
               <AreaChart data={cpuData} margin={{ top: 4, right: 8, bottom: 0, left: 0 }}>
@@ -196,7 +201,7 @@ function UsageTrends({ selected, range }: { selected: string; range: RangeKey })
                 </defs>
                 <CartesianGrid strokeDasharray="3 3" stroke="var(--ovcp-border)" />
                 <XAxis dataKey="time" tickFormatter={axisTick} {...axisProps} />
-                <YAxis {...axisProps} />
+                <YAxis {...axisProps} domain={[0, 100]} />
                 <ChartTooltip contentStyle={chartTooltipStyle} labelFormatter={(label) => new Date(Number(label) * 1000).toLocaleString()} />
                 <Legend wrapperStyle={{ fontSize: 12 }} />
                 {cpuSeries.map((name, i) => (
@@ -210,7 +215,7 @@ function UsageTrends({ selected, range }: { selected: string; range: RangeKey })
         </Card>
       </Col>
       <Col xs={24}>
-        <Card title="Memory usage (GiB)" size="small">
+        <Card title="Memory usage (%)" size="small">
           {memData.length > 0 ? (
             <ResponsiveContainer width="100%" height={220}>
               <AreaChart data={memData} margin={{ top: 4, right: 8, bottom: 0, left: 0 }}>
@@ -224,7 +229,7 @@ function UsageTrends({ selected, range }: { selected: string; range: RangeKey })
                 </defs>
                 <CartesianGrid strokeDasharray="3 3" stroke="var(--ovcp-border)" />
                 <XAxis dataKey="time" tickFormatter={axisTick} {...axisProps} />
-                <YAxis {...axisProps} />
+                <YAxis {...axisProps} domain={[0, 100]} />
                 <ChartTooltip contentStyle={chartTooltipStyle} labelFormatter={(label) => new Date(Number(label) * 1000).toLocaleString()} />
                 <Legend wrapperStyle={{ fontSize: 12 }} />
                 {memSeries.map((name, i) => (
@@ -284,7 +289,7 @@ export function ObservabilityOverview() {
 
   return (
     <div>
-      <PageHeader title="Observability Overview" subtitle="Live telemetry from the OpenVCP agent stored in VictoriaMetrics — Grafana-style panels." />
+      <PageHeader title="Observability Overview" subtitle="Observability Overview" />
 
       {/* Top stat row */}
       <Row gutter={[16, 16]} style={{ marginBottom: 16 }}>

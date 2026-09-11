@@ -8,8 +8,8 @@ import { EmptyState } from '../../components/EmptyState'
 import { instantQuery, rangeQuery, sampleNumber, RANGE_OPTIONS, type RangeKey } from '../../services/observability'
 
 const PRESET_QUERIES = [
-  { label: 'Per-instance CPU (cores)', value: 'rate(openvcp_instance_cpu_usage_nanoseconds[5m])/1e9' },
-  { label: 'Per-instance memory (bytes)', value: 'openvcp_instance_memory_usage_bytes' },
+  { label: 'Per-instance CPU (%)', value: 'rate(openvcp_instance_cpu_usage_nanoseconds[5m])/1e9 / openvcp_host_cpu_cores_total * 100' },
+  { label: 'Per-instance memory (%)', value: 'openvcp_instance_memory_usage_bytes / openvcp_host_memory_bytes * 100' },
   { label: 'Instances up', value: 'openvcp_instance_info' },
   { label: 'Host CPU cores', value: 'openvcp_host_cpu_cores_total' },
   { label: 'Storage pools used (bytes)', value: 'openvcp_storage_pool_used_bytes' },
@@ -82,7 +82,7 @@ export function ObservabilityMetrics() {
 
   return (
     <div>
-      <PageHeader title="Metrics" subtitle="PromQL query explorer backed by real VictoriaMetrics data." />
+      <PageHeader title="Metrics" subtitle="Metrics" />
       <Card title="Metrics Explorer">
         <Row gutter={12} align="middle">
           <Col xs={24} lg={7}>

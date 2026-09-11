@@ -80,7 +80,7 @@ export function ObservabilityHealth() {
 
   return (
     <div>
-      <PageHeader title="Health" subtitle="Live health status of the observable stack components." />
+      <PageHeader title="Health" subtitle="Health" />
       <Row gutter={[16, 16]}>
         <Col xs={24} sm={12} lg={6}>
           <Card>

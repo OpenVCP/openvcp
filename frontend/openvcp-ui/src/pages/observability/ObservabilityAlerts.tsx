@@ -41,7 +41,7 @@ export function ObservabilityAlerts() {
 
   return (
     <div>
-      <PageHeader title="Alerts" subtitle="Alerting rules and fired alerts from the observability stack." />
+      <PageHeader title="Alerts" subtitle="Alerts" />
       <Card>
         <Table
           dataSource={rows}
