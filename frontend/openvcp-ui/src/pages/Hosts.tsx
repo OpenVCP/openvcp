@@ -1,11 +1,12 @@
 import { useState } from 'react'
 import { Card, Table, Tag, Button, Space, Dropdown, Modal, Form, Input, InputNumber, Select, message, Divider } from 'antd'
-import { PlusOutlined, MoreOutlined, ReloadOutlined, SettingOutlined, InfoCircleOutlined, PoweroffOutlined, SyncOutlined } from '@ant-design/icons'
+import { PlusOutlined, MoreOutlined, ReloadOutlined, SettingOutlined, InfoCircleOutlined, PoweroffOutlined, SyncOutlined, MonitorOutlined } from '@ant-design/icons'
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
 import { ColumnType } from 'antd/es/table'
 import { api } from '../services/api'
 import { PageHeader } from '../components/PageHeader'
 import { EmptyState } from '../components/EmptyState'
+import { useNavigate } from 'react-router-dom'
 
 interface Host {
   id: string
@@ -45,6 +46,7 @@ const engineColors: Record<string, string> = {
 
 export function Hosts() {
   const queryClient = useQueryClient()
+  const navigate = useNavigate()
   const [configTarget, setConfigTarget] = useState<Host | null>(null)
   const [infoTarget, setInfoTarget] = useState<Host | null>(null)
   const [registerOpen, setRegisterOpen] = useState(false)
@@ -114,6 +116,7 @@ export function Hosts() {
         const menuItems = [
           { key: 'config', label: 'Config', icon: <SettingOutlined /> },
           { key: 'info', label: 'Info', icon: <InfoCircleOutlined /> },
+          { key: 'services', label: 'Services', icon: <MonitorOutlined /> },
           { type: 'divider' as const },
           { key: 'reboot', label: 'Reboot', icon: <PoweroffOutlined /> },
           { key: 'reset', label: 'Reset', icon: <SyncOutlined />, danger: true },
@@ -128,6 +131,8 @@ export function Hosts() {
                   configForm.setFieldsValue({ zone: record.zone, description: record.description ?? '' })
                 } else if (key === 'info') {
                   setInfoTarget(record)
+                } else if (key === 'services') {
+                  navigate(`/services?host=${record.name}`)
                 } else {
                   actionMutation.mutate({ name: record.name, op: key })
                 }

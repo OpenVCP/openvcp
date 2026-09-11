@@ -1,7 +1,8 @@
 import { useState } from 'react'
 import { Table, Button, Space, Tag, Popconfirm, message } from 'antd'
-import { ReloadOutlined, CaretRightOutlined, PauseOutlined, SyncOutlined, CheckCircleOutlined, CloseCircleOutlined, PoweroffOutlined } from '@ant-design/icons'
+import { ReloadOutlined, CaretRightOutlined, PauseOutlined, SyncOutlined, CheckCircleOutlined, CloseCircleOutlined, PoweroffOutlined, ArrowLeftOutlined } from '@ant-design/icons'
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
+import { useSearchParams, Link } from 'react-router-dom'
 import { api } from '../services/api'
 
 interface ServiceInfo {
@@ -32,10 +33,16 @@ const enabledColor: Record<string, string> = {
 export function Services() {
   const queryClient = useQueryClient()
   const [refreshing, setRefreshing] = useState(false)
+  const [searchParams] = useSearchParams()
+  const hostFilter = searchParams.get('host')
 
   const services = useQuery<ServiceInfo[]>({
-    queryKey: ['services'],
-    queryFn: async () => (await api.get('/services')).data?.data ?? [],
+    queryKey: ['services', hostFilter],
+    queryFn: async () => {
+      const url = hostFilter ? `/services?host=${encodeURIComponent(hostFilter)}` : '/services'
+      const response = await api.get(url)
+      return (response.data?.data ?? []) as ServiceInfo[]
+    },
   })
 
   const runAction = useMutation({
@@ -43,14 +50,14 @@ export function Services() {
       api.post(`/services/${name}/${action}`),
     onSuccess: () => {
       message.success('Command executed')
-      queryClient.invalidateQueries({ queryKey: ['services'] })
+      queryClient.invalidateQueries({ queryKey: ['services', hostFilter] })
     },
     onError: (e: any) => message.error(e?.response?.data?.detail || e?.response?.data?.message || e?.message || 'Command failed'),
   })
 
   const refresh = async () => {
     setRefreshing(true)
-    await queryClient.invalidateQueries({ queryKey: ['services'] })
+    await queryClient.invalidateQueries({ queryKey: ['services', hostFilter] })
     setRefreshing(false)
   }
 
@@ -114,13 +121,23 @@ export function Services() {
 
   return (
     <div style={{ padding: 24 }}>
-      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 16 }}>
+      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 16, flexWrap: 'wrap', gap: 12 }}>
         <div>
           <h2 style={{ margin: 0 }}>Services</h2>
           <span style={{ color: '#888' }}>
 Systemd services of the OpenVCP platform, including networking, storage, control plane, compute, routing, and firewall components.
 </span>
         </div>
+        {hostFilter && (
+          <Space size={8}>
+            <Tag color="blue">
+              Filtering by host: <b>{hostFilter}</b>
+            </Tag>
+            <Link to="/services">
+              <Button icon={<ArrowLeftOutlined />}>All Services</Button>
+            </Link>
+          </Space>
+        )}
         <Button icon={<ReloadOutlined spin={refreshing} />} onClick={refresh}>Refresh</Button>
       </div>
 
