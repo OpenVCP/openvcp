@@ -26,14 +26,14 @@ public class ServicesController {
     private static final Map<String, String> SERVICES = new LinkedHashMap<>();
 
     static {
-        SERVICES.put("openvcp-ovs.service", "Open vSwitch (OVS) networking");
-        SERVICES.put("openvcp-zfs.service", "ZFS storage backend");
-        SERVICES.put("openvcp-nfs.service", "NFS storage backend");
-        SERVICES.put("openvcp-ceph.service", "Ceph storage backend");
-        SERVICES.put("openvcp-manager.service", "OpenVCP Manager (control plane)");
-        SERVICES.put("openvcp-agent.service", "OpenVCP Agent (compute)");
-        SERVICES.put("openvcp-frr.service", "BGP / EVPN / L3 routing (FRR)");
-        SERVICES.put("openvcp-nftables.service", "Firewall (nftables)");
+        SERVICES.put("openvcp-ovs.service", "OpenVCP Open vSwitch (OVS)");
+        SERVICES.put("openvcp-zfs.service", "OpenVCP ZFS Storage");
+        SERVICES.put("openvcp-nfs.service", "OpenVCP NFS Storage");
+        SERVICES.put("openvcp-ceph.service", "OpenVCP Ceph Storage");
+        SERVICES.put("openvcp-frr.service", "OpenVCP Router");
+        SERVICES.put("openvcp-nftables.service", "OpenVCP Firewall");
+        SERVICES.put("openvcp-manager.service", "OpenVCP Manager");
+        SERVICES.put("openvcp-agent.service", "OpenVCP Agent");
     }
 
     private static final Set<String> ACTIONS = Set.of(
