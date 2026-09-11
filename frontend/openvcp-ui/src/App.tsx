@@ -10,6 +10,7 @@ import { Networks } from './pages/Networks'
 import { Containers } from './pages/Containers'
 import { VirtualMachines } from './pages/VirtualMachines'
 import { Vdcs } from './pages/Vdcs'
+import { Datacenters } from './pages/Datacenters'
 import { Tasks } from './pages/Tasks'
 import { Users } from './pages/Users'
 import { Roles } from './pages/Roles'
@@ -60,6 +61,7 @@ export function App() {
         <Route path="infrastructure/zones" element={<Zones />} />
         <Route path="infrastructure/storage" element={<Storage />} />
         <Route path="infrastructure/networks" element={<Networks />} />
+        <Route path="infrastructure/datacenters" element={<Datacenters />} />
         <Route path="infrastructure/services" element={<Services />} />
         <Route path="workloads/containers" element={<Containers />} />
         <Route path="workloads/vms" element={<VirtualMachines />} />
