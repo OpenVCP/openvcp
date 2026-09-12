@@ -11,6 +11,7 @@ import org.springframework.stereotype.Service;
 
 import jakarta.annotation.PostConstruct;
 import jakarta.annotation.PreDestroy;
+import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.time.LocalDateTime;
@@ -24,6 +25,8 @@ import java.util.Map;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 import java.util.concurrent.TimeUnit;
+import java.util.zip.ZipOutputStream;
+import java.util.zip.GZIPOutputStream;
 
 /**
  * Native {@code openvcp-backup} engine.
@@ -182,17 +185,20 @@ public class OpenVcpBackupEngine {
             incus.postAndWait("/1.0/instances/" + instanceName + "/snapshots?project=" + project,
                 mapper.writeValueAsString(body));
 
-            byte[] archive = incus.rawGet("/1.0/instances/" + instanceName + "/snapshots/" + snapName
-                + "/export?project=" + project);
+            Path snapshotDir = Path.of("/var/lib/incus/storage-pools/default/containers-snapshots",
+                instanceName, snapName);
+            Path archiveFile = createSnapshotArchive(snapshotDir, snapName);
 
             Path dir = store.resolve(project).resolve(instanceName);
             Files.createDirectories(dir);
-            Path file = dir.resolve(snapName + ".tar.gz");
-            Files.write(file, archive);
+            Path targetFile = dir.resolve(snapName + ".tar.gz");
+            Files.copy(archiveFile, targetFile, java.nio.file.StandardCopyOption.REPLACE_EXISTING);
+
+            String fingerprint = uploadArchiveAsImage(targetFile, snapName + "-restore.tar.gz", project);
 
             point.setSnapshotName(snapName);
-            point.setArchivePath(file.toString());
-            point.setArchiveSize(archive.length);
+            point.setArchivePath(targetFile.toString());
+            point.setArchiveSize(targetFile.toFile().length());
             point.setStatus("completed");
             point.setCompletedAt(OffsetDateTime.now());
             pointRepository.save(point);
@@ -204,7 +210,7 @@ public class OpenVcpBackupEngine {
                 // snapshot around is harmless and lets point-in-time stays.
             }
             telemetry.event("backup", "info", "openvcp-manager",
-                "Recovery point " + snapName + " for " + instance + " (" + archive.length + " bytes)",
+                "Recovery point " + snapName + " for " + instance + " (" + targetFile.toFile().length() + " bytes)",
                 policy.getName());
         } catch (Exception ex) {
             point.setStatus("failed");
@@ -212,6 +218,34 @@ public class OpenVcpBackupEngine {
             pointRepository.save(point);
             throw new RuntimeException("Backup of " + instance + " failed: " + ex.getMessage(), ex);
         }
+    }
+
+    private Path createSnapshotArchive(Path snapshotDir, String snapName) throws IOException {
+        Path archiveFile = Path.of("/tmp", snapName + ".tar.gz");
+        ProcessBuilder pb = new ProcessBuilder("tar", "-czf", archiveFile.toString(),
+            "-C", snapshotDir.getParent().toString(), snapshotDir.getFileName().toString());
+        pb.redirectErrorStream(true);
+        Process p = pb.start();
+        try (var fos = new java.io.BufferedOutputStream(new java.io.FileOutputStream(archiveFile.toString()))) {
+            byte[] buffer = new byte[8192];
+            int len;
+            while ((len = p.getInputStream().read(buffer)) > 0) {
+                fos.write(buffer, 0, len);
+            }
+        }
+        try {
+            p.waitFor();
+        } catch (InterruptedException ignored) {
+            Thread.currentThread().interrupt();
+        }
+        return archiveFile;
+    }
+
+    private String uploadArchiveAsImage(Path archive, String filename, String project) throws Exception {
+        byte[] body = Files.readAllBytes(archive);
+        JsonNode response = incus.uploadImage("/1.0/images?project=" + project,
+            body, filename);
+        return extractFingerprint(response);
     }
 
     private void enforceRetention(BackupPolicyEntity policy) {
