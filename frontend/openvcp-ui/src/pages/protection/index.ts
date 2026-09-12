@@ -1,0 +1,7 @@
+export { ProtectionOverview } from './ProtectionOverview'
+export { ProtectionRepositories } from './ProtectionRepositories'
+export { ProtectionPolicies } from './ProtectionPolicies'
+export { ProtectionJobs } from './ProtectionJobs'
+export { ProtectionRuns } from './ProtectionRuns'
+export { ProtectionRecoveryPoints } from './ProtectionRecoveryPoints'
+export { ProtectionDisasterRecovery } from './ProtectionDisasterRecovery'

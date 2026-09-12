@@ -21,13 +21,22 @@ import { About } from './pages/About'
 import { Login } from './pages/Login'
 import { Services } from './pages/Services'
 import { ConsolePage } from './pages/Console'
-import { ObservabilityOverview } from './pages/observability/ObservabilityOverview'
-import { ObservabilityMetrics } from './pages/observability/ObservabilityMetrics'
-import { ObservabilityLogs } from './pages/observability/ObservabilityLogs'
-import { ObservabilityEvents } from './pages/observability/ObservabilityEvents'
-import { ObservabilityAlerts } from './pages/observability/ObservabilityAlerts'
-import { ObservabilityHealth } from './pages/observability/ObservabilityHealth'
-import { ObservabilityCapacity } from './pages/observability/ObservabilityCapacity'
+import { ProtectionOverview } from './pages/protection/ProtectionOverview'
+import { ProtectionRepositories } from './pages/protection/ProtectionRepositories'
+import { ProtectionPolicies } from './pages/protection/ProtectionPolicies'
+import { ProtectionJobs } from './pages/protection/ProtectionJobs'
+import { ProtectionRuns } from './pages/protection/ProtectionRuns'
+import { ProtectionRecoveryPoints } from './pages/protection/ProtectionRecoveryPoints'
+import { ProtectionDisasterRecovery } from './pages/protection/ProtectionDisasterRecovery'
+import {
+  ObservabilityOverview,
+  ObservabilityMetrics,
+  ObservabilityLogs,
+  ObservabilityEvents,
+  ObservabilityAlerts,
+  ObservabilityHealth,
+  ObservabilityCapacity,
+} from './pages/observability'
 import { useAuthStore } from './store/authStore'
 
 function PrivateRoute({ children }: { children: React.ReactNode }) {
@@ -72,8 +81,15 @@ export function App() {
         <Route path="administration/roles" element={<Roles />} />
         <Route path="administration/api-keys" element={<ApiKeys />} />
         <Route path="administration/settings" element={<Settings />} />
-<Route element={<PrivateRoute><Integrations /></PrivateRoute>} path="administration/integrations" />
+<Route path="administration/integrations" element={<Integrations />} />
         <Route path="administration/about" element={<About />} />
+        <Route path="protection/backups" element={<ProtectionOverview />} />
+        <Route path="protection/repositories" element={<ProtectionRepositories />} />
+        <Route path="protection/policies" element={<ProtectionPolicies />} />
+        <Route path="protection/jobs" element={<ProtectionJobs />} />
+        <Route path="protection/runs" element={<ProtectionRuns />} />
+        <Route path="protection/recovery-points" element={<ProtectionRecoveryPoints />} />
+        <Route path="protection/disaster-recovery" element={<ProtectionDisasterRecovery />} />
         <Route element={<PrivateRoute><ObservabilityOverview /></PrivateRoute>} path="/observability/overview" />
         <Route element={<PrivateRoute><ObservabilityMetrics /></PrivateRoute>} path="/observability/metrics" />
         <Route element={<PrivateRoute><ObservabilityLogs /></PrivateRoute>} path="/observability/logs" />
