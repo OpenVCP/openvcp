@@ -1,6 +1,6 @@
-import { useMemo, useState } from 'react'
-import { Row, Col, Card, Button, Select, Modal, Form, Radio, Popconfirm, Empty } from 'antd'
-import { DeleteOutlined } from '@ant-design/icons'
+import { useEffect, useMemo, useRef, useState } from 'react'
+import { Card, Button, Select, Modal, Form, Radio, Dropdown, Empty } from 'antd'
+import { MoreOutlined, EditOutlined, DeleteOutlined } from '@ant-design/icons'
 import { useQuery } from '@tanstack/react-query'
 import { Area, AreaChart, XAxis, YAxis, CartesianGrid, Tooltip as ChartTooltip, ResponsiveContainer, Legend } from 'recharts'
 import { StatPanel } from '../../components/StatPanel'
@@ -21,7 +21,8 @@ export interface WidgetConfig {
   metricId: string
   instance: string
   range: RangeKey
-  span: 8 | 12 | 24
+  /** Width in percent of the dashboard row (20–100). */
+  width: number
 }
 
 interface MetricTemplate {
@@ -42,7 +43,7 @@ function instFilter(instance: string): string {
 const METRICS: MetricTemplate[] = [
   {
     id: 'cpu', label: 'CPU usage', unit: '%', percent: true, max: 100, hostLevel: false,
-    buildInstant: () => '',
+    buildInstant: (f) => `sum by (exported_instance, instance) (rate(openvcp_instance_cpu_usage_nanoseconds${f}[5m]))/1e9 / on(instance) group_left () openvcp_host_cpu_cores_total * 100`,
     buildRange: (f, w) => `sum by (exported_instance, instance) (rate(openvcp_instance_cpu_usage_nanoseconds${f}[${w}]))/1e9 / on(instance) group_left () openvcp_host_cpu_cores_total * 100`,
   },
   {
@@ -62,12 +63,12 @@ const METRICS: MetricTemplate[] = [
   },
   {
     id: 'netrx', label: 'Network RX (bytes/s)', unit: 'B/s', percent: false, max: 0, hostLevel: false,
-    buildInstant: () => '',
+    buildInstant: (f) => `sum by (exported_instance, instance) (rate(openvcp_instance_network_rx_bytes${f}[5m]))`,
     buildRange: (f, w) => `sum by (exported_instance, instance) (rate(openvcp_instance_network_rx_bytes${f}[${w}]))`,
   },
   {
     id: 'nettx', label: 'Network TX (bytes/s)', unit: 'B/s', percent: false, max: 0, hostLevel: false,
-    buildInstant: () => '',
+    buildInstant: (f) => `sum by (exported_instance, instance) (rate(openvcp_instance_network_tx_bytes${f}[5m]))`,
     buildRange: (f, w) => `sum by (exported_instance, instance) (rate(openvcp_instance_network_tx_bytes${f}[${w}]))`,
   },
   {
@@ -87,25 +88,36 @@ const chartTooltipStyle = { background: 'var(--ovcp-card)', border: '1px solid v
 const axisProps = { stroke: 'var(--ovcp-text-secondary)', tick: { fontSize: 11 } }
 
 const STORAGE_KEY = 'openvcp-widgets'
+const GAP = 12
 
 function defaultWidgets(): WidgetConfig[] {
   return [
-    { id: 'w-default-cpu', type: 'line', metricId: 'cpu', instance: 'all', range: '6h', span: 12 },
-    { id: 'w-default-mem', type: 'gauge', metricId: 'mem', instance: 'all', range: '6h', span: 8 },
-    { id: 'w-default-load', type: 'gauge', metricId: 'load', instance: 'all', range: '6h', span: 8 },
+    { id: 'w-default-cpu', type: 'line', metricId: 'cpu', instance: 'all', range: '6h', width: 50 },
+    { id: 'w-default-mem', type: 'gauge', metricId: 'mem', instance: 'all', range: '6h', width: 25 },
+    { id: 'w-default-load', type: 'gauge', metricId: 'load', instance: 'all', range: '6h', width: 25 },
   ]
 }
 
-function readStored(): WidgetConfig[] {
-  try {
-    const raw = localStorage.getItem(STORAGE_KEY)
-    if (!raw) return defaultWidgets()
-    const parsed = JSON.parse(raw)
-    if (!Array.isArray(parsed)) return defaultWidgets()
-    return parsed.filter((w) => w && typeof w.id === 'string')
-  } catch {
-    return defaultWidgets()
+/** Migrates old {@code span}-based records to percentage widths. */
+function normalizeWidget(w: any): WidgetConfig | null {
+  if (!w || typeof w.id !== 'string') return null
+  let width = Number(w.width)
+  if (!Number.isFinite(width) || width <= 0) {
+    const span = Number(w.span)
+    width = span === 24 ? 100 : span === 8 ? 33 : span === 12 ? 50 : 100
   }
+  return {
+    id: w.id,
+    type: w.type === 'gauge' || w.type === 'stat' ? w.type : 'line',
+    metricId: typeof w.metricId === 'string' ? w.metricId : 'cpu',
+    instance: typeof w.instance === 'string' ? w.instance : 'all',
+    range: (['1h', '6h', '24h', '7d'] as const).includes(w.range) ? w.range : '6h',
+    width: Math.min(100, Math.max(20, width)),
+  }
+}
+
+function newId() {
+  return `w-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 7)}`
 }
 
 function writeStored(widgets: WidgetConfig[]) {
@@ -114,10 +126,6 @@ function writeStored(widgets: WidgetConfig[]) {
   } catch {
     // ignore storage errors
   }
-}
-
-function newId() {
-  return `w-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 7)}`
 }
 
 function seriesName(m: Record<string, string>) {
@@ -234,57 +242,152 @@ function StatWidget({ widget }: { widget: WidgetConfig }) {
   )
 }
 
+function readStored(): WidgetConfig[] {
+  try {
+    const raw = localStorage.getItem(STORAGE_KEY)
+    if (!raw) return defaultWidgets()
+    const parsed = JSON.parse(raw)
+    if (!Array.isArray(parsed)) return defaultWidgets()
+    const widgets = parsed.map(normalizeWidget).filter((w): w is WidgetConfig => w != null)
+    return widgets.length > 0 ? widgets : defaultWidgets()
+  } catch {
+    return defaultWidgets()
+  }
+}
+
 export function ObservabilityWidgets({ modalOpen, setModalOpen }: { modalOpen: boolean; setModalOpen: (v: boolean) => void }) {
   const [widgets, setWidgets] = useState<WidgetConfig[]>(readStored)
+  const [editingId, setEditingId] = useState<string | null>(null)
   const [form] = Form.useForm()
+  const gridRef = useRef<HTMLDivElement>(null)
+  const widgetsRef = useRef<WidgetConfig[]>(widgets)
+  const dragRef = useRef<{ id: string; startX: number; startWidth: number; parentWidth: number } | null>(null)
   const instancesQuery = useQuery({ queryKey: ['widgets-instances'], queryFn: listInstances, refetchInterval: 60000 })
+
+  useEffect(() => {
+    widgetsRef.current = widgets
+  }, [widgets])
+
+  useEffect(() => {
+    if (!modalOpen) return
+    if (editingId) return
+    form.resetFields()
+    form.setFieldsValue({ type: 'line', metricId: 'cpu', instance: 'all', range: '6h', width: 50 })
+  }, [modalOpen])
 
   const persist = (next: WidgetConfig[]) => {
     setWidgets(next)
     writeStored(next)
   }
 
+  const openEdit = (widget: WidgetConfig) => {
+    setEditingId(widget.id)
+    form.setFieldsValue({
+      type: widget.type,
+      metricId: widget.metricId,
+      instance: widget.instance,
+      range: widget.range,
+      width: widget.width,
+    })
+    setModalOpen(true)
+  }
+
   const onFinish = (values: any) => {
-    const widget: WidgetConfig = { ...values, id: newId() }
-    persist([...widgets, widget])
+    const width = Math.min(100, Math.max(20, Number(values.width) || 50))
+    if (editingId) {
+      const next = widgetsRef.current.map((w) => (w.id === editingId ? { ...w, ...values, width } : w))
+      persist(next)
+    } else {
+      persist([...widgetsRef.current, { ...values, width, id: newId() }])
+    }
+    setEditingId(null)
     setModalOpen(false)
   }
 
-  const removeWidget = (id: string) => persist(widgets.filter((w) => w.id !== id))
+  const removeWidget = (id: string) => persist(widgetsRef.current.filter((w) => w.id !== id))
+
+  const startResize = (e: React.MouseEvent, w: WidgetConfig) => {
+    e.preventDefault()
+    e.stopPropagation()
+    const parent = gridRef.current
+    if (!parent) return
+    dragRef.current = { id: w.id, startX: e.clientX, startWidth: w.width, parentWidth: parent.getBoundingClientRect().width }
+
+    const onMove = (ev: MouseEvent) => {
+      const d = dragRef.current
+      if (!d) return
+      const next = Math.min(100, Math.max(20, Math.round(d.startWidth + ((ev.clientX - d.startX) / d.parentWidth) * 100)))
+      setWidgets((prev) => prev.map((x) => (x.id === d.id ? { ...x, width: next } : x)))
+    }
+    const onUp = () => {
+      dragRef.current = null
+      writeStored(widgetsRef.current)
+      window.removeEventListener('mousemove', onMove)
+      window.removeEventListener('mouseup', onUp)
+    }
+    window.addEventListener('mousemove', onMove)
+    window.addEventListener('mouseup', onUp)
+  }
 
   return (
     <div>
       {widgets.length > 0 && (
-        <Row gutter={[16, 16]} style={{ marginBottom: 16 }}>
+        <div ref={gridRef} style={{ display: 'flex', flexWrap: 'wrap', gap: GAP, marginBottom: 16 }}>
           {widgets.map((w) => (
-            <Col key={w.id} xs={24} sm={w.span} lg={w.span}>
-              <div style={{ position: 'relative' }}>
-                <Popconfirm title="Remove this widget?" onConfirm={() => removeWidget(w.id)}>
-                  <Button
-                    size="small"
-                    type="default"
-                    danger
-                    icon={<DeleteOutlined />}
-                    style={{ position: 'absolute', top: 4, right: 4, zIndex: 5 }}
-                  />
-                </Popconfirm>
-                {w.type === 'line' && <LineWidget widget={w} />}
-                {w.type === 'gauge' && <GaugeWidget widget={w} />}
-                {w.type === 'stat' && <StatWidget widget={w} />}
-              </div>
-            </Col>
+            <div
+              key={w.id}
+              style={{ width: `calc(${w.width}% - ${GAP}px)`, minWidth: 240, boxSizing: 'border-box', position: 'relative' }}
+            >
+              <Dropdown
+                trigger={['click']}
+                menu={{
+                  items: [
+                    { key: 'edit', label: 'Edit widget', icon: <EditOutlined /> },
+                    { type: 'divider' },
+                    { key: 'remove', label: 'Remove', icon: <DeleteOutlined />, danger: true },
+                  ],
+                  onClick: ({ key }) => {
+                    if (key === 'edit') openEdit(w)
+                    else if (key === 'remove') removeWidget(w.id)
+                  },
+                }}
+              >
+                <Button
+                  size="small"
+                  type="text"
+                  icon={<MoreOutlined />}
+                  style={{ position: 'absolute', top: 2, right: 6, zIndex: 5, color: 'var(--ovcp-text-secondary)' }}
+                />
+              </Dropdown>
+              {w.type === 'line' && <LineWidget widget={w} />}
+              {w.type === 'gauge' && <GaugeWidget widget={w} />}
+              {w.type === 'stat' && <StatWidget widget={w} />}
+              <div
+                onMouseDown={(e) => startResize(e, w)}
+                title="Drag to resize"
+                style={{
+                  position: 'absolute',
+                  top: 0,
+                  right: -6,
+                  width: 12,
+                  height: '100%',
+                  cursor: 'col-resize',
+                  zIndex: 6,
+                }}
+              />
+            </div>
           ))}
-        </Row>
+        </div>
       )}
 
       <Modal
-        title="Add Widget"
+        title={editingId ? 'Edit Widget' : 'Add Widget'}
         open={modalOpen}
         onOk={() => form.submit()}
-        onCancel={() => setModalOpen(false)}
-        okText="Add Widget"
+        onCancel={() => { setModalOpen(false); setEditingId(null) }}
+        okText={editingId ? 'Save' : 'Add Widget'}
       >
-        <Form form={form} layout="vertical" onFinish={onFinish}>
+        <Form form={form} layout="vertical" onFinish={onFinish} initialValues={{ type: 'line', metricId: 'cpu', instance: 'all', range: '6h', width: 50 }}>
           <Form.Item name="type" label="Widget type" rules={[{ required: true }]}>
             <Radio.Group optionType="button" buttonStyle="outline">
               <Radio.Button value="line">Line chart</Radio.Button>
@@ -310,13 +413,18 @@ export function ObservabilityWidgets({ modalOpen, setModalOpen }: { modalOpen: b
               ]}
             />
           </Form.Item>
-          <Form.Item name="span" label="Size" rules={[{ required: true }]}>
+          <Form.Item name="width" label="Size (% of row)" rules={[{ required: true }]}>
             <Radio.Group optionType="button" buttonStyle="outline">
-              <Radio.Button value={8}>Narrow</Radio.Button>
-              <Radio.Button value={12}>Half</Radio.Button>
-              <Radio.Button value={24}>Full width</Radio.Button>
+              <Radio.Button value={25}>25%</Radio.Button>
+              <Radio.Button value={33}>33%</Radio.Button>
+              <Radio.Button value={50}>Half</Radio.Button>
+              <Radio.Button value={75}>75%</Radio.Button>
+              <Radio.Button value={100}>Full width</Radio.Button>
             </Radio.Group>
           </Form.Item>
+          <div style={{ fontSize: 12, color: 'var(--ovcp-text-secondary)' }}>
+            Tip: drag the edge of a card to resize it, or use the “…” menu on each card to edit or remove it.
+          </div>
         </Form>
       </Modal>
     </div>

@@ -29,6 +29,9 @@ public class ZoneEntity {
     @Column(length = 500)
     private String description;
 
+    @Column(length = 128)
+    private String datacenter;
+
     @Column(length = 5000)
     private String hosts;
 

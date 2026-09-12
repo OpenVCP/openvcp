@@ -11,7 +11,8 @@ interface Zone {
   id: string
   name: string
   description: string
-  hosts: string[]
+  datacenter: string
+  clusters: string[]
 }
 
 export function Zones() {
@@ -29,11 +30,11 @@ export function Zones() {
     refetchInterval: 15000,
   })
 
-  const { data: hosts } = useQuery<string[]>({
-    queryKey: ['host-options'],
+  const { data: datacenters } = useQuery<string[]>({
+    queryKey: ['datacenter-options'],
     queryFn: async () => {
-      const response = await api.get('/hosts')
-      return ((response.data?.data ?? []) as any[]).map((h) => h.name)
+      const response = await api.get('/datacenters')
+      return ((response.data?.data ?? []) as any[]).map((d) => d.name)
     },
   })
 
@@ -54,8 +55,13 @@ export function Zones() {
 
   const deleteMutation = useMutation({
     mutationFn: (id: string) => api.delete(`/zones/${id}`),
-    onSuccess: () => {
-      message.success('Zone deleted')
+    onSuccess: (resp: any) => {
+      const msg = resp?.data?.message
+      if (msg && msg.toLowerCase().includes('contains')) {
+        message.warning(msg)
+      } else {
+        message.success('Zone deleted')
+      }
       invalidate()
     },
     onError: (e: any) => message.error(e?.response?.data?.detail || e?.response?.data?.message || e?.message || 'Delete failed'),
@@ -69,20 +75,21 @@ export function Zones() {
 
   const openEdit = (record: Zone) => {
     setEditing(record)
-    form.setFieldsValue({ name: record.name, description: record.description, hosts: record.hosts ?? [] })
+    form.setFieldsValue({ name: record.name, description: record.description, datacenter: record.datacenter })
     setModalOpen(true)
   }
 
   const columns: ColumnType<Zone>[] = [
     { title: 'Name', dataIndex: 'name', key: 'name', width: 160 },
+    { title: 'Datacenter', dataIndex: 'datacenter', key: 'datacenter', width: 160, render: (d?: string) => (d ? <Tag color="purple">{d}</Tag> : <span style={{ color: '#999' }}>—</span>) },
     { title: 'Description', dataIndex: 'description', key: 'description', render: (d?: string) => d || '—' },
     {
-      title: 'Hosts',
-      dataIndex: 'hosts',
-      key: 'hosts',
-      width: 280,
-      render: (hosts?: string[]) =>
-        hosts && hosts.length ? hosts.map((h) => <Tag key={h}>{h}</Tag>) : <span style={{ color: '#999' }}>—</span>,
+      title: 'Clusters',
+      dataIndex: 'clusters',
+      key: 'clusters',
+      width: 300,
+      render: (clusters?: string[]) =>
+        clusters && clusters.length ? clusters.map((c) => <Tag key={c} color="blue">{c}</Tag>) : <span style={{ color: '#999' }}>—</span>,
     },
     {
       title: 'Actions',
@@ -103,7 +110,7 @@ export function Zones() {
     <div>
       <PageHeader
         title="Zones"
-        subtitle="Availability zones grouping registered hosts"
+        subtitle="Zones are grouped under datacenters and contain clusters"
         actions={
           <Space size={8}>
             <Button size="small" icon={<ReloadOutlined />} onClick={() => invalidate()}>Refresh</Button>
@@ -141,11 +148,11 @@ export function Zones() {
           <Form.Item name="name" label="Name" rules={[{ required: true, message: 'Enter a name' }]}>
             <Input placeholder="e.g. zone-a" />
           </Form.Item>
+          <Form.Item name="datacenter" label="Datacenter">
+            <Select allowClear placeholder="Select parent datacenter" options={(datacenters ?? []).map((d) => ({ label: d, value: d }))} />
+          </Form.Item>
           <Form.Item name="description" label="Description">
             <Input placeholder="Zone description" />
-          </Form.Item>
-          <Form.Item name="hosts" label="Hosts">
-            <Select mode="multiple" allowClear placeholder="Select hosts" options={(hosts ?? []).map((h) => ({ label: h, value: h }))} />
           </Form.Item>
         </Form>
       </Modal>
