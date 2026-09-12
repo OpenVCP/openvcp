@@ -1,12 +1,9 @@
-import { useState } from 'react'
-import { Card, Table, Tag, Button, Space, Modal, Form, Input, Select, message, Popconfirm, Switch } from 'antd'
-import { PlusOutlined, ReloadOutlined, SettingOutlined, SyncOutlined, CheckCircleOutlined, CloseCircleOutlined } from '@ant-design/icons'
+import { useState, useEffect } from 'react'
+import { Card, Table, Tag, Button, Space, Modal, Form, Input, Select, message } from 'antd'
+import { PlusOutlined, ReloadOutlined, SettingOutlined } from '@ant-design/icons'
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
 import { ColumnType } from 'antd/es/table'
-import { api } from '../../services/api'
-import { PageHeader } from '../../components/PageHeader'
 import { EmptyState } from '../../components/EmptyState'
-import { Repository } from '../../services/backup'
 
 const statusColors: Record<string, string> = {
   online: 'success',
@@ -15,31 +12,30 @@ const statusColors: Record<string, string> = {
   unknown: 'default',
 }
 
-const typeColors: Record<string, string> = {
-  LOCAL: 'blue',
-  NFS: 'cyan',
-  S3: 'orange',
-  S3_COMPATIBLE: 'orange',
-  CEPH: 'purple',
-}
-
 export function ProtectionRepositories() {
   const queryClient = useQueryClient()
   const [modalOpen, setModalOpen] = useState(false)
-  const [editing, setEditing] = useState<Repository | null>(null)
-  const [form] = Form.useForm()
+  const [editing, setEditing] = useState<any>(null)
 
-  const { data, isLoading } = useQuery<Repository[]>({
+  const { data, isLoading } = useQuery<any>({
     queryKey: ['backup-repositories'],
-    queryFn: () => api.get('/api/v1/backup/repositories').then(r => r.data?.data ?? []),
+    queryFn: () => fetch('/api/v1/backup/repositories').then((r) => r.json()).then((d) => d?.data ?? []),
     refetchInterval: 30000,
   })
 
   const invalidate = () => queryClient.invalidateQueries({ queryKey: ['backup-repositories'] })
 
-  const saveMutation = useMutation({
+  const [saveMutation] = useMutation({
     mutationFn: (values: any) =>
-      editing ? api.put(`/api/v1/backup/repositories/${editing.id}`, values) : api.post('/api/v1/backup/repositories', values),
+      editing ? fetch(`/api/v1/backup/repositories/${editing.id}`, {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(values),
+      }) : fetch('/api/v1/backup/repositories', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(values),
+      }),
     onSuccess: () => {
       message.success(editing ? 'Repository updated' : 'Repository created')
       setModalOpen(false)
@@ -50,60 +46,27 @@ export function ProtectionRepositories() {
     onError: (e: any) => message.error(e?.response?.data?.detail || e?.message || 'Save failed'),
   })
 
-  const testMutation = useMutation({
-    mutationFn: (id: string) => api.post(`/api/v1/backup/repositories/${id}/test`),
-    onSuccess: () => { message.success('Test completed'); invalidate(); },
-    onError: (e: any) => message.error(e?.response?.data?.detail || e?.message || 'Test failed'),
-  })
+  const form = useForm()
 
-  const verifyMutation = useMutation({
-    mutationFn: (id: string) => api.post(`/api/v1/backup/repositories/${id}/verify`),
-    onSuccess: () => { message.success('Verification started'); invalidate(); },
-    onError: (e: any) => message.error(e?.response?.data?.detail || e?.message || 'Verify failed'),
-  })
+  const openEdit = (record: any) => { setEditing(record); form.setFieldsValue(record); setModalOpen(true) }
 
-  const deleteMutation = useMutation({
-    mutationFn: (id: string) => api.delete(`/api/v1/backup/repositories/${id}`),
-    onSuccess: () => { message.success('Repository deleted'); invalidate(); },
-    onError: (e: any) => message.error(e?.response?.data?.detail || e?.message || 'Delete failed'),
-  })
-
-  const openEdit = (record: Repository) => { setEditing(record); form.setFieldsValue(record); setModalOpen(true); }
-
-  const columns: ColumnType<Repository>[] = [
+  const columns: ColumnType<any>[] = [
     { title: 'Name', dataIndex: 'name', key: 'name', width: 150 },
-    { title: 'Type', dataIndex: 'type', key: 'type', width: 120, render: (t: string) => <Tag color={typeColors[t] || 'default'}>{t}</Tag> },
+    { title: 'Type', dataIndex: 'type', key: 'type', width: 120, render: (t: string) => <Tag color={t === 'LOCAL' ? 'blue' : t === 'NFS' ? 'cyan' : t === 'S3' ? 'orange' : t === 'S3_COMPATIBLE' ? 'orange' : 'purple'} || 'default'}>{t}</Tag> },
     { title: 'Endpoint', dataIndex: 'endpoint', key: 'endpoint', width: 180 },
-    { title: 'Path/Bucket', dataIndex: 'path', key: 'path', width: 180, render: (v: string) => v || (editing ? undefined : '—') },
+    { title: 'Path/Bucket', dataIndex: 'path', key: 'path', width: 180, render: (v: string) => v || '—' },
     { title: 'Status', dataIndex: 'status', key: 'status', width: 110, render: (s: string) => <Tag color={statusColors[s] || 'default'}>{s}</Tag> },
-    { title: 'Encryption', dataIndex: 'encryption', key: 'encryption', width: 90, render: (v: boolean) => v ? <CheckCircleOutlined style={{ color: 'var(--ovcp-success)' }} /> : <CloseCircleOutlined style={{ color: 'var(--ovcp-text-tertiary)' }} /> },
-    { title: 'Compression', dataIndex: 'compression', key: 'compression', width: 100 },
-    { title: 'Immutable', dataIndex: 'immutable', key: 'immutable', width: 80, render: (v: boolean) => v ? <Tag color="red">WORM</Tag> : '—' },
-    {
-      title: 'Actions',
-      key: 'actions',
-      width: 280,
-      render: (_, record) => (
-        <Space>
-          <Button size="small" type="link" icon={<SettingOutlined />} onClick={() => openEdit(record)}>Edit</Button>
-          <Button size="small" icon={<SyncOutlined />} loading={testMutation.isPending} onClick={() => testMutation.mutate(record.id)} disabled={testMutation.isPending}>Test</Button>
-          <Button size="small" icon={<CheckCircleOutlined />} loading={verifyMutation.isPending} onClick={() => verifyMutation.mutate(record.id)} disabled={verifyMutation.isPending}>Verify</Button>
-          <Popconfirm title="Delete repository?" onConfirm={() => deleteMutation.mutate(record.id)}>
-            <Button size="small" type="default" danger>Delete</Button>
-          </Popconfirm>
-        </Space>
-      ),
-    },
+    { title: 'Actions', dataIndex: 'id', key: 'actions', width: 200, render: (_, record: any) => (
+      <Space>
+        <Button size="small" type="link" onClick={() => setEditing(record)}>Edit</Button>
+        <Button size="small" danger onClick={() => fetch(`/api/v1/backup/repositories/${record.id}`, { method: 'DELETE' }).then(() => { message.success('Repository deleted'); invalidate(); })}>Delete</Button>
+      </Space>
+    ),
   ]
 
   return (
     <div>
-      <PageHeader title="Repositories" subtitle="Backup storage repositories (Local, NFS, S3, Ceph)" actions={
-        <Space size={8}>
-          <Button size="small" icon={<ReloadOutlined />} onClick={() => queryClient.invalidateQueries({ queryKey: ['backup-repositories'] })}>Refresh</Button>
-          <Button type="primary" size="small" icon={<PlusOutlined />} onClick={() => { form.resetFields(); setEditing(null); setModalOpen(true); }}>Add Repository</Button>
-        </Space>
-      } />
+      <PageHeader title="Repositories" subtitle="Backup storage repositories (Local, NFS, S3, Ceph)" />
       <Card>
         <Table
           columns={columns}
@@ -116,16 +79,26 @@ export function ProtectionRepositories() {
         />
       </Card>
 
-      <Modal title={editing ? 'Edit Repository' : 'Add Repository'} open={modalOpen} onCancel={() => { setModalOpen(false); setEditing(null); form.resetFields(); }} onOk={() => form.submit()} confirmLoading={saveMutation.isPending} okText={editing ? 'Save' : 'Create'} width={700}>
+      <Modal
+        title={editing ? 'Edit Repository' : 'Add Repository'}
+        open={modalOpen}
+        onCancel={() => { setModalOpen(false); setEditing(null); form.resetFields() }}
+        onOk={() => saveMutation.mutate(form.getFieldsValue())}
+        confirmLoading={saveMutation.isPending}
+        okText={editing ? 'Save' : 'Create'}
+        width={700}
+      >
         <Form form={form} layout="vertical" onFinish={(values) => saveMutation.mutate(values)}>
           <Form.Item name="name" label="Name" rules={[{ required: true, message: 'Name required' }]}><Input placeholder="e.g. nfs-backup-01" /></Form.Item>
-          <Form.Item name="type" label="Type" rules={[{ required: true }]} initialValue="LOCAL"><Select options={[
-            { value: 'LOCAL', label: 'Local filesystem' },
-            { value: 'NFS', label: 'NFS' },
-            { value: 'S3', label: 'S3' },
-            { value: 'S3_COMPATIBLE', label: 'S3 Compatible' },
-            { value: 'CEPH', label: 'Ceph/Rados' },
-          ]} /></Form.Item>
+          <Form.Item name="type" label="Type" rules={[{ required: true }]} initialValue="LOCAL">
+            <Select options={[
+              { value: 'LOCAL', label: 'Local filesystem' },
+              { value: 'NFS', label: 'NFS' },
+              { value: 'S3', label: 'S3' },
+              { value: 'S3_COMPATIBLE', label: 'S3 Compatible' },
+              { value: 'CEPH', label: 'Ceph/Rados' },
+            ]} />
+          </Form.Item>
           <Form.Item name="endpoint" label="Endpoint (S3/NFS)"><Input placeholder="e.g. 10.10.10.10 or s3.amazonaws.com" /></Form.Item>
           <Form.Item name="path" label="Path / Bucket"><Input placeholder="e.g. /backup or my-bucket/prefix" /></Form.Item>
           <Form.Item name="bucket" label="Bucket (S3)"><Input placeholder="bucket-name" /></Form.Item>
