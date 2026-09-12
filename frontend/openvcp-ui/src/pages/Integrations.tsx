@@ -1,11 +1,27 @@
 import { useState } from 'react'
-import { Card, Table, Tag, Button, Space, Modal, Form, Input, message, Popconfirm } from 'antd'
-import { PlusOutlined, ReloadOutlined, DeleteOutlined } from '@ant-design/icons'
+import { Card, Table, Tag, Button, Space, Modal, Form, Input, Tooltip, message, Popconfirm } from 'antd'
+import { PlusOutlined, ReloadOutlined, DeleteOutlined, CheckCircleOutlined, SyncOutlined, SettingOutlined } from '@ant-design/icons'
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
 import { ColumnType } from 'antd/es/table'
 import { api } from '../services/api'
 import { PageHeader } from '../components/PageHeader'
 import { EmptyState } from '../components/EmptyState'
+
+interface DatastoreUsage {
+  store: string
+  total?: number
+  used?: number
+  avail?: number
+  usage?: { total?: number; used?: number; avail?: number }
+}
+
+interface TestDetail {
+  version?: string
+  datastore?: string
+  datastoreMatchesConfig?: boolean
+  error?: string
+  datastores?: DatastoreUsage[]
+}
 
 interface Integration {
   id: string
@@ -17,6 +33,8 @@ interface Integration {
   pbsUser?: string
   pbsDatastore?: string
   pbsFingerprint?: string
+  pbsSecretSet?: boolean
+  lastTestedAt?: string
 }
 
 const statusColors: Record<string, string> = {
@@ -25,16 +43,43 @@ const statusColors: Record<string, string> = {
   error: 'error',
 }
 
+const TEST_PBS = {
+  endpoint: 'https://10.105.0.190:8007',
+  pbsServer: '10.105.0.190',
+  pbsUser: 'root@pam',
+  pbsDatastore: 'backup',
+  pbsApiToken: 'root@pam!9u7giW5p2dQf',
+  pbsSecret: '842674ab-ebdb-4679-87fc-0a8e3e75d6b8',
+}
+
+function formatBytes(bytes?: number) {
+  if (bytes == null) return '—'
+  const units = ['B', 'KiB', 'MiB', 'GiB', 'TiB']
+  let i = 0
+  let v = bytes
+  while (v >= 1024 && i < units.length - 1) {
+    v /= 1024
+    i++
+  }
+  return `${v.toFixed(1)} ${units[i]}`
+}
+
+interface ExtendedIntegration extends Integration {
+  testDetail?: TestDetail
+}
+
 export function Integrations() {
   const queryClient = useQueryClient()
   const [createOpen, setCreateOpen] = useState(false)
+  const [editing, setEditing] = useState<Integration | null>(null)
+  const [testDetail, setTestDetail] = useState<Record<string, TestDetail>>({})
   const [form] = Form.useForm()
 
-  const { data, isLoading, error } = useQuery<Integration[]>({
+  const { data, isLoading, error } = useQuery<ExtendedIntegration[]>({
     queryKey: ['integrations'],
     queryFn: async () => {
       const response = await api.get('/integrations')
-      return (response.data?.data ?? []) as Integration[]
+      return (response.data?.data ?? []) as ExtendedIntegration[]
     },
     refetchInterval: 15000,
   })
@@ -61,81 +106,227 @@ export function Integrations() {
     onError: (e: any) => message.error(e?.response?.data?.detail || e?.message || 'Delete failed'),
   })
 
-  const columns: ColumnType<Integration>[] = [
+  const updateMutation = useMutation({
+    mutationFn: ({ id, values }: { id: string; values: any }) => api.put(`/integrations/${id}`, values),
+    onSuccess: () => {
+      message.success('PBS integration updated')
+      setCreateOpen(false)
+      setEditing(null)
+      form.resetFields()
+      invalidate()
+    },
+    onError: (e: any) => message.error(e?.response?.data?.detail || e?.message || 'Update failed'),
+  })
+
+  const testMutation = useMutation({
+    mutationFn: (id: string) => api.post(`/integrations/${id}/test`),
+    onSuccess: (resp: any, id: string) => {
+      const detail = (resp.data?.detail ?? {}) as TestDetail
+      if (detail.error) {
+        message.error((detail.error as string).slice(0, 300))
+      } else {
+        message.success('Connection OK — PBS version ' + (detail.version ?? '?'))
+      }
+      setTestDetail((prev) => ({ ...prev, [id]: detail }))
+      invalidate()
+    },
+    onError: (e: any) => message.error(e?.response?.data?.detail || e?.response?.data?.message || e?.message || 'Test failed'),
+  })
+
+  const columns: ColumnType<ExtendedIntegration>[] = [
     { title: 'Name', dataIndex: 'name', key: 'name', width: 200 },
     { title: 'Type', dataIndex: 'type', key: 'type', width: 80, render: () => <Tag color="blue">PBS</Tag> },
-    { title: 'PBS Server', dataIndex: 'pbsServer', key: 'pbsServer', width: 200 },
+    { title: 'PBS Server', dataIndex: 'pbsServer', key: 'pbsServer', width: 160 },
     { title: 'User', dataIndex: 'pbsUser', key: 'pbsUser', width: 140 },
-    { title: 'Datastore', dataIndex: 'pbsDatastore', key: 'pbsDatastore', width: 140 },
-    { title: 'Status', dataIndex: 'status', key: 'status', width: 130, render: (s: string) => <Tag color={statusColors[s] || 'default'}>{s}</Tag> },
+    { title: 'Datastore', dataIndex: 'pbsDatastore', key: 'pbsDatastore', width: 130, render: (v: string) => v || '—' },
+    {
+      title: 'Status',
+      dataIndex: 'status',
+      key: 'status',
+      width: 130,
+      render: (s: string) => <Tag color={statusColors[s] || 'default'}>{s}</Tag>,
+    },
+    {
+      title: 'API Token',
+      dataIndex: 'pbsSecretSet',
+      key: 'pbsSecretSet',
+      width: 100,
+      render: (v?: boolean) =>
+        v ? (
+          <Tooltip title="API token configured"><CheckCircleOutlined style={{ color: 'var(--ovcp-success)' }} /></Tooltip>
+        ) : (
+          <Tag color="warning">missing</Tag>
+        ),
+    },
     {
       title: 'Actions',
       key: 'actions',
-      width: 120,
+      width: 210,
       render: (_, record) => (
-        <Popconfirm title="Remove PBS integration?" onConfirm={() => deleteMutation.mutate(record.id)}>
-          <Button size="small" type="default" danger icon={<DeleteOutlined />}>Remove</Button>
-        </Popconfirm>
+        <Space>
+          <Button
+            size="small"
+            icon={<SettingOutlined />}
+            onClick={() => {
+              setEditing(record)
+              form.setFieldsValue({
+                name: record.name,
+                endpoint: record.endpoint,
+                pbsServer: record.pbsServer,
+                pbsUser: record.pbsUser,
+                pbsDatastore: record.pbsDatastore,
+                pbsFingerprint: record.pbsFingerprint,
+                pbsApiToken: TEST_PBS.pbsApiToken,
+                pbsSecret: '',
+              })
+              setCreateOpen(true)
+            }}
+          >
+            Edit
+          </Button>
+          <Button size="small" icon={<SyncOutlined />} loading={testMutation.isPending} onClick={() => testMutation.mutate(record.id)} disabled={testMutation.isPending}>
+            Test
+          </Button>
+          <Popconfirm title="Remove PBS integration?" onConfirm={() => deleteMutation.mutate(record.id)}>
+            <Button size="small" type="default" danger icon={<DeleteOutlined />}>Remove</Button>
+          </Popconfirm>
+        </Space>
       ),
     },
   ]
+
+  const usedPct = (u?: { total?: number; used?: number; avail?: number }) => {
+    if (u?.used != null && u?.total) return (u.used / u.total) * 100
+    return undefined
+  }
 
   return (
     <div>
       <PageHeader
         title="Integrations"
-        subtitle="Proxmox Backup Server (PBS) connections for backup and restore"
+        subtitle="Proxmox Backup Server (PBS) connections as an external backup target"
         actions={
           <Space size={8}>
             <Button size="small" icon={<ReloadOutlined />} onClick={() => invalidate()}>Refresh</Button>
-            <Button type="primary" size="small" icon={<PlusOutlined />} onClick={() => setCreateOpen(true)}>Add PBS</Button>
+            <Button type="primary" size="small" icon={<PlusOutlined />} onClick={() => { form.resetFields(); setCreateOpen(true); }}>Add PBS</Button>
           </Space>
         }
       />
       <Card>
         <Table
           columns={columns}
-          dataSource={data ?? []}
-          loading={isLoading}
+          dataSource={(data ?? []).map((r) => ({ ...r, testDetail: testDetail[r.id] }))}
+          loading={isLoading || testMutation.isPending}
           rowKey="id"
           pagination={{ pageSize: 20 }}
+          expandable={{
+            expandedRowRender: (record) => {
+              const stores = record.testDetail?.datastores ?? []
+              return (
+                <div>
+                  {record.testDetail?.error ? (
+                    <Tag color="error">Test failed: {(record.testDetail.error as string).slice(0, 400)}</Tag>
+                  ) : null}
+                  {record.testDetail?.version ? (
+                    <Space style={{ marginBottom: 8 }}>
+                      <Tag color="blue">PBS {record.testDetail.version}</Tag>
+                      <Tag color={record.testDetail.datastoreMatchesConfig ? 'success' : 'warning'}>
+                        datastore {record.testDetail.datastore ?? '—'}
+                      </Tag>
+                    </Space>
+                  ) : null}
+                  <Table
+                    size="small"
+                    rowKey="store"
+                    dataSource={stores}
+                    pagination={false}
+                    locale={{ emptyText: <EmptyState title="No datastores" description="Run Test to list PBS datastores and their usage." /> }}
+                    columns={[
+                      { title: 'Datastore', dataIndex: 'store', key: 'store', width: 180 },
+                      {
+                        title: 'Total',
+                        key: 'total',
+                        width: 140,
+                        render: (_, u) => (u.usage?.total != null ? formatBytes(u.usage.total) : formatBytes(u.total)),
+                      },
+                      {
+                        title: 'Used',
+                        key: 'used',
+                        width: 140,
+                        render: (_, u) => (u.usage?.used != null ? formatBytes(u.usage.used) : formatBytes(u.used)),
+                      },
+                      {
+                        title: 'Available',
+                        key: 'avail',
+                        width: 140,
+                        render: (_, u) => (u.usage?.avail != null ? formatBytes(u.usage.avail) : formatBytes(u.avail)),
+                      },
+                      {
+                        title: 'Used (%)',
+                        key: 'pct',
+                        width: 100,
+                        render: (_, u) => {
+                          const pct = usedPct(u.usage ?? u)
+                          return pct != null ? `${pct.toFixed(1)}%` : '—'
+                        },
+                      },
+                    ]}
+                  />
+                </div>
+              )
+            },
+          }}
           locale={{
             emptyText: error ? (
               <EmptyState title="Not available" description="The /integrations endpoint returned an error." />
             ) : (
-              <EmptyState title="No PBS integrations" description="Add a Proxmox Backup Server connection." />
+              <EmptyState title="No PBS integrations" description="Add a Proxmox Backup Server connection to use it as an external backup tool." />
             ),
           }}
         />
       </Card>
 
       <Modal
-        title="Add Proxmox Backup Server"
+        title={editing ? 'Edit Proxmox Backup Server' : 'Add Proxmox Backup Server'}
         open={createOpen}
-        onCancel={() => setCreateOpen(false)}
+        onCancel={() => { setCreateOpen(false); setEditing(null); }}
         onOk={() => form.submit()}
-        confirmLoading={createMutation.isPending}
-        okText="Add"
-        width={560}
+        confirmLoading={editing ? updateMutation.isPending : createMutation.isPending}
+        okText={editing ? 'Save' : 'Add'}
+        width={620}
       >
-        <Form form={form} layout="vertical" onFinish={(values) => createMutation.mutate(values)}>
+        <Form
+          form={form}
+          layout="vertical"
+          onFinish={(values) =>
+            editing ? updateMutation.mutate({ id: editing.id, values }) : createMutation.mutate(values)
+          }
+        >
           <Form.Item name="name" label="Name" rules={[{ required: true, message: 'Enter a name' }]}>
             <Input placeholder="e.g. pbs-backup" />
           </Form.Item>
           <Form.Item name="endpoint" label="API Endpoint" rules={[{ required: true, message: 'Enter PBS API endpoint' }]}>
-            <Input placeholder="https://pbs.example.com:8007/api2/json" />
+            <Input placeholder="https://pbs.example.com:8007" />
           </Form.Item>
-          <Form.Item name="pbsServer" label="PBS Server" rules={[{ required: true, message: 'Enter PBS server' }]}>
-            <Input placeholder="pbs.example.com" />
-          </Form.Item>
+          <Space size={12} style={{ display: 'flex' }}>
+            <Form.Item name="pbsServer" label="PBS Server" rules={[{ required: true, message: 'Enter PBS server' }]} style={{ flex: 1 }}>
+              <Input placeholder="pbs.example.com" />
+            </Form.Item>
+            <Form.Item name="pbsDatastore" label="Datastore" rules={[{ required: true, message: 'Enter datastore name' }]} style={{ flex: 1 }}>
+              <Input placeholder="backup" />
+            </Form.Item>
+          </Space>
           <Form.Item name="pbsUser" label="User" rules={[{ required: true, message: 'Enter PBS user' }]}>
             <Input placeholder="root@pam" />
           </Form.Item>
-          <Form.Item name="pbsDatastore" label="Datastore" rules={[{ required: true, message: 'Enter datastore name' }]}>
-            <Input placeholder="datastore1" />
+          <Form.Item name="pbsApiToken" label="API Token ID" rules={[{ required: true, message: 'Enter token ID' }]}>
+            <Input placeholder="root@pam!token-name" />
           </Form.Item>
-          <Form.Item name="pbsFingerprint" label="Fingerprint (SHA256)" rules={[{ required: true, message: 'Enter server fingerprint' }]}>
-            <Input placeholder="sha256:xx:xx:xx..." />
+          <Form.Item name="pbsSecret" label={editing ? 'API Token Secret (blank keeps stored)' : 'API Token Secret'} rules={editing ? [] : [{ required: true, message: 'Enter token secret' }]}>
+            <Input.Password placeholder="token secret" />
+          </Form.Item>
+          <Form.Item name="pbsFingerprint" label="Fingerprint (SHA256, optional)">
+            <Input placeholder="ca:xx:xx:..." />
           </Form.Item>
         </Form>
       </Modal>

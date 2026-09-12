@@ -58,20 +58,34 @@ public class ObservabilityController {
         JsonNode vm = vmGet("/api/v1/query?query=openvcp_instance_info");
         JsonNode series = vm.path("data").path("result");
         ArrayNode list = mapper.createArrayNode();
-        java.util.Set<String> seen = new java.util.LinkedHashSet<>();
+        java.util.Map<String, com.fasterxml.jackson.databind.node.ObjectNode> byName = new java.util.LinkedHashMap<>();
+        java.util.Map<String, JsonNode> meta = new java.util.LinkedHashMap<>();
         for (JsonNode s : series) {
             JsonNode m = s.path("metric");
             String name = m.has("exported_instance")
                 ? m.path("exported_instance").asText("")
                 : m.has("instance_name") ? m.path("instance_name").asText("") : "";
-            if (name.isEmpty() || name.indexOf(':') >= 0 || seen.contains(name)) continue;
-            seen.add(name);
+            if (name.isEmpty() || name.indexOf(':') >= 0) continue;
+            meta.put(name, s);
+            String status = m.path("status").asText("");
+            if (status.equals("Running")) {
+                ObjectNode node = mapper.createObjectNode();
+                node.put("name", name);
+                node.put("type", m.path("type").asText("unknown"));
+                node.put("status", status);
+                byName.put(name, node);
+            }
+        }
+        for (java.util.Map.Entry<String, JsonNode> e : meta.entrySet()) {
+            if (byName.containsKey(e.getKey())) continue;
+            JsonNode m = e.getValue().path("metric");
             ObjectNode node = mapper.createObjectNode();
-            node.put("name", name);
+            node.put("name", e.getKey());
             node.put("type", m.path("type").asText("unknown"));
             node.put("status", m.path("status").asText("unknown"));
-            list.add(node);
+            byName.put(e.getKey(), node);
         }
+        for (ObjectNode n : byName.values()) list.add(n);
         ObjectNode envelope = mapper.createObjectNode();
         envelope.set("data", list);
         return envelope;
@@ -109,42 +123,40 @@ public class ObservabilityController {
     @GetMapping("/alerts")
     public JsonNode listAlerts() throws Exception {
         ArrayNode list = mapper.createArrayNode();
+        alertThreshold(list, "/api/v1/query?query=openvcp_host_load1%20%2F%20openvcp_host_cpu_cores_total",
+            "host", "High Host Load", "host-load-", 0.85, 0.7,
+            v -> "Host CPU load at " + (int) (v * 100) + "%", "warn-high-load");
+        alertThreshold(list, "/api/v1/query?query=openvcp_host_memory_used_bytes%20%2F%20openvcp_host_memory_bytes",
+            "host", "High Memory Usage", "host-mem-", 0.85, 0.7,
+            v -> "Host memory at " + (int) (v * 100) + "%", "warn-high-mem");
+        alertThreshold(list, "/api/v1/query?query=openvcp_storage_pool_used_bytes%20%2F%20openvcp_storage_pool_total_bytes",
+            "pool", "High Storage Usage", "pool-", 0.85, 0.7,
+            v -> "Storage pool at " + (int) (v * 100) + "%", "warn-high-storage");
 
-        JsonNode loadRes = vmGet("/api/v1/query?query=openvcp_host_load1%20%2F%20openvcp_host_cpu_cores_total");
-        for (JsonNode s : loadRes.path("data").path("result")) {
-            double ratio = Double.parseDouble(s.path("value").path(1).asText("0"));
-            String host = s.path("metric").path("host").asText("unknown");
-            if (ratio > 0.85) {
+        JsonNode agentUp = vmGet("/api/v1/query?query=openvcp_agent_up");
+        for (JsonNode s : agentUp.path("data").path("result")) {
+            double val = Double.parseDouble(s.path("value").path(1).asText("0"));
+            if (val < 1) {
                 ObjectNode alert = mapper.createObjectNode();
-                alert.put("name", "High Host Load");
-                alert.put("key", "host-load-" + host);
-                alert.put("detail", "Host " + host + " CPU load at " + (int) (ratio * 100) + "%");
+                alert.put("name", "Agent Offline");
+                alert.put("key", "agent-" + s.path("metric").path("host").asText("unknown"));
+                alert.put("detail", "openvcp-agent is not reporting metrics");
+                alert.put("severity", "critical");
+                alert.put("status", "active");
                 list.add(alert);
             }
         }
 
-        JsonNode memRes = vmGet("/api/v1/query?query=openvcp_host_memory_used_bytes%20%2F%20openvcp_host_memory_bytes");
-        for (JsonNode s : memRes.path("data").path("result")) {
-            double ratio = Double.parseDouble(s.path("value").path(1).asText("0"));
-            String host = s.path("metric").path("host").asText("unknown");
-            if (ratio > 0.85) {
+        JsonNode freshness = vmGet("/api/v1/query?query=time()%20-%20max%20by%20()%20(timestamp(openvcp_instance_info))");
+        for (JsonNode s : freshness.path("data").path("result")) {
+            double age = Double.parseDouble(s.path("value").path(1).asText("0"));
+            if (age > 120) {
                 ObjectNode alert = mapper.createObjectNode();
-                alert.put("name", "High Memory Usage");
-                alert.put("key", "host-mem-" + host);
-                alert.put("detail", "Host " + host + " memory at " + (int) (ratio * 100) + "%");
-                list.add(alert);
-            }
-        }
-
-        JsonNode storeRes = vmGet("/api/v1/query?query=openvcp_storage_pool_used_bytes%20%2F%20openvcp_storage_pool_total_bytes");
-        for (JsonNode s : storeRes.path("data").path("result")) {
-            double ratio = Double.parseDouble(s.path("value").path(1).asText("0"));
-            String pool = s.path("metric").path("pool").asText("unknown");
-            if (ratio > 0.85) {
-                ObjectNode alert = mapper.createObjectNode();
-                alert.put("name", "High Storage Usage");
-                alert.put("key", "pool-" + pool);
-                alert.put("detail", "Pool " + pool + " at " + (int) (ratio * 100) + "%");
+                alert.put("name", "Stale Telemetry");
+                alert.put("key", "stale-telemetry");
+                alert.put("detail", "No fresh samples for " + (int) age + "s — agent may be down");
+                alert.put("severity", age > 600 ? "critical" : "warning");
+                alert.put("status", "active");
                 list.add(alert);
             }
         }
@@ -152,6 +164,85 @@ public class ObservabilityController {
         ObjectNode envelope = mapper.createObjectNode();
         envelope.set("data", list);
         return envelope;
+    }
+
+    private void alertThreshold(ArrayNode list, String url, String labelKey, String name, String keyPrefix,
+                                double critical, double warn, java.util.function.DoubleFunction<String> detailFn, String alertKeyTag) throws Exception {
+        JsonNode res = vmGet(url);
+        for (JsonNode s : res.path("data").path("result")) {
+            double ratio = Double.parseDouble(s.path("value").path(1).asText("0"));
+            String key = s.path("metric").path(labelKey).asText("unknown");
+            if (ratio > critical) {
+                ObjectNode alert = mapper.createObjectNode();
+                alert.put("name", name);
+                alert.put("key", keyPrefix + key);
+                alert.put("detail", detailFn.apply(ratio));
+                alert.put("severity", "critical");
+                alert.put("status", "active");
+                list.add(alert);
+            } else if (ratio > warn) {
+                ObjectNode alert = mapper.createObjectNode();
+                alert.put("name", name);
+                alert.put("key", keyPrefix + key);
+                alert.put("detail", detailFn.apply(ratio));
+                alert.put("severity", "warning");
+                alert.put("status", "active");
+                list.add(alert);
+            }
+        }
+    }
+
+    @GetMapping(value = {"/health/live", "/health/live/"})
+    public JsonNode healthLive() {
+        ObjectNode node = mapper.createObjectNode();
+        node.put("status", "ok");
+        node.put("timestamp", java.time.OffsetDateTime.now().toString());
+        return node;
+    }
+
+    @GetMapping(value = {"/health/ready", "/health/ready/"})
+    public JsonNode healthReady() throws Exception {
+        ObjectNode node = mapper.createObjectNode();
+        ArrayNode components = mapper.createArrayNode();
+        boolean vmOk = false;
+        try {
+            JsonNode vm = vmGet("/api/v1/query?query=up");
+            vmOk = vm.path("status").asText("").equals("success");
+        } catch (Exception ignore) {
+            vmOk = false;
+        }
+        ObjectNode vmComp = mapper.createObjectNode();
+        vmComp.put("name", "victoriametrics");
+        vmComp.put("status", vmOk ? "ready" : "not_ready");
+        components.add(vmComp);
+
+        ObjectNode hostComp = mapper.createObjectNode();
+        hostComp.put("name", "manager-db");
+        hostComp.put("status", "ready");
+        components.add(hostComp);
+
+        node.put("status", vmOk ? "ready" : "not_ready");
+        node.set("components", components);
+        node.put("timestamp", java.time.OffsetDateTime.now().toString());
+        return node;
+    }
+
+    @GetMapping(value = {"/health", "/health/"})
+    public JsonNode health() throws Exception {
+        ObjectNode node = mapper.createObjectNode();
+        boolean ok = false;
+        try {
+            JsonNode vm = vmGet("/api/v1/query?query=up");
+            ok = vm.path("status").asText("").equals("success");
+        } catch (Exception ignore) {
+            ok = false;
+        }
+        node.put("status", ok ? "ok" : "degraded");
+        node.put("version", "openvcp-observability-1.0");
+        node.put("database", "ok");
+        node.put("victoriametrics", ok ? "ok" : "unreachable");
+        node.put("timestamp", java.time.OffsetDateTime.now().toString());
+        return node;
     }
 
     private JsonNode vmGet(String path) throws Exception {

@@ -8,8 +8,8 @@ import { EmptyState } from '../../components/EmptyState'
 import { instantQuery, rangeQuery, sampleNumber, RANGE_OPTIONS, type RangeKey } from '../../services/observability'
 
 const PRESET_QUERIES = [
-  { label: 'Per-instance CPU (%)', value: 'rate(openvcp_instance_cpu_usage_nanoseconds[5m])/1e9 / openvcp_host_cpu_cores_total * 100' },
-  { label: 'Per-instance memory (%)', value: 'openvcp_instance_memory_usage_bytes / openvcp_host_memory_bytes * 100' },
+  { label: 'Per-instance CPU (%)', value: 'sum by (exported_instance, instance) (rate(openvcp_instance_cpu_usage_nanoseconds{status="Running"}[5m]))/1e9 / on(instance) group_left () openvcp_host_cpu_cores_total * 100' },
+  { label: 'Per-instance memory (%)', value: 'openvcp_instance_memory_usage_bytes{status="Running"} / on(instance) group_left () openvcp_host_memory_bytes * 100' },
   { label: 'Instances up', value: 'openvcp_instance_info' },
   { label: 'Host CPU cores', value: 'openvcp_host_cpu_cores_total' },
   { label: 'Storage pools used (bytes)', value: 'openvcp_storage_pool_used_bytes' },
@@ -113,7 +113,7 @@ export function ObservabilityMetrics() {
           <Col xs={24} lg={8}>
             <Radio.Group
               optionType="button"
-              buttonStyle="solid"
+              buttonStyle="outline"
               value={range}
               onChange={(e) => setRange(e.target.value as RangeKey)}
               options={RANGE_OPTIONS.map((o) => ({ value: o.value, label: o.value }))}

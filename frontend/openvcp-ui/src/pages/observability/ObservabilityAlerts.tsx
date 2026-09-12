@@ -1,15 +1,23 @@
 import { useMemo } from 'react'
-import { Card, Table, Button, Space, message } from 'antd'
+import { Card, Table, Tag, Button, Space } from 'antd'
 import { useQuery } from '@tanstack/react-query'
-import { api } from '../../services/api'
 import { listAlerts } from '../../services/observability'
 import { PageHeader } from '../../components/PageHeader'
 import { EmptyState } from '../../components/EmptyState'
+import { ReloadOutlined } from '@ant-design/icons'
 
 interface AlertRow {
   key: string
   name: string
+  severity: string
+  status: string
   detail: string
+}
+
+const severityColors: Record<string, string> = {
+  critical: 'error',
+  warning: 'warning',
+  info: 'default',
 }
 
 export function ObservabilityAlerts() {
@@ -23,25 +31,27 @@ export function ObservabilityAlerts() {
     return (alertsQuery.data ?? []).map((alert, i) => {
       const a = alert as Record<string, unknown>
       const name = typeof a.name === 'string' ? a.name : 'alert'
-      const detail = JSON.stringify(a)
-      return { key: String(a.id ?? `${name}-${i}`), name, detail }
+      return {
+        key: String(a.key ?? a.id ?? `${name}-${i}`),
+        name,
+        severity: typeof a.severity === 'string' ? a.severity : 'info',
+        status: typeof a.status === 'string' ? a.status : 'firing',
+        detail: typeof a.detail === 'string' ? a.detail : JSON.stringify(a),
+      }
     })
   }, [alertsQuery.data])
 
-  const handleDelete = async (key: string) => {
-    try {
-      await api.delete(`/observability/alerts/${key}`)
-      message.success('Alert deleted')
-      alertsQuery.refetch()
-    } catch (err) {
-      const aerr = err as { response?: { data?: { error?: string } } }
-      message.error(aerr.response?.data?.error ?? 'The alerting API is not implemented yet.')
-    }
-  }
-
   return (
     <div>
-      <PageHeader title="Alerts" subtitle="Alerts" />
+      <PageHeader
+        title="Alerts"
+        subtitle="Alerts"
+        actions={
+          <Space size={8}>
+            <Button size="small" icon={<ReloadOutlined />} onClick={() => alertsQuery.refetch()}>Refresh</Button>
+          </Space>
+        }
+      />
       <Card>
         <Table
           dataSource={rows}
@@ -51,29 +61,16 @@ export function ObservabilityAlerts() {
           locale={{
             emptyText: (
               <EmptyState
-                title="No alerts"
-                description="No alerting rules have been defined or fired. Alerts returned by openvcp-observability will appear here."
+                title="No active alerts"
+                description="All monitored thresholds are within limits. Alerts fire when load, memory, storage, or agent health thresholds are crossed."
               />
             ),
           }}
           columns={[
-            { title: 'Name', dataIndex: 'name', key: 'name' },
+            { title: 'Name', dataIndex: 'name', key: 'name', width: 200 },
+            { title: 'Severity', dataIndex: 'severity', key: 'severity', width: 130, render: (s: string) => <Tag color={severityColors[s] || 'default'}>{s}</Tag> },
+            { title: 'Status', dataIndex: 'status', key: 'status', width: 120, render: (s: string) => <Tag color={s === 'firing' ? 'error' : 'warning'}>{s}</Tag> },
             { title: 'Details', dataIndex: 'detail', key: 'detail' },
-            {
-              title: 'Actions',
-              key: 'actions',
-              width: 160,
-              render: (_: unknown, record: AlertRow) => (
-                <Space>
-                  <Button size="small" type="link" disabled title="Editing alerts is not supported by the API yet">
-                    Edit
-                  </Button>
-                  <Button size="small" type="default" danger onClick={() => handleDelete(record.key)}>
-                    Delete
-                  </Button>
-                </Space>
-              ),
-            },
           ]}
         />
       </Card>

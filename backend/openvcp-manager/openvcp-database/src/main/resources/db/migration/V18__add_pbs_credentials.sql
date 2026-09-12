@@ -1,0 +1,4 @@
+ALTER TABLE integration 
+    ADD COLUMN IF NOT EXISTS pbs_api_token VARCHAR(255),
+    ADD COLUMN IF NOT EXISTS pbs_secret VARCHAR(512),
+    ADD COLUMN IF NOT EXISTS last_tested_at TIMESTAMPTZ;

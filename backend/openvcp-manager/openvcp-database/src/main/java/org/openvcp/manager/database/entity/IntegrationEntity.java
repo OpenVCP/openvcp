@@ -48,6 +48,15 @@ public class IntegrationEntity {
     @Column(name = "pbs_fingerprint", length = 255)
     private String pbsFingerprint;
 
+    @Column(name = "pbs_api_token", length = 255)
+    private String pbsApiToken;
+
+    @Column(name = "pbs_secret", length = 512)
+    private String pbsSecret;
+
+    @Column(name = "last_tested_at")
+    private OffsetDateTime lastTestedAt;
+
     @Column(name = "created_at", insertable = false, updatable = false)
     private OffsetDateTime createdAt;
 }

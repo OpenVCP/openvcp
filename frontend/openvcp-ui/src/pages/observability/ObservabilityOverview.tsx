@@ -1,11 +1,13 @@
 import { useMemo, useState } from 'react'
-import { Row, Col, Card, Select, Radio, Table, Tag, Space } from 'antd'
+import { Row, Col, Card, Select, Radio, Table, Tag, Space, Button } from 'antd'
+import { PlusOutlined } from '@ant-design/icons'
 import { useQuery } from '@tanstack/react-query'
 import { Area, AreaChart, XAxis, YAxis, CartesianGrid, Tooltip as ChartTooltip, ResponsiveContainer, Legend } from 'recharts'
 import { PageHeader } from '../../components/PageHeader'
 import { EmptyState } from '../../components/EmptyState'
 import { StatPanel } from '../../components/StatPanel'
 import { GaugePanel } from '../../components/GaugePanel'
+import { ObservabilityWidgets } from './ObservabilityWidgets'
 import {
   listInstances,
   instantQuery,
@@ -53,13 +55,13 @@ function HostGauges() {
   
   const hostMemUsed = useQuery({ queryKey: ['obs-gauge-mem-used'], queryFn: () => instantQuery('openvcp_host_memory_used_bytes'), refetchInterval: 15000 })
   const hostMemTotal = useQuery({ queryKey: ['obs-gauge-mem-total'], queryFn: () => instantQuery('openvcp_host_memory_bytes'), refetchInterval: 15000 })
-  const hostLoad = useQuery({ queryKey: ['obs-gauge-load'], queryFn: () => instantQuery('openvcp_host_load1'), refetchInterval: 15000 })
+  const hostLoad = useQuery({ queryKey: ['obs-gauge-load'], queryFn: () => rangeQuery('sum(openvcp_host_load1) / sum(openvcp_host_cpu_cores_total) * 100', '1h'), refetchInterval: 30000, select: (data) => { const v = data?.[0]?.values?.[0]?.[1]; return v != null ? Number(v) : 0 } })
   const storageUsed = useQuery({ queryKey: ['obs-gauge-storage-used'], queryFn: () => instantQuery('sum(openvcp_storage_pool_used_bytes)'), refetchInterval: 15000 })
   const storageTotal = useQuery({ queryKey: ['obs-gauge-storage-total'], queryFn: () => instantQuery('sum(openvcp_storage_pool_total_bytes)'), refetchInterval: 15000 })
 
   const cpuUsagePct = useQuery({ 
     queryKey: ['obs-gauge-cpu-usage-pct'], 
-    queryFn: () => rangeQuery('sum(rate(openvcp_instance_cpu_usage_nanoseconds[5m]))/1e9 / openvcp_host_cpu_cores_total * 100', '1h'),
+    queryFn: () => rangeQuery('sum(rate(openvcp_instance_cpu_usage_nanoseconds[5m]))/1e9 / sum(openvcp_host_cpu_cores_total) * 100', '1h'),
     refetchInterval: 30000,
     select: (data) => {
       const val = data?.[0]?.values?.[0]?.[1]
@@ -92,7 +94,7 @@ function HostGauges() {
         <GaugePanel title="Memory" value={memPct} max={100} unit="%" color={memPct > 85 ? undefined : 'var(--ovcp-success)'} subtitle="of host memory" />
       </Col>
       <Col xs={12} md={6}>
-        <GaugePanel title="Load (1m)" value={sampleNumber(hostLoad.data?.[0]?.value) ?? 0} max={8} unit="load" color="var(--ovcp-warning)" decimals={2} subtitle="8 cores" />
+        <GaugePanel title="Load (1m)" value={hostLoad.data ?? 0} max={100} unit="%" color="var(--ovcp-warning)" decimals={1} subtitle="of host cores" />
       </Col>
       <Col xs={12} md={6}>
         <GaugePanel title="Storage" value={storePct} max={100} unit="%" color={storePct > 85 ? undefined : 'var(--ovcp-primary)'} subtitle="of total storage" />
@@ -107,13 +109,13 @@ function InstanceTables() {
 
   const currentCpu = useQuery({
     queryKey: ['obs-instances-current-cpu'],
-    queryFn: () => instantQuery('sum by (exported_instance) (rate(openvcp_instance_cpu_usage_nanoseconds[5m]))/1e9 / openvcp_host_cpu_cores_total * 100'),
+    queryFn: () => instantQuery('sum by (exported_instance, instance) (rate(openvcp_instance_cpu_usage_nanoseconds{status="Running"}[5m]))/1e9 / on(instance) group_left () openvcp_host_cpu_cores_total * 100'),
     refetchInterval: 15000,
   })
 
   const currentMem = useQuery({
     queryKey: ['obs-instances-current-mem'],
-    queryFn: () => instantQuery('openvcp_instance_memory_usage_bytes / openvcp_host_memory_bytes * 100'),
+    queryFn: () => instantQuery('openvcp_instance_memory_usage_bytes{status="Running"} / on(instance) group_left () openvcp_host_memory_bytes * 100'),
     refetchInterval: 15000,
   })
 
@@ -166,13 +168,13 @@ function InstanceTables() {
 
 /** Per-instance CPU / memory trend with Grafana-style area fills — percentages. */
 function UsageTrends({ selected, range }: { selected: string; range: RangeKey }) {
-  const filter = selected === 'all' ? '' : `{exported_instance="${selected}"}`
+  const filter = selected === 'all' ? '{status="Running"}' : `{status="Running",exported_instance="${selected}"}`
   const window = rangeParams(range).window
 
   // CPU: percentage of host cores per instance
-  const cpuQuery = `sum by (exported_instance) (rate(openvcp_instance_cpu_usage_nanoseconds${filter}[${window}]))/1e9 / openvcp_host_cpu_cores_total * 100`
+  const cpuQuery = `sum by (exported_instance, instance) (rate(openvcp_instance_cpu_usage_nanoseconds${filter}[${window}]))/1e9 / on(instance) group_left () openvcp_host_cpu_cores_total * 100`
   // Memory: percentage of host memory per instance
-  const memQuery = `openvcp_instance_memory_usage_bytes${filter} / openvcp_host_memory_bytes * 100`
+  const memQuery = `openvcp_instance_memory_usage_bytes${filter} / on(instance) group_left () openvcp_host_memory_bytes * 100`
 
   const cpuResult = useQuery({ queryKey: ['obs-trend-cpu', cpuQuery, range], queryFn: () => rangeQuery(cpuQuery, range), refetchInterval: 30000 })
   const memResult = useQuery({ queryKey: ['obs-trend-mem', memQuery, range], queryFn: () => rangeQuery(memQuery, range), refetchInterval: 30000 })
@@ -249,6 +251,7 @@ function UsageTrends({ selected, range }: { selected: string; range: RangeKey })
 export function ObservabilityOverview() {
   const [selected, setSelected] = useState('all')
   const [range, setRange] = useState<RangeKey>('6h')
+  const [widgetOpen, setWidgetOpen] = useState(false)
 
   const instancesQuery = useQuery({
     queryKey: ['obs-instances-list'],
@@ -289,7 +292,17 @@ export function ObservabilityOverview() {
 
   return (
     <div>
-      <PageHeader title="Observability Overview" subtitle="Observability Overview" />
+      <PageHeader
+        title="Observability Overview"
+        subtitle="Observability Overview"
+        actions={
+          <Button size="small" type="default" icon={<PlusOutlined />} onClick={() => setWidgetOpen(true)}>
+            Add Widget
+          </Button>
+        }
+      />
+
+      <ObservabilityWidgets modalOpen={widgetOpen} setModalOpen={setWidgetOpen} />
 
       {/* Top stat row */}
       <Row gutter={[16, 16]} style={{ marginBottom: 16 }}>
@@ -331,7 +344,6 @@ export function ObservabilityOverview() {
               <span style={{ color: 'var(--ovcp-text-secondary)', fontSize: 13 }}>Time range:</span>
               <Radio.Group
                 optionType="button"
-                buttonStyle="solid"
                 value={range}
                 onChange={(e) => setRange(e.target.value as RangeKey)}
                 options={RANGE_OPTIONS.map((o) => ({ value: o.value, label: o.value }))}

@@ -243,7 +243,7 @@ export function Vdcs() {
         disk: values.disk,
       }),
     onSuccess: () => {
-      message.success('Instance creation started')
+      message.success('Instance created')
       setInstModalOpen(false)
       instForm.resetFields()
       queryClient.invalidateQueries({ queryKey: ['vdc-instances', manageVdc?.id] })

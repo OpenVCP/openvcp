@@ -67,7 +67,7 @@ export function ObservabilityHealth() {
       {
         key: 'pipeline',
         component: 'Data pipeline freshness',
-        status: ageSec != null && ageSec < 120 ? 'healthy' : ageSec != null ? 'unknown' : 'unknown',
+        status: ageSec != null && ageSec < 120 ? 'healthy' : ageSec != null ? 'unhealthy' : 'unknown',
         detail:
           ageSec != null
             ? `Last sample collected ${ageSec} seconds ago`

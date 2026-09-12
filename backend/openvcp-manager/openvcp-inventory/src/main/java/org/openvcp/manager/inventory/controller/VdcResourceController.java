@@ -80,7 +80,7 @@ public class VdcResourceController {
             payload.put("name", name);
             payload.put("description", "OpenVCP project for VDC " + vdc.getName());
             payload.put("config", config);
-            incus.post("/1.0/projects", mapper.writeValueAsString(payload));
+            incus.postAndWait("/1.0/projects", mapper.writeValueAsString(payload));
 
             vdc.setProjectName(name);
             vdc.setProjectStatus("provisioned");
@@ -97,6 +97,35 @@ public class VdcResourceController {
         return name;
     }
 
+    /**
+     * Selects the storage pool used for instance root devices inside a VDC
+     * project. Prefers the host's {@code default} pool (the one backing the
+     * openvcp-* appliances); falls back to the first pool Incus reports.
+     */
+    private String projectPool() throws Exception {
+        String preferred = "default";
+        try {
+            JsonNode urls = incus.metadata("/1.0/storage-pools");
+            String first = null;
+            for (JsonNode u : urls) {
+                String raw = u.asText();
+                String pool = raw.substring(raw.lastIndexOf('/') + 1);
+                if (pool.equals("default")) {
+                    return pool;
+                }
+                if (first == null) {
+                    first = pool;
+                }
+            }
+            if (first != null) {
+                preferred = first;
+            }
+        } catch (Exception ignore) {
+            // fall back to the default pool name
+        }
+        return preferred;
+    }
+
     /** Provision the Incus project backing this VDC. */
     @PostMapping
     public Map<String, Object> provision(@PathVariable("id") UUID id) throws Exception {
@@ -105,24 +134,53 @@ public class VdcResourceController {
         Map<String, Object> result = new LinkedHashMap<>();
         result.put("message", "Project ready");
         result.put("project", name);
+        result.put("status", "provisioned");
         return result;
     }
 
-    /** Current project status and usage summary. */
+    /**
+     * Current project status and usage summary. The Incus project is the source
+     * of truth: if it exists the status becomes {@code provisioned} (reconciling
+     * the database), and if it is gone while the database says provisioned the
+     * status is reset to {@code not_provisioned}. Missing projects never surface
+     * a raw Incus 404 to the UI.
+     */
     @GetMapping
     public Map<String, Object> status(@PathVariable("id") UUID id) throws Exception {
         VdcEntity vdc = requireVdc(id);
         String name = projectName(vdc);
         Map<String, Object> result = new LinkedHashMap<>();
         result.put("project", name);
-        result.put("status", vdc.getProjectStatus() == null ? "not_provisioned" : vdc.getProjectStatus());
+
+        boolean provisioned = "provisioned".equals(vdc.getProjectStatus());
+        boolean exists = false;
         try {
+            incus.metadata("/1.0/projects/" + name);
+            exists = true;
+        } catch (Exception ignore) {
+            exists = false;
+        }
+
+        if (!provisioned && exists) {
+            provisioned = true;
+            vdc.setProjectName(name);
+            vdc.setProjectStatus("provisioned");
+            repository.save(vdc);
+        } else if (provisioned && !exists) {
+            provisioned = false;
+            vdc.setProjectStatus("not_provisioned");
+            vdc.setProjectName(null);
+            repository.save(vdc);
+        }
+
+        result.put("status", provisioned ? "provisioned" : "not_provisioned");
+        if (provisioned) {
             JsonNode project = incus.metadata("/1.0/projects/" + name);
             result.put("name", project.path("name").asText(name));
             result.put("description", project.path("description").asText(""));
             result.put("config", project.path("config"));
-        } catch (Exception ex) {
-            result.put("incusError", ex.getMessage());
+        } else {
+            result.put("message", "Provision the VDC project to manage its resources");
         }
         return result;
     }
@@ -215,13 +273,16 @@ public class VdcResourceController {
         }
 
         Map<String, Object> devices = new LinkedHashMap<>();
+        // A root device is mandatory: VDC projects have no default profile
+        // (features.profiles is off), so without it Incus rejects the instance.
+        Map<String, Object> root = new LinkedHashMap<>();
+        root.put("type", "disk");
+        root.put("path", "/");
+        root.put("pool", projectPool());
         if (body.get("disk") != null && !body.get("disk").toString().isBlank()) {
-            Map<String, Object> root = new LinkedHashMap<>();
-            root.put("type", "disk");
-            root.put("path", "/");
             root.put("size", body.get("disk").toString() + "GiB");
-            devices.put("root", root);
         }
+        devices.put("root", root);
         if (body.get("network") != null && !body.get("network").toString().isBlank()) {
             Map<String, Object> eth0 = new LinkedHashMap<>();
             eth0.put("type", "nic");
@@ -235,13 +296,24 @@ public class VdcResourceController {
             payload.put("devices", devices);
         }
 
-        incus.post("/1.0/instances?project=" + project, mapper.writeValueAsString(payload));
-        telemetry.task("vdc.instance.create", "running", 0, name, type);
+        try {
+            incus.postAndWait("/1.0/instances?project=" + project, mapper.writeValueAsString(payload));
+        } catch (Exception ex) {
+            throw new IllegalArgumentException("Failed to create instance: " + ex.getMessage());
+        }
+        try {
+            Map<String, Object> start = Map.of("action", "start");
+            incus.putAndWait("/1.0/instances/" + name + "/state?project=" + project,
+                mapper.writeValueAsString(start));
+        } catch (Exception ignore) {
+            // creation succeeded; starting is best-effort so the instance is usable
+        }
+        telemetry.task("vdc.instance.create", "success", 100, name, type);
         telemetry.event("vdc", "info", "openvcp-manager",
-            "Instance creation started in " + project + ": " + name, vdc.getName());
+            "Instance created in " + project + ": " + name, vdc.getName());
         telemetry.audit("openvcp", "vdc-create-instance", vdc.getName() + "/" + name, "success");
-        telemetry.log("INFO", "openvcp-manager", "Create " + type + " " + name + " in " + project);
-        return Map.of("message", "Instance creation started", "project", project);
+        telemetry.log("INFO", "openvcp-manager", "Created " + type + " " + name + " in " + project);
+        return Map.of("message", "Instance created", "project", project, "name", name);
     }
 
     /** Lists networks available inside the VDC's project. */
@@ -337,7 +409,7 @@ public class VdcResourceController {
         payload.put("config", config);
 
         try {
-            incus.post("/1.0/networks?project=" + project, mapper.writeValueAsString(payload));
+            incus.postAndWait("/1.0/networks?project=" + project, mapper.writeValueAsString(payload));
         } catch (Exception ex) {
             throw new IllegalArgumentException("Failed to create network: " + ex.getMessage());
         }
