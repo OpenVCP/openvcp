@@ -1,6 +1,6 @@
 import { useState } from 'react'
-import { Card, Table, Tag, Button, Space, Modal, Form, Input, InputNumber, Select, message, Popconfirm, Drawer, Tabs, Descriptions, Switch, Divider, Alert, Tooltip } from 'antd'
-import { PlusOutlined, ReloadOutlined, EditOutlined, DeploymentUnitOutlined, RocketOutlined, DeleteOutlined, PoweroffOutlined, CaretRightOutlined, StopOutlined, CloudServerOutlined, ApartmentOutlined } from '@ant-design/icons'
+import { Card, Table, Tag, Button, Space, Modal, Form, Input, InputNumber, Select, message, Popconfirm, Drawer, Tabs, Descriptions, Switch, Divider, Alert, Tooltip, Progress } from 'antd'
+import { PlusOutlined, ReloadOutlined, EditOutlined, DeploymentUnitOutlined, RocketOutlined, DeleteOutlined, PoweroffOutlined, CaretRightOutlined, StopOutlined, CloudServerOutlined, ApartmentOutlined, GlobalOutlined } from '@ant-design/icons'
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
 import { ColumnType } from 'antd/es/table'
 import { api } from '../services/api'
@@ -79,6 +79,25 @@ const instStatusColors: Record<string, string> = {
 const netStatusColors: Record<string, string> = { created: 'success', pending: 'processing', error: 'error' }
 const netTypeColors: Record<string, string> = { bridge: 'blue', ovn: 'purple', physical: 'geekblue', loopback: 'default' }
 
+interface VdcUsage {
+  provisioned: boolean
+  containers: number
+  vms: number
+  cpu: { allocated: number; used: number }
+  memory: { allocated: number; used: number }
+  storage: { allocated: number; used: number; volumes: number }
+  networks: { allocated: number; used: number }
+}
+
+function fmtGiB(bytes: number): string {
+  return `${(bytes / 1024 / 1024 / 1024).toFixed(1)} GiB`
+}
+
+function pct(used: number, allocated: number): number {
+  if (allocated <= 0) return 0
+  return Math.min(100, Math.round((used / allocated) * 100))
+}
+
 export function Vdcs() {
   const queryClient = useQueryClient()
   const [modalOpen, setModalOpen] = useState(false)
@@ -156,6 +175,16 @@ export function Vdcs() {
     enabled: !!manageVdc,
   })
 
+  const usage = useQuery<VdcUsage>({
+    queryKey: ['vdc-usage', manageVdc?.id],
+    queryFn: async () => {
+      const response = await api.get(`/vdcs/${manageVdc!.id}/usage`)
+      return response.data as VdcUsage
+    },
+    enabled: !!manageVdc,
+    refetchInterval: manageVdc ? 10000 : false,
+  })
+
   const saveMutation = useMutation({
     mutationFn: (values: any) =>
       editing ? api.put(`/vdcs/${editing.id}`, values) : api.post('/vdcs', values),
@@ -229,6 +258,16 @@ export function Vdcs() {
       queryClient.invalidateQueries({ queryKey: ['vdc-instances', manageVdc?.id] })
     },
     onError: (e: any) => message.error(e?.response?.data?.detail || e?.message || 'Operation failed'),
+  })
+
+  const routerMutation = useMutation({
+    mutationFn: () => api.post(`/vdcs/${manageVdc!.id}/router`),
+    onSuccess: (resp: any) => {
+      message.success(resp?.data?.message ?? 'RT router ready')
+      queryClient.invalidateQueries({ queryKey: ['vdc-instances', manageVdc?.id] })
+      queryClient.invalidateQueries({ queryKey: ['vdc-usage', manageVdc?.id] })
+    },
+    onError: (e: any) => message.error(e?.response?.data?.detail || e?.message || 'Router creation failed'),
   })
 
   const createInstance = useMutation({
@@ -368,6 +407,8 @@ export function Vdcs() {
   ]
 
   const provisioned = project.data?.status === 'provisioned'
+  const rtInstance = (projectInstances.data ?? []).find((i) => (i.name || '').startsWith('rt-'))
+  const us = usage.data
 
   return (
     <div>
@@ -489,6 +530,78 @@ export function Vdcs() {
               )}
             </Space>
 
+            {provisioned && us && (
+              <>
+                <Card
+                  size="small"
+                  title={<Space><GlobalOutlined /> Quotas &amp; usage</Space>}
+                  style={{ marginBottom: 16 }}
+                >
+                  <Space direction="vertical" style={{ width: '100%' }} size={10}>
+                    <div>
+                      <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: 12, color: 'var(--ovcp-text-secondary)', marginBottom: 2 }}>
+                        <span>CPU cores — {us.cpu.used} / {us.cpu.allocated}</span>
+                        <span>{pct(us.cpu.used, us.cpu.allocated)}%</span>
+                      </div>
+                      <Progress percent={pct(us.cpu.used, us.cpu.allocated)} size="small" status={pct(us.cpu.used, us.cpu.allocated) >= 90 ? 'exception' : 'normal'} strokeColor="var(--ovcp-primary)" />
+                    </div>
+                    <div>
+                      <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: 12, color: 'var(--ovcp-text-secondary)', marginBottom: 2 }}>
+                        <span>Memory — {fmtGiB(us.memory.used)} / {fmtGiB(us.memory.allocated)}</span>
+                        <span>{pct(us.memory.used, us.memory.allocated)}%</span>
+                      </div>
+                      <Progress percent={pct(us.memory.used, us.memory.allocated)} size="small" status={pct(us.memory.used, us.memory.allocated) >= 90 ? 'exception' : 'normal'} strokeColor="var(--ovcp-info)" />
+                    </div>
+                    <div>
+                      <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: 12, color: 'var(--ovcp-text-secondary)', marginBottom: 2 }}>
+                        <span>Storage volumes — {us.storage.volumes} vols · {fmtGiB(us.storage.used)} / {fmtGiB(us.storage.allocated)}</span>
+                        <span>{pct(us.storage.used, us.storage.allocated)}%</span>
+                      </div>
+                      <Progress percent={pct(us.storage.used, us.storage.allocated)} size="small" status={pct(us.storage.used, us.storage.allocated) >= 90 ? 'exception' : 'normal'} strokeColor="var(--ovcp-warning)" />
+                    </div>
+                    <div>
+                      <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: 12, color: 'var(--ovcp-text-secondary)', marginBottom: 2 }}>
+                        <span>Virtual networks — {us.networks.used} / {us.networks.allocated}</span>
+                        <span>{pct(us.networks.used, us.networks.allocated)}%</span>
+                      </div>
+                      <Progress percent={pct(us.networks.used, us.networks.allocated)} size="small" status={pct(us.networks.used, us.networks.allocated) >= 90 ? 'exception' : 'normal'} strokeColor="var(--ovcp-success)" />
+                    </div>
+                    <div style={{ fontSize: 12, color: 'var(--ovcp-text-secondary)' }}>
+                      Workloads: <Tag color="green">{us.containers} LXC</Tag><Tag color="purple">{us.vms} VM</Tag>
+                    </div>
+                  </Space>
+                </Card>
+
+                <Card
+                  size="small"
+                  title="RT — Virtual Router (FRR edge)"
+                  style={{ marginBottom: 16 }}
+                  extra={<Tag color={rtInstance ? (rtInstance.status === 'running' ? 'success' : 'warning') : 'default'}>{rtInstance ? rtInstance.status : 'not provisioned'}</Tag>}
+                >
+                  {rtInstance ? (
+                    <Space direction="vertical" size={4}>
+                      <span>
+                        <b>{rtInstance.name}</b> — handles routing/NAT for the VDC virtual networks via FRR.
+                      </span>
+                      {rtInstance.ip && <span style={{ color: 'var(--ovcp-text-secondary)' }}>Management IP: {rtInstance.ip}</span>}
+                    </Space>
+                  ) : (
+                    <Space direction="vertical" size={8}>
+                      <Alert
+                        type="info"
+                        showIcon
+                        message="This VDC is isolated from the host's physical networks."
+                        description="Tenants only ever see this virtual router and their own virtual networks. Provision the RT router to give the VDC external connectivity (proxy/NAT through FRR)."
+                      />
+                      <Button type="primary" size="small" icon={<GlobalOutlined />} loading={routerMutation.isPending} onClick={() => routerMutation.mutate()}>
+                        Provision RT Router
+                      </Button>
+                    </Space>
+                  )}
+                </Card>
+              </>
+            )}
+
             <Tabs
               defaultActiveKey="instances"
               items={[
@@ -515,7 +628,7 @@ export function Vdcs() {
                 },
                 {
                   key: 'networks',
-                  label: <Space><ApartmentOutlined /> Networks ({projectNetworks.data?.length ?? 0})</Space>,
+                  label: <Space><ApartmentOutlined /> Virtual Networks ({projectNetworks.data?.length ?? 0})</Space>,
                   children: (
                     <>
                       <Table
@@ -525,17 +638,18 @@ export function Vdcs() {
                         rowKey="id"
                         size="small"
                         pagination={{ pageSize: 10 }}
-                        locale={{ emptyText: <EmptyState title="No networks" description="Provision the project and create a network for its instances." /> }}
+                        locale={{ emptyText: <EmptyState title="No virtual networks" description="Provision the project and create a virtual network for its instances." /> }}
                       />
                       <Divider style={{ margin: '12px 0' }} />
                       <Alert
                         type="info"
                         showIcon
-                        message="No OVN is available on this host, so networks are created at the hypervisor level (host-wide bridges). Instances in the VDC project can still attach to them."
+                        message="Isolated virtual networks — physical networks are never exposed to this tenant"
+                        description="These networks are isolated within the VDC project and provide their own L3 subnet, gateway and DHCP. External connectivity is handled exclusively by the RT router."
                         style={{ marginBottom: 12 }}
                       />
                       <Button type="primary" icon={<PlusOutlined />} disabled={!provisioned} onClick={() => { netForm.resetFields(); setNetModalOpen(true) }}>
-                        Create Network
+                        Create Virtual Network
                       </Button>
                     </>
                   ),
@@ -547,7 +661,7 @@ export function Vdcs() {
       </Drawer>
 
       <Modal
-        title={`Create Network — ${manageVdc?.name ?? ''}`}
+        title={`Create Virtual Network — ${manageVdc?.name ?? ''}`}
         open={netModalOpen}
         onCancel={() => setNetModalOpen(false)}
         onOk={() => netForm.submit()}

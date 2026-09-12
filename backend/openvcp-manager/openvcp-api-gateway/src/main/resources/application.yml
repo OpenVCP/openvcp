@@ -55,8 +55,8 @@ spring:
 
   servlet:
     multipart:
-      max-file-size: 100MB
-      max-request-size: 100MB
+      max-file-size: 4096MB
+      max-request-size: 4096MB
 
 management:
   endpoints:

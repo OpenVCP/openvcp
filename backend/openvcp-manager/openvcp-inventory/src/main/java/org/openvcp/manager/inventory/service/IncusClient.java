@@ -48,6 +48,7 @@ public class IncusClient {
         this.sslContext = buildSslContext();
         this.httpClient = HttpClient.newBuilder()
             .sslContext(sslContext)
+            .followRedirects(HttpClient.Redirect.NORMAL)
             .connectTimeout(Duration.ofSeconds(10))
             .build();
     }
@@ -126,6 +127,48 @@ public class IncusClient {
     /** Sends a request to a specific Incus endpoint (used when registering hosts). */
     public JsonNode probe(String baseUrl, String path) throws Exception {
         return send(baseUrl, "GET", path, null);
+    }
+
+    /**
+     * Downloads a binary payload (e.g. an image export). Incus
+     * {@code /1.0/images/.../export} answers with raw bytes; the shared client
+     * follows HTTP redirects (NORMAL) so the storage redirect is transparent.
+     */
+    public byte[] rawGet(String path) throws Exception {
+        HttpRequest request = HttpRequest.newBuilder()
+            .uri(URI.create(props.getBaseUrl() + path))
+            .header("Accept", "application/octet-stream")
+            .GET()
+            .build();
+        HttpResponse<byte[]> response = httpClient.send(request, HttpResponse.BodyHandlers.ofByteArray());
+        if (response.statusCode() < 200 || response.statusCode() >= 300) {
+            throw new RuntimeException("API error " + response.statusCode() + ": " + new String(response.body()));
+        }
+        return response.body();
+    }
+
+    /**
+     * Uploads a raw binary body as an Incus image import. Mirrors
+     * {@code incus image import} which POSTs the archive with an
+     * {@code X-LXD-filename} header so the server can detect unified vs split
+     * archives and the image type.
+     */
+    public JsonNode uploadImage(String path, byte[] body, String fileName) throws Exception {
+        HttpRequest request = HttpRequest.newBuilder()
+            .uri(URI.create(props.getBaseUrl() + path))
+            .header("Accept", "application/json")
+            .header("Content-Type", "application/octet-stream")
+            .header("X-LXD-filename", fileName)
+            .POST(HttpRequest.BodyPublishers.ofByteArray(body))
+            .build();
+        HttpResponse<String> response = httpClient.send(request, HttpResponse.BodyHandlers.ofString());
+        if (response.statusCode() < 200 || response.statusCode() >= 300) {
+            throw new RuntimeException("API error " + response.statusCode() + ": " + response.body());
+        }
+        if (response.body() == null || response.body().isBlank()) {
+            return mapper.createObjectNode();
+        }
+        return mapper.readTree(response.body());
     }
 
     private JsonNode send(String baseUrl, String method, String path, String body) throws Exception {

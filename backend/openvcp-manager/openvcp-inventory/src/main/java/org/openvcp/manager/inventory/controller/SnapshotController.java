@@ -101,7 +101,9 @@ public class SnapshotController {
         }
         payload.append("}");
 
-        incus.post("/1.0/instances/" + name + "/snapshots", payload.toString());
+        // Wait for the snapshot to exist before persisting metadata, so a
+        // subsequent restore/delete issued right away never races a 404.
+        incus.postAndWait("/1.0/instances/" + name + "/snapshots", payload.toString());
 
         SnapshotEntity entity = new SnapshotEntity();
         entity.setInstanceId(name);
@@ -120,7 +122,9 @@ public class SnapshotController {
     @PostMapping("/{name}/snapshots/{snap}/restore")
     public Map<String, Object> restore(@PathVariable("name") String name,
                                        @PathVariable("snap") String snap) throws Exception {
-        incus.put("/1.0/instances/" + name + "/snapshots/" + snap + "/restore", "{\"stateful\":true}");
+        // This Incus release exposes snapshot restore as PUT /1.0/instances/{name}
+        // with a "restore" key (the /snapshots/{snap}/restore subresource is 404).
+        incus.put("/1.0/instances/" + name, "{\"restore\":\"" + snap + "\"}");
         return Map.of("message", "Snapshot restore started");
     }
 

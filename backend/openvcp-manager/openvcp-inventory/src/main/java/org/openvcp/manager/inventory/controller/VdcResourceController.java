@@ -521,6 +521,293 @@ public class VdcResourceController {
         return Map.of("message", "Project deleted");
     }
 
+    /**
+     * Quota usage for the VDC. The tenant never sees physical resources: usage
+     * is scanned inside its own Incus project and reported against the VDC's
+     * allocations (CPU, memory, storage and network quota).
+     */
+    @GetMapping("/usage")
+    public Map<String, Object> usage(@PathVariable("id") UUID id) throws Exception {
+        VdcEntity vdc = requireVdc(id);
+        String name = projectName(vdc);
+        boolean provisioned = "provisioned".equals(vdc.getProjectStatus());
+
+        long cpuUsed = 0;
+        long memUsed = 0;
+        long netUsed = 0;
+        long volCount = 0;
+        long volBytes = 0;
+        int containers = 0;
+        int vms = 0;
+
+        if (provisioned) {
+            try {
+                JsonNode urls = incus.metadata("/1.0/instances?project=" + name);
+                for (JsonNode url : urls) {
+                    String raw = url.asText();
+                    String instName = raw.substring(raw.lastIndexOf('/') + 1);
+                    instName = instName.contains("?") ? instName.substring(0, instName.indexOf('?')) : instName;
+                    JsonNode inst = incus.metadata("/1.0/instances/" + instName + "?project=" + name);
+                    cpuUsed += inst.path("config").path("limits.cpu").asInt(0);
+                    String memLimit = inst.path("config").path("limits.memory").asText("");
+                    if (!memLimit.isBlank()) {
+                        memUsed += parseMemLimit(memLimit);
+                    }
+                    if ("virtual-machine".equals(inst.path("type").asText("container"))) {
+                        vms++;
+                    } else {
+                        containers++;
+                    }
+                }
+            } catch (Exception ignored) {
+                // unprovisioned or mid-reconciliation; counts stay zero
+            }
+
+            try {
+                JsonNode netUrls = incus.metadata("/1.0/networks?project=" + name);
+                for (JsonNode n : netUrls) {
+                    String raw = n.asText();
+                    String netName = raw.substring(raw.lastIndexOf('/') + 1);
+                    netName = netName.contains("?") ? netName.substring(0, netName.indexOf('?')) : netName;
+                    JsonNode net = incus.metadata("/1.0/networks/" + netName + "?project=" + name);
+                    if ("bridge".equals(net.path("type").asText(""))) {
+                        netUsed++;
+                    }
+                }
+            } catch (Exception ignored) {
+            }
+
+            try {
+                String pool = knownPool();
+                JsonNode volUrls = incus.metadata("/1.0/storage-pools/" + pool + "/volumes?project=" + name);
+                for (JsonNode v : volUrls) {
+                    String raw = v.asText();
+                    String volName = raw.substring(raw.lastIndexOf('/') + 1);
+                    if (volName.isBlank() || volName.startsWith("_")) {
+                        continue;
+                    }
+                    volCount++;
+                    try {
+                        String detailUrl = raw.contains("/custom/")
+                            ? raw
+                            : "/1.0/storage-pools/" + pool + "/volumes/custom/" + volName + "?project=" + name;
+                        JsonNode detail = incus.metadata(detailUrl);
+                        String size = detail.path("config").path("size").asText("");
+                        if (!size.isBlank()) {
+                            volBytes += parseSize(size);
+                        }
+                    } catch (Exception ignored) {
+                    }
+                }
+            } catch (Exception ignored) {
+            }
+        }
+
+        vdc.setCpuCoresUsed((int) cpuUsed);
+        vdc.setMemoryBytesUsed(memUsed);
+        vdc.setStorageBytesUsed(volBytes);
+        repository.save(vdc);
+
+        Map<String, Object> result = new LinkedHashMap<>();
+        result.put("provisioned", provisioned);
+        result.put("containers", containers);
+        result.put("vms", vms);
+        result.put("cpu", Map.of("allocated", (long) Math.max(vdc.getCpuCores(), 0), "used", cpuUsed));
+        result.put("memory", Map.of("allocated", Math.max(vdc.getMemoryBytes(), 0L), "used", memUsed));
+        result.put("storage", Map.of("allocated", Math.max(vdc.getStorageBytes(), 0L), "used", volBytes, "volumes", volCount));
+        result.put("networks", Map.of("allocated", 10L, "used", netUsed));
+        return result;
+    }
+
+    /**
+     * Creates the VDC's virtual router ("RT"), an LXC running FRR acting as the
+     * edge gateway for the tenant's virtual networks (vCloud Director-style).
+     * Only the router is exposed to the tenant — never the host's physical
+     * networks. The router instance is named {@code rt-<vdc>}.
+     */
+    @PostMapping("/router")
+    public Map<String, Object> createRouter(@PathVariable("id") UUID id) throws Exception {
+        VdcEntity vdc = requireVdc(id);
+        String project = ensureProject(vdc);
+        String rtName = "rt-" + project;
+        try {
+            JsonNode existing = incus.metadata("/1.0/instances/" + rtName + "?project=" + project);
+            JsonNode state = incus.metadata("/1.0/instances/" + rtName + "/state?project=" + project);
+            return Map.of(
+                "message", "RT router already exists",
+                "name", rtName,
+                "status", existing.path("status").asText("").toLowerCase(),
+                "ip", extractIp(existing, state));
+        } catch (Exception ignored) {
+            // not created yet
+        }
+
+        String image = pickRouterImage();
+        if (image == null) {
+            throw new IllegalArgumentException(
+                "No local image is available to create the RT router. Import a router template first.");
+        }
+
+        Map<String, Object> devices = new LinkedHashMap<>();
+        Map<String, Object> root = new LinkedHashMap<>();
+        root.put("type", "disk");
+        root.put("path", "/");
+        root.put("pool", projectPool());
+        devices.put("root", root);
+
+        Map<String, Object> nic = new LinkedHashMap<>();
+        nic.put("type", "nic");
+        nic.put("name", "eth0");
+        nic.put("network", "openvcpbr0");
+        devices.put("eth0", nic);
+
+        Map<String, Object> payload = new LinkedHashMap<>();
+        payload.put("name", rtName);
+        payload.put("type", "container");
+        payload.put("description", "OpenVCP RT virtual router for VDC " + vdc.getName() + " (FRR edge gateway)");
+        payload.put("source", Map.of("type", "image",
+            image.matches("[0-9a-f]{64}") ? "fingerprint" : "alias", image));
+        payload.put("config", Map.of(
+            "user.openvcp.role", "rt",
+            "limits.cpu", "1",
+            "limits.memory", "256MiB"));
+        payload.put("devices", devices);
+
+        try {
+            incus.postAndWait("/1.0/instances?project=" + project, mapper.writeValueAsString(payload));
+        } catch (Exception ex) {
+            throw new IllegalArgumentException("Failed to create RT router: " + ex.getMessage());
+        }
+        try {
+            Map<String, Object> start = Map.of("action", "start");
+            incus.putAndWait("/1.0/instances/" + rtName + "/state?project=" + project,
+                mapper.writeValueAsString(start));
+        } catch (Exception ignore) {
+            // router created; starting is best-effort
+        }
+        String ip = "";
+        try {
+            // NICs need a few seconds to obtain an address via DHCP after boot.
+            for (int attempt = 0; attempt < 10 && ip.isBlank(); attempt++) {
+                if (attempt > 0) {
+                    Thread.sleep(2000);
+                }
+                JsonNode state = incus.metadata("/1.0/instances/" + rtName + "/state?project=" + project);
+                ip = extractIp(mapper.createObjectNode(), state);
+            }
+        } catch (Exception ignored) {
+        }
+        telemetry.event("vdc", "info", "openvcp-manager",
+            "RT router created in " + project + ": " + rtName, vdc.getName());
+        telemetry.audit("openvcp", "vdc-create-router", vdc.getName() + "/" + rtName, "success");
+        return Map.of("message", "RT router created", "name", rtName,
+            "status", "running", "ip", ip);
+    }
+
+    /** Chooses the lightest local container image for the RT router. */
+    private String pickRouterImage() {
+        try {
+            JsonNode urls = incus.metadata("/1.0/images");
+            List<String[]> candidates = new ArrayList<>();
+            String first = null;
+            for (JsonNode url : urls) {
+                String fp = url.asText().substring(url.asText().lastIndexOf('/') + 1);
+                JsonNode img;
+                try {
+                    img = incus.metadata("/1.0/images/" + fp);
+                } catch (Exception ex) {
+                    continue;
+                }
+                if (!"container".equals(img.path("type").asText("container"))) {
+                    continue;
+                }
+                String alias = "";
+                JsonNode aliases = img.path("aliases");
+                if (aliases.isArray() && aliases.size() > 0) {
+                    alias = aliases.get(0).path("name").asText("");
+                }
+                if (first == null) {
+                    first = alias.isBlank() ? fp : alias;
+                }
+                if (!alias.isBlank()) {
+                    candidates.add(new String[]{alias.toLowerCase(), alias});
+                }
+            }
+            for (String preferred : List.of("ubuntu", "alpine", "debian", "rocky", "centos")) {
+                for (String[] c : candidates) {
+                    if (c[0].contains(preferred)) {
+                        return c[1];
+                    }
+                }
+            }
+            return first;
+        } catch (Exception ex) {
+            return null;
+        }
+    }
+
+    private String knownPool() throws Exception {
+        String preferred = "default";
+        try {
+            JsonNode urls = incus.metadata("/1.0/storage-pools");
+            String first = null;
+            for (JsonNode u : urls) {
+                String pool = u.asText().substring(u.asText().lastIndexOf('/') + 1);
+                if (pool.equals("default")) {
+                    return pool;
+                }
+                if (first == null) {
+                    first = pool;
+                }
+            }
+            if (first != null) {
+                preferred = first;
+            }
+        } catch (Exception ignored) {
+        }
+        return preferred;
+    }
+
+    private long parseMemLimit(String value) {
+        String v = value.trim().toLowerCase();
+        try {
+            if (v.endsWith("gib")) {
+                return (long) (Double.parseDouble(v.substring(0, v.length() - 3)) * 1024 * 1024 * 1024);
+            }
+            if (v.endsWith("mib")) {
+                return (long) (Double.parseDouble(v.substring(0, v.length() - 3)) * 1024 * 1024);
+            }
+            if (v.endsWith("kib")) {
+                return (long) (Double.parseDouble(v.substring(0, v.length() - 3)) * 1024);
+            }
+            if (v.endsWith("b")) {
+                return (long) Double.parseDouble(v.substring(0, v.length() - 1));
+            }
+            return Long.parseLong(v);
+        } catch (Exception ex) {
+            return 0;
+        }
+    }
+
+    private long parseSize(String value) {
+        String v = value.trim().toLowerCase();
+        try {
+            if (v.endsWith("gib")) {
+                return (long) (Double.parseDouble(v.substring(0, v.length() - 3)) * 1024 * 1024 * 1024);
+            }
+            if (v.endsWith("tib")) {
+                return (long) (Double.parseDouble(v.substring(0, v.length() - 3)) * 1024L * 1024 * 1024 * 1024);
+            }
+            if (v.endsWith("mib")) {
+                return (long) (Double.parseDouble(v.substring(0, v.length() - 3)) * 1024 * 1024);
+            }
+            long parsed = Long.parseLong(v.replaceAll("[^0-9]", ""));
+            return parsed;
+        } catch (Exception ex) {
+            return 0;
+        }
+    }
+
     private String extractIp(JsonNode inst, JsonNode state) {
         JsonNode addrs = state.path("network").path("eth0").path("addresses");
         if (addrs.isArray()) {
