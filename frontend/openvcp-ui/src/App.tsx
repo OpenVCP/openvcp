@@ -9,11 +9,26 @@ import { Storage } from './pages/Storage'
 import { Networks } from './pages/Networks'
 import { Containers } from './pages/Containers'
 import { VirtualMachines } from './pages/VirtualMachines'
+import { Images } from './pages/Images'
+import { Templates } from './pages/Templates'
+import { Snapshots } from './pages/Snapshots'
 import { Vdcs } from './pages/Vdcs'
+import { Pools } from './pages/Pools'
+import { Quotas } from './pages/Quotas'
+import { Compute } from './pages/Compute'
+import { Memory } from './pages/Memory'
+import { IpAddresses } from './pages/IpAddresses'
 import { Datacenters } from './pages/Datacenters'
 import { Tasks } from './pages/Tasks'
+import { Jobs } from './pages/Jobs'
+import { Migrations } from './pages/Migrations'
+import { Recovery } from './pages/Recovery'
 import { Users } from './pages/Users'
 import { Roles } from './pages/Roles'
+import { Organizations } from './pages/Organizations'
+import { Projects } from './pages/Projects'
+import { Policies } from './pages/Policies'
+import { Audit } from './pages/Audit'
 import { ApiKeys } from './pages/ApiKeys'
 import { Settings } from './pages/Settings'
 import { Integrations } from './pages/Integrations'
@@ -74,11 +89,26 @@ export function App() {
         <Route path="infrastructure/services" element={<Services />} />
         <Route path="workloads/containers" element={<Containers />} />
         <Route path="workloads/vms" element={<VirtualMachines />} />
+        <Route path="workloads/images" element={<Images />} />
+        <Route path="workloads/templates" element={<Templates />} />
+        <Route path="workloads/snapshots" element={<Snapshots />} />
         <Route path="workloads/console/:name" element={<ConsolePage />} />
         <Route path="resources/vdcs" element={<Vdcs />} />
+        <Route path="resources/pools" element={<Pools />} />
+        <Route path="resources/quotas" element={<Quotas />} />
+        <Route path="resources/compute" element={<Compute />} />
+        <Route path="resources/memory" element={<Memory />} />
+        <Route path="resources/ips" element={<IpAddresses />} />
         <Route path="operations/tasks" element={<Tasks />} />
+        <Route path="operations/jobs" element={<Jobs />} />
+        <Route path="operations/migrations" element={<Migrations />} />
+        <Route path="operations/recovery" element={<Recovery />} />
+        <Route path="administration/organizations" element={<Organizations />} />
+        <Route path="administration/projects" element={<Projects />} />
         <Route path="administration/users" element={<Users />} />
         <Route path="administration/roles" element={<Roles />} />
+        <Route path="administration/policies" element={<Policies />} />
+        <Route path="administration/audit" element={<Audit />} />
         <Route path="administration/api-keys" element={<ApiKeys />} />
         <Route path="administration/settings" element={<Settings />} />
 <Route path="administration/integrations" element={<Integrations />} />
