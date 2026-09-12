@@ -57,6 +57,7 @@ const menuItems = [
       { key: '/infrastructure/hosts', label: 'Hosts', icon: <CloudServerOutlined /> },
       { key: '/infrastructure/storage', label: 'Storage', icon: <HddOutlined /> },
       { key: '/infrastructure/networks', label: 'Networks', icon: <GlobalOutlined /> },
+      { key: '/infrastructure/services', label: 'Services', icon: <MonitorOutlined /> },
     ],
   },
   {
