@@ -13,9 +13,9 @@ export function ProtectionRuns() {
         </Space>
       } />
       <Card>
-        <div style={{ textAlign: 'center', padding: 48, color: '#888' }}>
+        <div style={{ textAlign: 'center', padding: 48, color: 'var(--ovcp-text-tertiary)' }}>
           <p>Backup Runs history - coming soon</p>
-          <p style={{ color: '#aaa', fontSize: 12 }}>Full history with filtering (job, instance, repository, status, date range), drill-down details, logs, cancel/retry actions</p>
+          <p style={{ color: 'var(--ovcp-text-secondary)', fontSize: 12 }}>Full history with filtering (job, instance, repository, status, date range), drill-down details, logs, cancel/retry actions</p>
         </div>
       </Card>
     </div>

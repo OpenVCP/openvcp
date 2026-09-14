@@ -1,6 +1,6 @@
 import { useNavigate } from 'react-router-dom'
 import { Row, Col, Card, Alert, Space, Button, Statistic } from 'antd'
-import { ContainerOutlined, DatabaseOutlined, WarningOutlined, CloudServerOutlined, AppstoreOutlined, ProjectOutlined } from '@ant-design/icons'
+import { ContainerOutlined, DatabaseOutlined, WarningOutlined, CloudServerOutlined, AppstoreOutlined, ProjectOutlined, SafetyOutlined } from '@ant-design/icons'
 import { useQuery } from '@tanstack/react-query'
 import axios from 'axios'
 import { api } from '../../services/api'
@@ -83,6 +83,7 @@ export function Overview() {
     { label: 'Containers', icon: <ContainerOutlined />, path: '/workloads/containers' },
     { label: 'Virtual Machines', icon: <AppstoreOutlined />, path: '/workloads/vms' },
     { label: 'Tasks', icon: <ProjectOutlined />, path: '/operations/tasks' },
+    { label: 'Backups', icon: <SafetyOutlined />, path: '/protection/backups' },
   ]
 
   return (

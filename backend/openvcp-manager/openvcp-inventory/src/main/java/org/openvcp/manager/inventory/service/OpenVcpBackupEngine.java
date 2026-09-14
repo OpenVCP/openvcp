@@ -28,6 +28,9 @@ import java.util.concurrent.TimeUnit;
 import java.util.zip.ZipOutputStream;
 import java.util.zip.GZIPOutputStream;
 
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+
 /**
  * Native {@code openvcp-backup} engine.
  *
@@ -49,6 +52,7 @@ public class OpenVcpBackupEngine {
     private final ObjectMapper mapper = new ObjectMapper();
     private final ExecutorService executor;
     private final Path store;
+    private static final Logger log = LoggerFactory.getLogger(OpenVcpBackupEngine.class);
 
     public OpenVcpBackupEngine(IncusClient incus,
                                BackupPolicyRepository policyRepository,
@@ -197,6 +201,7 @@ public class OpenVcpBackupEngine {
             String fingerprint = uploadArchiveAsImage(targetFile, snapName + "-restore.tar.gz", project);
 
             point.setSnapshotName(snapName);
+            point.setImageFingerprint(fingerprint);
             point.setArchivePath(targetFile.toString());
             point.setArchiveSize(targetFile.toFile().length());
             point.setStatus("completed");
@@ -222,8 +227,33 @@ public class OpenVcpBackupEngine {
 
     private Path createSnapshotArchive(Path snapshotDir, String snapName) throws IOException {
         Path archiveFile = Path.of("/tmp", snapName + ".tar.gz");
+        Path stage = Files.createTempDirectory("ovb-img-" + snapName);
+
+        Files.writeString(stage.resolve("metadata.yaml"), imageMetadata(snapshotDir));
+
+        Path rootfs = stage.resolve("rootfs");
+        Files.createDirectories(rootfs);
+        // dir-pool snapshots keep their filesystem under <snap>/rootfs (plus a
+        // credentials/ folder) instead of directly in the snapshot dir. Resolve
+        // the real filesystem root so the imported archive is a valid unified
+        // image (metadata.yaml + rootfs/...).
+        Path fsRoot = Files.isDirectory(snapshotDir.resolve("rootfs")) ? snapshotDir.resolve("rootfs") : snapshotDir;
+        ProcessBuilder cp = new ProcessBuilder("cp", "-a", fsRoot.toString() + "/.", rootfs.toString());
+        cp.redirectErrorStream(true);
+        Process cpProcess = cp.start();
+        try {
+            cpProcess.getInputStream().transferTo(java.io.OutputStream.nullOutputStream());
+            try {
+                cpProcess.waitFor();
+            } catch (InterruptedException ignored) {
+                Thread.currentThread().interrupt();
+            }
+        } finally {
+            cpProcess.destroy();
+        }
+
         ProcessBuilder pb = new ProcessBuilder("tar", "-czf", archiveFile.toString(),
-            "-C", snapshotDir.getParent().toString(), snapshotDir.getFileName().toString());
+            "-C", stage.toString(), ".");
         pb.redirectErrorStream(true);
         Process p = pb.start();
         try (var fos = new java.io.BufferedOutputStream(new java.io.FileOutputStream(archiveFile.toString()))) {
@@ -241,11 +271,62 @@ public class OpenVcpBackupEngine {
         return archiveFile;
     }
 
+    private String imageMetadata(Path snapshotDir) throws IOException {
+        String arch = detectArchitecture();
+        long now = System.currentTimeMillis() / 1000L;
+        return "architecture: " + arch + "\n"
+            + "creation_date: " + now + "\n"
+            + "properties:\n"
+            + "  description: OpenVCP disaster recovery image (" + snapshotDir + ")\n"
+            + "  os: linux\n"
+            + "  release: openvcp\n"
+            + "  name: openvcp-backup\n"
+            + "  type: container\n";
+    }
+
+    private String detectArchitecture() {
+        String arch = System.getProperty("os.arch", "");
+        return switch (arch) {
+            case "aarch64" -> "aarch64";
+            case "amd64", "x86_64" -> "x86_64";
+            case "arm64" -> "arm64";
+            default -> "x86_64";
+        };
+    }
+
     private String uploadArchiveAsImage(Path archive, String filename, String project) throws Exception {
         byte[] body = Files.readAllBytes(archive);
-        JsonNode response = incus.uploadImage("/1.0/images?project=" + project,
-            body, filename);
-        return extractFingerprint(response);
+        try {
+            JsonNode response = incus.uploadImage("/1.0/images?project=" + project,
+                body, filename);
+            return extractFingerprint(response);
+        } catch (Exception ex) {
+            // Idempotency: an identical archive may already be imported (a
+            // content-identical backup run). Locate it by description instead of
+            // failing the whole run.
+            String mark = filename.replace("-restore.tar.gz", "");
+            String existing = findImageByDescription(project, mark);
+            if (existing != null) {
+                log.info("Image for '{}' already imported as {}; reusing", mark, existing);
+                return existing;
+            }
+            throw ex;
+        }
+    }
+
+    private String findImageByDescription(String project, String mark) {
+        try {
+            JsonNode images = incus.metadata("/1.0/images?project=" + project + "&recursion=1");
+            for (JsonNode img : images) {
+                String fingerprint = img.path("fingerprint").asText("");
+                String description = img.path("properties").path("description").asText("");
+                if (fingerprint != null && !fingerprint.isBlank() && description.contains(mark)) {
+                    return fingerprint;
+                }
+            }
+        } catch (Exception ignored) {
+        }
+        return null;
     }
 
     private void enforceRetention(BackupPolicyEntity policy) {
@@ -281,7 +362,7 @@ public class OpenVcpBackupEngine {
                 deleteInstance(target, project);
             }
 
-            String fingerprint = importArchive(archive, target, project);
+            String fingerprint = importArchive(archive, target, project, point.getImageFingerprint());
             String instanceType;
             try {
                 JsonNode img = incus.metadata("/1.0/images/" + fingerprint + "?project=" + project);
@@ -319,18 +400,72 @@ public class OpenVcpBackupEngine {
                 "Restored " + point.getInstanceName() + " to " + target + " (project " + point.getProject() + ")",
                 target);
             telemetry.audit("openvcp", "backup-restore", point.getInstanceName() + " -> " + target, "success");
+            log.info("Restore of '{}' to '{}' completed", point.getInstanceName(), target);
             return new RestoreResult(target, "running", "Restore completed");
         } catch (Exception ex) {
+            log.error("Restore of '{}' to '{}' failed", point.getInstanceName(), target, ex);
             telemetry.audit("openvcp", "backup-restore", point.getInstanceName() + " -> " + target, "failed");
             return new RestoreResult(target, "failed", ex.getMessage());
         }
     }
 
-    private String importArchive(Path archive, String target, String project) throws Exception {
+    private String importArchive(Path archive, String target, String project, String knownFingerprint) throws Exception {
+        // The backup run already published this archive as an Incus image; its
+        // fingerprint is stored on the recovery point. Reuse that image instead
+        // of re-uploading the identical archive — Incus rejects a second import
+        // of the same content with "Image with same fingerprint already exists".
+        if (knownFingerprint != null && !knownFingerprint.isBlank()) {
+            try {
+                incus.metadata("/1.0/images/" + knownFingerprint + "?project=" + project);
+                log.info("Image for '{}' already imported as {}; reusing", target, knownFingerprint);
+                return knownFingerprint;
+            } catch (Exception ignored) {
+                // image was cleaned up -> fresh upload below
+            }
+        }
+        String computed = unifiedImageFingerprint(archive);
+        if (computed != null) {
+            try {
+                incus.metadata("/1.0/images/" + computed + "?project=" + project);
+                log.info("Image for '{}' already imported as {}; reusing", target, computed);
+                return computed;
+            } catch (Exception ignored) {
+                // not imported yet -> fresh upload below
+            }
+        }
         byte[] body = Files.readAllBytes(archive);
-        JsonNode response = incus.uploadImage("/1.0/images?project=" + project,
-            body, target + "-restore.tar.gz");
-        return extractFingerprint(response);
+        try {
+            JsonNode response = incus.uploadImage("/1.0/images?project=" + project,
+                body, target + "-restore.tar.gz");
+            return extractFingerprint(response);
+        } catch (Exception ex) {
+            String mark = archive.getFileName().toString().replace(".tar.gz", "");
+            String existing = findImageByDescription(project, mark);
+            if (existing != null) {
+                log.info("Image for '{}' already imported as {}; reusing", target, existing);
+                return existing;
+            }
+            throw ex;
+        }
+    }
+
+    private String unifiedImageFingerprint(Path archive) {
+        try (java.util.zip.GZIPInputStream gz = new java.util.zip.GZIPInputStream(Files.newInputStream(archive));
+             java.security.DigestInputStream dis = new java.security.DigestInputStream(
+                 gz, java.security.MessageDigest.getInstance("SHA-256"))) {
+            byte[] buf = new byte[16384];
+            while (dis.read(buf) != -1) {
+                // drain to update the digest over the uncompressed tar
+            }
+            StringBuilder sb = new StringBuilder(64);
+            for (byte b : dis.getMessageDigest().digest()) {
+                sb.append(Character.forDigit((b >> 4) & 0xF, 16));
+                sb.append(Character.forDigit(b & 0xF, 16));
+            }
+            return sb.toString();
+        } catch (Exception ex) {
+            return null;
+        }
     }
 
     private String extractFingerprint(JsonNode response) throws Exception {

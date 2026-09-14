@@ -60,6 +60,7 @@ public class OpenVcpManagerApplication {
                     corsConfig.addAllowedOriginPattern("https://10.105.0.205");
                     corsConfig.addAllowedOriginPattern("https://10.105.0.205:*");
                     corsConfig.addAllowedOriginPattern("https://10.124.0.14:*");
+                    corsConfig.addAllowedOriginPattern("https://10.124.0.1:*");
                     corsConfig.addAllowedMethod("*");
                     corsConfig.addAllowedHeader("*");
                     corsConfig.setAllowCredentials(true);
@@ -87,7 +88,7 @@ public class OpenVcpManagerApplication {
         @Override
         public void addCorsMappings(CorsRegistry registry) {
             registry.addMapping("/**")
-                .allowedOriginPatterns("https://10.105.0.205", "https://10.105.0.205:*", "https://10.124.0.14:*")
+                .allowedOriginPatterns("https://10.105.0.205", "https://10.105.0.205:*", "https://10.124.0.14:*", "https://10.124.0.1:*")
                 .allowedMethods("GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS")
                 .allowedHeaders("*")
                 .allowCredentials(true)

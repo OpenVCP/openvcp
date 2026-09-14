@@ -132,7 +132,13 @@ public class SnapshotController {
     @Transactional
     public Map<String, Object> delete(@PathVariable("name") String name,
                                       @PathVariable("snap") String snap) throws Exception {
-        incus.delete("/1.0/instances/" + name + "/snapshots/" + snap);
+        try {
+            incus.delete("/1.0/instances/" + name + "/snapshots/" + snap);
+        } catch (Exception e) {
+            if (!e.getMessage().contains("404")) {
+                throw e;
+            }
+        }
         snapshotRepository.deleteByInstanceIdAndIncusSnapshotName(name, snap);
         return Map.of("message", "Snapshot deleted");
     }

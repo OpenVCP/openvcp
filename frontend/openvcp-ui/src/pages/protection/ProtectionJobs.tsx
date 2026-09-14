@@ -13,9 +13,9 @@ export function ProtectionJobs() {
         </Space>
       } />
       <Card>
-        <div style={{ textAlign: 'center', padding: 48, color: '#888' }}>
+        <div style={{ textAlign: 'center', padding: 48, color: 'var(--ovcp-text-tertiary)' }}>
           <p>Backup Jobs management - coming soon</p>
-          <p style={{ color: '#aaa', fontSize: 12 }}>Source selection, scheduling, repository, policy, concurrency, manual run, enable/disable</p>
+          <p style={{ color: 'var(--ovcp-text-secondary)', fontSize: 12 }}>Source selection, scheduling, repository, policy, concurrency, manual run, enable/disable</p>
         </div>
       </Card>
     </div>

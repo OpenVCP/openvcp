@@ -77,3 +77,6 @@ incus/
 backend/openvcp-manager/openvcp-api-gateway/src/main/resources/assets/
 backend/openvcp-manager/openvcp-api-gateway/src/main/resources/index.html
 backend/openvcp-manager/openvcp-api-gateway/src/main/resources/frontend/
+
+# Revoked/leaked tokens - do not commit
+prompts/token.md

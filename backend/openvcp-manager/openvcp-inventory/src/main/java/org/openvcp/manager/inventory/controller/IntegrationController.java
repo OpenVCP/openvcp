@@ -89,7 +89,8 @@ public class IntegrationController {
         if (body.get("pbsDatastore") != null) entity.setPbsDatastore(body.get("pbsDatastore"));
         if (body.get("pbsFingerprint") != null) entity.setPbsFingerprint(body.get("pbsFingerprint"));
         // Blank secret means "keep the stored one".
-        if (body.get("pbsApiToken") != null) entity.setPbsApiToken(body.get("pbsApiToken"));
+        // Blank token means "keep the stored one" (mirrors the secret behaviour).
+        if (body.get("pbsApiToken") != null && !body.get("pbsApiToken").isBlank()) entity.setPbsApiToken(body.get("pbsApiToken"));
         if (body.get("pbsSecret") != null && !body.get("pbsSecret").isBlank()) {
             entity.setPbsSecret(body.get("pbsSecret"));
         }

@@ -1,135 +1,310 @@
-import { useState, useEffect } from 'react'
-import { Card, Button, Space, message } from 'antd'
+import { Card, Table, Tag, Button, Space, Modal, Form, Input, InputNumber, Select, Switch, message, Popconfirm, Tooltip } from 'antd'
+import { PlusOutlined, ReloadOutlined, PlayCircleOutlined, EditOutlined, DeleteOutlined } from '@ant-design/icons'
+import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
+import { ColumnType } from 'antd/es/table'
+import { EmptyState } from '../../components/EmptyState'
 import { PageHeader } from '../../components/PageHeader'
+import { api } from '../../services/api'
+import { formatDate } from '../../services/backup'
+import { useState } from 'react'
+
+interface Policy {
+  id: string
+  name: string
+  description?: string
+  targetType: 'instance' | 'all'
+  target?: string
+  project: string
+  intervalMinutes: number
+  cron?: string
+  retentionCount: number
+  enabled: boolean
+  status: string
+  lastStatus?: string
+  lastError?: string
+  lastRunAt?: string
+  createdAt: string
+}
+
+function scheduleLabel(p: Policy): string {
+  if (p.cron) return `cron ${p.cron}`
+  if (p.intervalMinutes && p.intervalMinutes > 0) return `every ${p.intervalMinutes >= 1440 ? `${Math.round(p.intervalMinutes / 1440)} day(s)` : `${p.intervalMinutes} min`}`
+  return 'manual'
+}
 
 export function ProtectionPolicies() {
-  const [policies, setPolicies] = useState<any[]>([])
-  const [isAdding, setIsAdding] = useState(false)
-  const [editingPolicy, setEditingPolicy] = useState<any>(null)
+  const queryClient = useQueryClient()
+  const [modalOpen, setModalOpen] = useState(false)
+  const [editing, setEditing] = useState<Policy | null>(null)
 
-  useEffect(() => {
-    fetch('/api/v1/backup/policies')
-      .then((res) => res.json())
-      .then((data: any) => setPolicies(data?.data ?? []))
-      .catch((e) => console.error('Failed to load policies:', e))
-  }, [])
+  const { data, isLoading } = useQuery<Policy[]>({
+    queryKey: ['backup-policies'],
+    queryFn: () => api.get('/backup/policies').then((r) => r.data?.data ?? []),
+    refetchInterval: 30000,
+  })
 
-  const handleSave = (values: any) => {
-    const method = editingPolicy ? 'PUT' : 'POST'
-    const url = editingPolicy ? `/api/v1/backup/policies/${editingPolicy.id}` : '/api/v1/backup/policies'
-    fetch(url, {
-      method,
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify(values),
+  const invalidate = () => queryClient.invalidateQueries({ queryKey: ['backup-policies'] })
+
+  const saveMutation = useMutation({
+    mutationFn: (values: any) =>
+      editing
+        ? api.put(`/backup/policies/${editing.id}`, { ...values, targetType: editing.targetType })
+        : api.post('/backup/policies', values),
+    onSuccess: () => {
+      message.success(editing ? 'Policy updated' : 'Policy created')
+      setModalOpen(false)
+      setEditing(null)
+      invalidate()
+    },
+    onError: (e: any) => message.error(e?.response?.data?.detail || e?.message || 'Save failed'),
+  })
+
+  const runMutation = useMutation({
+    mutationFn: (id: string) => api.post(`/backup/policies/${id}/run`),
+    onSuccess: () => message.success('Backup started'),
+    onError: (e: any) => message.error(e?.response?.data?.detail || e?.message || 'Start failed'),
+  })
+
+  const deleteMutation = useMutation({
+    mutationFn: (id: string) => api.delete(`/backup/policies/${id}`),
+    onSuccess: () => {
+      message.success('Policy deleted')
+      invalidate()
+    },
+    onError: (e: any) => message.error(e?.response?.data?.detail || e?.message || 'Delete failed'),
+  })
+
+  const toggleMutation = useMutation({
+    mutationFn: ({ id, enabled }: { id: string; enabled: boolean }) => api.put(`/backup/policies/${id}`, { enabled }),
+    onSuccess: () => {
+      message.success('Policy updated')
+      invalidate()
+    },
+    onError: (e: any) => message.error(e?.response?.data?.detail || e?.message || 'Update failed'),
+  })
+
+  const [form] = Form.useForm()
+
+  const openCreate = () => {
+    setEditing(null)
+    form.resetFields()
+    form.setFieldsValue({
+      targetType: 'instance',
+      project: 'default',
+      intervalMinutes: 1440,
+      retentionCount: 7,
+      enabled: true,
     })
-      .then((res) => res.json())
-      .then(() => {
-        message.success(editingPolicy ? 'Policy updated' : 'Policy created')
-        setIsAdding(false)
-        setEditingPolicy(null)
-        fetch('/api/v1/backup/policies').then((res) => res.json()).then((data: any) => setPolicies(data?.data ?? []))
-      })
-      .catch((e) => message.error(e?.message || 'Save failed'))
+    setModalOpen(true)
   }
+
+  const openEdit = (p: Policy) => {
+    setEditing(p)
+    form.setFieldsValue({
+      name: p.name,
+      description: '',
+      targetType: p.targetType,
+      target: p.target,
+      project: p.project,
+      intervalMinutes: p.intervalMinutes,
+      cron: p.cron,
+      retentionCount: p.retentionCount,
+      enabled: p.enabled,
+    })
+    setModalOpen(true)
+  }
+
+  const statusColor = (s?: string) => {
+    if (s === 'completed') return 'success'
+    if (s === 'error') return 'error'
+    if (s === 'interrupted') return 'warning'
+    if (s === 'idle') return 'default'
+    return 'processing'
+  }
+
+  const columns: ColumnType<Policy>[] = [
+    {
+      title: 'Name',
+      dataIndex: 'name',
+      key: 'name',
+      width: 190,
+      render: (v: string, r) => (
+        <div>
+          <span style={{ fontWeight: 600 }}>{v}</span>
+          <div style={{ fontSize: 11, color: 'var(--ovcp-text-tertiary)' }}>{r.description || '—'}</div>
+        </div>
+      ),
+    },
+    {
+      title: 'Target',
+      key: 'target',
+      width: 170,
+      render: (_, r) => (
+        <div>
+          <span>{r.targetType === 'all' ? 'All instances' : r.target || '—'}</span>
+          <div style={{ fontSize: 11, color: 'var(--ovcp-text-tertiary)' }}>project: {r.project}</div>
+        </div>
+      ),
+    },
+    {
+      title: 'Schedule',
+      key: 'schedule',
+      width: 150,
+      render: (_, r) => <span className="mono">{scheduleLabel(r)}</span>,
+    },
+    {
+      title: 'Retention',
+      dataIndex: 'retentionCount',
+      key: 'retention',
+      width: 80,
+      align: 'center' as const,
+      render: (v: number) => <Tag>{v}</Tag>,
+    },
+    {
+      title: 'Enabled',
+      dataIndex: 'enabled',
+      key: 'enabled',
+      width: 90,
+      render: (v: boolean, r) => (
+        <Switch
+          size="small"
+          checked={v}
+          loading={toggleMutation.isPending}
+          onChange={(checked) => toggleMutation.mutate({ id: r.id, enabled: checked })}
+        />
+      ),
+    },
+    {
+      title: 'Status',
+      key: 'status',
+      width: 130,
+      render: (_, r) => (
+        <div>
+          <Tag color={statusColor(r.lastStatus || r.status)}>{r.lastStatus || r.status}</Tag>
+          {r.lastError && (
+            <Tooltip title={r.lastError}>
+              <div style={{ fontSize: 11, color: 'var(--ovcp-error)', maxWidth: 140, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+                {r.lastError}
+              </div>
+            </Tooltip>
+          )}
+        </div>
+      ),
+    },
+    {
+      title: 'Last Run',
+      dataIndex: 'lastRunAt',
+      key: 'lastRunAt',
+      width: 140,
+      render: (v?: string) => formatDate(v),
+    },
+    {
+      title: 'Actions',
+      key: 'actions',
+      width: 195,
+      render: (_, r) => (
+        <Space>
+          <Tooltip title="Run backup now">
+            <Button size="small" type="primary" ghost icon={<PlayCircleOutlined />} loading={runMutation.isPending} onClick={() => runMutation.mutate(r.id)} />
+          </Tooltip>
+          <Button size="small" icon={<EditOutlined />} onClick={() => openEdit(r)}>Edit</Button>
+          <Popconfirm
+            title="Delete this policy?"
+            description="The policy and its recovery points will be removed."
+            onConfirm={() => deleteMutation.mutate(r.id)}
+          >
+            <Button size="small" danger icon={<DeleteOutlined />}>Delete</Button>
+          </Popconfirm>
+        </Space>
+      ),
+    },
+  ]
 
   return (
     <div>
-      <PageHeader title="Policies" subtitle="Backup policies (retention, compression, encryption, verification)" />
-      <Card>
-        <div style={{ marginBottom: 16 }}>
-          <Button type="primary" onClick={() => setIsAdding(true)}>+ Adicionar Policy</Button>
-          {isAdding && (
-            <div style={{ marginBottom: 16, padding: 16, border: '1px dashed var(--ovcp-border)', borderRadius: 4 }}>
-              <h4>Nova Policy</h4>
-              <form onSubmit={(e) => { e.preventDefault(); handleSave({
-                name: (e.target as any).name.value,
-                targetType: (e.target as any).targetType.value,
-                target: (e.target as any).target.value,
-                project: (e.target as any).project.value,
-                intervalMinutes: parseInt((e.target as any).intervalMinutes.value) || 1440,
-                retentionCount: parseInt((e.target as any).retentionCount.value) || 7,
-                enabled: (e.target as any).enabled === true,
-              })} >
-                <div style={{ marginBottom: 12 }}>
-                  <label>Nome</label>
-                  <input name="name" defaultValue="" />
-                </div>
-                <div style={{ marginBottom: 12 }}>
-                  <label>Target Type</label>
-                  <select defaultValue="instance" name="targetType">
-                    <option value="instance">Instância específica</option>
-                    <option value="all">Todas as instâncias</option>
-                  </select>
-                </div>
-                <div style={{ marginBottom: 12 }}>
-                  <label>Target (nome da instância)</label>
-                  <input name="target" defaultValue="" />
-                </div>
-                <div style={{ marginBottom: 12 }}>
-                  <label>Project</label>
-                  <select name="project" defaultValue="default">
-                    <option value="default">default</option>
-                    <option value="vdc-dc-vg005">vdc-dc-vg005</option>
-                    <option value="vdc-dc-vg007">vdc-dc-vg007</option>
-                    <option value="vdc-dc-vg009">vdc-dc-vg009</option>
-                  </select>
-                </div>
-                <div style={{ marginBottom: 12 }}>
-                  <label>Interval (minutos)</label>
-                  <input name="intervalMinutes" defaultValue="1440" type="number" min="1" />
-                </div>
-                <div style={{ marginBottom: 12 }}>
-                  <label>Retenção</label>
-                  <input name="retentionCount" defaultValue="7" type="number" min="1" />
-                </div>
-                <div style={{ marginBottom: 12 }}>
-                  <label>Enabled</label>
-                  <input type="checkbox" name="enabled" defaultChecked />
-                </div>
-                <button type="submit">Salvar</button>
-              </form>
-            </div>
-          )}
-          {policies.length > 0 && (
-            <div style={{ marginTop: 16 }}>
-              <table style={{ width: '100%', borderCollapse: 'collapse' }}>
-                <thead>
-                  <tr>
-                    <th style={{ padding: 8, textAlign: 'left' }}>Name</th>
-                    <th style={{ padding: 8, textAlign: 'left' }}>Target Type</th>
-                    <th style={{ padding: 8, textAlign: 'left' }}>Target</th>
-                    <th style={{ padding: 8, textAlign: 'left' }}>Project</th>
-                    <th style={{ padding: 8, textAlign: 'left' }}>Enabled</th>
-                    <th style={{ padding: 8, textAlign: 'left' }}>Actions</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {policies.map((p: any) => (
-                    <tr key={p.id} style={{ borderBottom: '1px solid #eee' }}>
-                      <td style={{ padding: 8 }}>{p.name}</td>
-                      <td style={{ padding: 8 }}>{p.targetType}</td>
-                      <td style={{ padding: 8 }}>{p.target || '—'}</td>
-                      <td style={{ padding: 8 }}>{p.project}</td>
-                      <td style={{ padding: 8 }}>{p.enabled ? 'Sim' : 'Não'}</td>
-                      <td style={{ padding: 8 }}>
-                        <button onClick={() => setEditingPolicy(p)} style={{ marginRight: 8 }}>Editar</button>
-                        <button onClick={() => { /* delete */ }} style={{ marginLeft: 8 }}>Excluir</button>
-                      </td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
-          )}
-        </div>
+      <PageHeader
+        title="Policies"
+        subtitle="Backup policies — what to protect, when, and retention"
+        actions={
+          <Space size={8}>
+            <Button size="small" icon={<ReloadOutlined />} onClick={invalidate}>Refresh</Button>
+            <Button type="primary" size="small" icon={<PlusOutlined />} onClick={openCreate}>Add Policy</Button>
+          </Space>
+        }
+      />
+      <Card size="small">
+        <Table
+          columns={columns}
+          dataSource={data ?? []}
+          loading={isLoading}
+          rowKey="id"
+          size="small"
+          pagination={{ pageSize: 15 }}
+          locale={{
+            emptyText: (
+              <EmptyState
+                title="No policies"
+                description="Create a policy to define what instances to protect, how often, and how long to retain recovery points."
+              />
+            ),
+          }}
+        />
       </Card>
 
-      {isAdding && (
-        <div style={{ marginTop: 16, padding: 16, border: '1px solid var(--ovcp-border)', borderRadius: 4 }}>
-          <h4>Nova Policy (em edição)</h4>
-          <p>Preencha o formulário acima e clique em "Salvar".</p>
-        </div>
-      )}
+      <Modal
+        title={editing ? `Edit Policy — ${editing.name}` : 'New Backup Policy'}
+        open={modalOpen}
+        onCancel={() => { setModalOpen(false); setEditing(null) }}
+        onOk={() => form.submit()}
+        confirmLoading={saveMutation.isPending}
+        okText={editing ? 'Save' : 'Create'}
+        width={620}
+        destroyOnClose
+      >
+        <Form form={form} layout="vertical" onFinish={(values) => saveMutation.mutate(values)}>
+          <Form.Item name="name" label="Name" rules={[{ required: true, message: 'Enter a name' }]}>
+            <Input placeholder="e.g. db-servers-nightly" disabled={!!editing} />
+          </Form.Item>
+          <Space size={12} style={{ display: 'flex' }}>
+            <Form.Item name="targetType" label="Target Type" style={{ flex: 1 }}>
+              <Select
+                options={[
+                  { label: 'Specific instance', value: 'instance' },
+                  { label: 'All instances', value: 'all' },
+                ]}
+                disabled={!!editing}
+              />
+            </Form.Item>
+            <Form.Item name="target" label="Target instance" style={{ flex: 1 }}>
+              <Input placeholder="instance-name" disabled={!!editing} />
+            </Form.Item>
+          </Space>
+          <Form.Item name="project" label="Project">
+            <Select
+              options={[
+                { label: 'default', value: 'default' },
+                { label: 'vdc-dc-vg005', value: 'vdc-dc-vg005' },
+                { label: 'vdc-dc-vg007', value: 'vdc-dc-vg007' },
+                { label: 'vdc-dc-vg009', value: 'vdc-dc-vg009' },
+              ]}
+            />
+          </Form.Item>
+          <Space size={12} style={{ display: 'flex' }}>
+            <Form.Item name="intervalMinutes" label="Interval (minutes)" style={{ flex: 1 }}>
+              <InputNumber min={1} style={{ width: '100%' }} placeholder="1440" />
+            </Form.Item>
+            <Form.Item name="retentionCount" label="Retention (points)" style={{ flex: 1 }}>
+              <InputNumber min={0} style={{ width: '100%' }} placeholder="7" />
+            </Form.Item>
+          </Space>
+          <Form.Item name="cron" label="Cron expression (optional, overrides interval)">
+            <Input placeholder="0 2 * * *" />
+          </Form.Item>
+          <Form.Item name="enabled" label="Enabled" valuePropName="checked">
+            <Switch />
+          </Form.Item>
+        </Form>
+      </Modal>
     </div>
   )
 }

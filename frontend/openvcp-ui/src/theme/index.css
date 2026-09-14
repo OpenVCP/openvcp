@@ -249,3 +249,81 @@ input, select, textarea {
   font-family: 'JetBrains Mono', monospace;
   font-size: 13px;
 }
+
+/* ---------------------------------------------------------------------------
+ * Native form controls, tables and buttons used by legacy/Protection pages.
+ * Forces raw <input>/<select>/<textarea>/<table>/<button> onto the OpenVCP
+ * dark theme so they match antd components instead of rendering white.
+ * (antd elements carry higher-specificity classes and are unaffected.)
+ */
+input,
+select,
+textarea {
+  background-color: var(--ovcp-bg) !important;
+  color: var(--ovcp-text) !important;
+  border: 1px solid var(--ovcp-border) !important;
+  border-radius: var(--ovcp-radius-md);
+  padding: 6px 10px;
+}
+
+input::placeholder,
+textarea::placeholder {
+  color: var(--ovcp-text-tertiary);
+}
+
+input:focus,
+select:focus,
+textarea:focus {
+  border-color: var(--ovcp-primary) !important;
+  box-shadow: 0 0 0 3px var(--ovcp-focus-glow);
+  outline: none;
+}
+
+select option {
+  background-color: var(--ovcp-bg-deep-1);
+  color: var(--ovcp-text);
+}
+
+input[type='checkbox'] {
+  accent-color: var(--ovcp-primary);
+}
+
+table {
+  color: var(--ovcp-text);
+  background-color: var(--ovcp-card);
+  border-collapse: collapse;
+}
+
+th {
+  background-color: var(--ovcp-bg-deep-1);
+  color: var(--ovcp-text-secondary);
+  font-weight: 600;
+  text-align: left;
+}
+
+th, td {
+  border: 1px solid var(--ovcp-border);
+  padding: 8px 10px;
+}
+
+tr:hover {
+  background-color: var(--ovcp-hover);
+}
+
+button {
+  background-color: var(--ovcp-bg-deep-1);
+  color: var(--ovcp-text);
+  border: 1px solid var(--ovcp-border);
+  border-radius: var(--ovcp-radius-md);
+  padding: 5px 12px;
+  cursor: pointer;
+}
+
+button:hover {
+  border-color: var(--ovcp-primary);
+  color: var(--ovcp-primary-hover);
+}
+
+label {
+  color: var(--ovcp-text);
+}

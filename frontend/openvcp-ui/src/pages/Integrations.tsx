@@ -1,6 +1,6 @@
-import { useState } from 'react'
+import { useState, useEffect } from 'react'
 import { Card, Table, Tag, Button, Space, Modal, Form, Input, Tooltip, message, Popconfirm } from 'antd'
-import { PlusOutlined, ReloadOutlined, DeleteOutlined, CheckCircleOutlined, SyncOutlined, SettingOutlined } from '@ant-design/icons'
+import { PlusOutlined, ReloadOutlined, DeleteOutlined, CheckCircleOutlined, SyncOutlined, SettingOutlined, EyeOutlined } from '@ant-design/icons'
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
 import { ColumnType } from 'antd/es/table'
 import { api } from '../services/api'
@@ -43,15 +43,6 @@ const statusColors: Record<string, string> = {
   error: 'error',
 }
 
-const TEST_PBS = {
-  endpoint: 'https://10.105.0.190:8007',
-  pbsServer: '10.105.0.190',
-  pbsUser: 'root@pam',
-  pbsDatastore: 'backup',
-  pbsApiToken: 'root@pam!9u7giW5p2dQf',
-  pbsSecret: '842674ab-ebdb-4679-87fc-0a8e3e75d6b8',
-}
-
 function formatBytes(bytes?: number) {
   if (bytes == null) return '—'
   const units = ['B', 'KiB', 'MiB', 'GiB', 'TiB']
@@ -68,12 +59,33 @@ interface ExtendedIntegration extends Integration {
   testDetail?: TestDetail
 }
 
+const TEST_DETAIL_STORAGE_KEY = 'openvcp-pbs-test-detail'
+
+function loadTestDetailFromStorage(): Record<string, TestDetail> {
+  try {
+    const stored = localStorage.getItem(TEST_DETAIL_STORAGE_KEY)
+    if (stored) return JSON.parse(stored)
+  } catch {}
+  return {}
+}
+
+function saveTestDetailToStorage(detail: Record<string, TestDetail>) {
+  try {
+    localStorage.setItem(TEST_DETAIL_STORAGE_KEY, JSON.stringify(detail))
+  } catch {}
+}
+
 export function Integrations() {
   const queryClient = useQueryClient()
   const [createOpen, setCreateOpen] = useState(false)
   const [editing, setEditing] = useState<Integration | null>(null)
-  const [testDetail, setTestDetail] = useState<Record<string, TestDetail>>({})
+  const [testDetail, setTestDetail] = useState<Record<string, TestDetail>>(() => loadTestDetailFromStorage())
   const [form] = Form.useForm()
+  const [loadingDatastores, setLoadingDatastores] = useState<Record<string, boolean>>({})
+
+  useEffect(() => {
+    saveTestDetailToStorage(testDetail)
+  }, [testDetail])
 
   const { data, isLoading, error } = useQuery<ExtendedIntegration[]>({
     queryKey: ['integrations'],
@@ -133,6 +145,20 @@ export function Integrations() {
     onError: (e: any) => message.error(e?.response?.data?.detail || e?.response?.data?.message || e?.message || 'Test failed'),
   })
 
+  const fetchDatastoresMutation = useMutation({
+    mutationFn: (id: string) => api.get(`/integrations/${id}/datastores`),
+    onSuccess: (resp: any, id: string) => {
+      const stores = (resp.data?.data ?? []) as DatastoreUsage[]
+      const detail: TestDetail = { datastores: stores }
+      setTestDetail((prev) => ({ ...prev, [id]: detail }))
+      message.success('Datastores loaded')
+    },
+    onError: (e: any) => message.error(e?.response?.data?.detail || e?.response?.data?.message || e?.message || 'Failed to load datastores'),
+    onSettled: (_data, _error, id) => {
+      setLoadingDatastores(prev => ({ ...prev, [id]: false }))
+    },
+  })
+
   const columns: ColumnType<ExtendedIntegration>[] = [
     { title: 'Name', dataIndex: 'name', key: 'name', width: 200 },
     { title: 'Type', dataIndex: 'type', key: 'type', width: 80, render: () => <Tag color="blue">PBS</Tag> },
@@ -161,7 +187,7 @@ export function Integrations() {
     {
       title: 'Actions',
       key: 'actions',
-      width: 210,
+      width: 280,
       render: (_, record) => (
         <Space>
           <Button
@@ -176,7 +202,7 @@ export function Integrations() {
                 pbsUser: record.pbsUser,
                 pbsDatastore: record.pbsDatastore,
                 pbsFingerprint: record.pbsFingerprint,
-                pbsApiToken: TEST_PBS.pbsApiToken,
+                pbsApiToken: '',
                 pbsSecret: '',
               })
               setCreateOpen(true)
@@ -186,6 +212,18 @@ export function Integrations() {
           </Button>
           <Button size="small" icon={<SyncOutlined />} loading={testMutation.isPending} onClick={() => testMutation.mutate(record.id)} disabled={testMutation.isPending}>
             Test
+          </Button>
+          <Button
+            size="small"
+            icon={<EyeOutlined />}
+            loading={fetchDatastoresMutation.isPending || loadingDatastores[record.id]}
+            onClick={() => {
+              setLoadingDatastores(prev => ({ ...prev, [record.id]: true }))
+              fetchDatastoresMutation.mutate(record.id)
+            }}
+            disabled={fetchDatastoresMutation.isPending || loadingDatastores[record.id]}
+          >
+            View Datastores
           </Button>
           <Popconfirm title="Remove PBS integration?" onConfirm={() => deleteMutation.mutate(record.id)}>
             <Button size="small" type="default" danger icon={<DeleteOutlined />}>Remove</Button>
@@ -222,25 +260,33 @@ export function Integrations() {
           expandable={{
             expandedRowRender: (record) => {
               const stores = record.testDetail?.datastores ?? []
+              const hasTestDetail = !!record.testDetail
               return (
-                <div>
+                <div style={{ padding: '8px 16px' }}>
                   {record.testDetail?.error ? (
                     <Tag color="error">Test failed: {(record.testDetail.error as string).slice(0, 400)}</Tag>
                   ) : null}
-                  {record.testDetail?.version ? (
+                  {hasTestDetail && record.testDetail?.version ? (
                     <Space style={{ marginBottom: 8 }}>
                       <Tag color="blue">PBS {record.testDetail.version}</Tag>
                       <Tag color={record.testDetail.datastoreMatchesConfig ? 'success' : 'warning'}>
                         datastore {record.testDetail.datastore ?? '—'}
                       </Tag>
                     </Space>
-                  ) : null}
+                  ) : (
+                    <Space style={{ marginBottom: 8 }}>
+                      <Tag color="gray">Configured: {record.pbsServer ?? '—'}</Tag>
+                      <Tag color={record.pbsDatastore ? 'success' : 'warning'}>
+                        target datastore: {record.pbsDatastore ?? '—'}
+                      </Tag>
+                    </Space>
+                  )}
                   <Table
                     size="small"
                     rowKey="store"
                     dataSource={stores}
                     pagination={false}
-                    locale={{ emptyText: <EmptyState title="No datastores" description="Run Test to list PBS datastores and their usage." /> }}
+                    locale={{ emptyText: <EmptyState title="No datastores loaded" description={hasTestDetail ? 'No datastores found on PBS.' : 'Click "View Datastores" or "Test" to fetch PBS datastores.'} /> }}
                     columns={[
                       { title: 'Datastore', dataIndex: 'store', key: 'store', width: 180 },
                       {

@@ -3,6 +3,7 @@ package org.openvcp.manager.inventory.service;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import org.openvcp.manager.inventory.config.IncusProperties;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
 
 import javax.net.ssl.KeyManagerFactory;
@@ -40,12 +41,15 @@ public class IncusClient {
 
     private final IncusProperties props;
     private final ObjectMapper mapper = new ObjectMapper();
+    private final Duration operationTimeout;
     private final HttpClient httpClient;
     private final SSLContext sslContext;
 
-    public IncusClient(IncusProperties props) throws Exception {
+    public IncusClient(IncusProperties props,
+                       @Value("${openvcp.inventory.incus.operation-timeout-seconds:600}") long operationTimeoutSeconds) throws Exception {
         this.props = props;
         this.sslContext = buildSslContext();
+        this.operationTimeout = Duration.ofSeconds(operationTimeoutSeconds);
         this.httpClient = HttpClient.newBuilder()
             .sslContext(sslContext)
             .followRedirects(HttpClient.Redirect.NORMAL)
@@ -104,7 +108,7 @@ public class IncusClient {
     }
 
     public JsonNode waitForOperation(String operationUrl) throws Exception {
-        long deadline = System.currentTimeMillis() + Duration.ofSeconds(120).toMillis();
+        long deadline = System.currentTimeMillis() + operationTimeout.toMillis();
         while (System.currentTimeMillis() < deadline) {
             JsonNode op = get(operationUrl).path("metadata");
             String status = op.path("status").asText("");

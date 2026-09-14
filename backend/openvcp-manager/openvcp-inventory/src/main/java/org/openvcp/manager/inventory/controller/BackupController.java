@@ -32,6 +32,7 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
+import java.util.stream.Stream;
 
 /**
  * Native backup layer: {@code openvcp-backup}.
@@ -161,6 +162,35 @@ public class BackupController {
         return Map.of("message", "Backup policy deleted");
     }
 
+    @PostMapping("/policies/{id}/clone")
+    @Transactional
+    public Map<String, Object> clonePolicy(@PathVariable("id") UUID id) {
+        BackupPolicyEntity source = requirePolicy(id);
+        BackupPolicyEntity copy = new BackupPolicyEntity();
+        copy.setName(uniqueCloneName(source.getName()));
+        copy.setDescription(source.getDescription());
+        copy.setTargetType(source.getTargetType());
+        copy.setTarget(source.getTarget());
+        copy.setProject(source.getProject());
+        copy.setIntervalMinutes(source.getIntervalMinutes());
+        copy.setCron(source.getCron());
+        copy.setRetentionCount(source.getRetentionCount());
+        copy.setEnabled(false);
+        copy.setStatus("idle");
+        policyRepository.save(copy);
+        return Map.of("message", "Backup policy cloned", "id", copy.getId().toString(), "name", copy.getName());
+    }
+
+    private String uniqueCloneName(String base) {
+        String candidate = base + " (copy)";
+        int n = 2;
+        while (policyRepository.findByName(candidate).isPresent()) {
+            candidate = base + " (copy " + n + ")";
+            n++;
+        }
+        return candidate;
+    }
+
     @PostMapping("/policies/{id}/run")
     public Map<String, Object> runPolicy(@PathVariable("id") UUID id) {
         BackupPolicyEntity policy = requirePolicy(id);
@@ -173,18 +203,22 @@ public class BackupController {
     // ------------------------------------------------------------------ recovery points
 
     @GetMapping("/recovery-points")
-    public Map<String, Object> recoveryPoints(@RequestParam(value = "policyId", required = false) UUID policyId) {
-        List<RecoveryPointEntity> all = policyId != null
-            ? pointRepository.findByPolicyIdOrderByCreatedAtDesc(policyId)
+    public Map<String, Object> recoveryPoints(
+            @RequestParam(value = "policyId", required = false) UUID policyId,
+            @RequestParam(value = "status", required = false) String status) {
+        Stream<RecoveryPointEntity> stream = policyId != null
+            ? pointRepository.findByPolicyIdOrderByCreatedAtDesc(policyId).stream()
             : pointRepository.findAll().stream()
                 .sorted((a, b) -> {
                     if (a.getCreatedAt() == null) return 1;
                     if (b.getCreatedAt() == null) return -1;
                     return b.getCreatedAt().compareTo(a.getCreatedAt());
-                })
-                .toList();
+                });
+        if (status != null && !status.isBlank()) {
+            stream = stream.filter(p -> status.equalsIgnoreCase(p.getStatus()));
+        }
         List<Map<String, Object>> data = new ArrayList<>();
-        for (RecoveryPointEntity p : all) {
+        for (RecoveryPointEntity p : stream.toList()) {
             data.add(pointDto(p));
         }
         return Map.of("data", data);

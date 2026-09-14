@@ -53,6 +53,9 @@ public class RecoveryPointEntity {
     @Column(name = "snapshot_name", length = 128)
     private String snapshotName;
 
+    @Column(name = "image_fingerprint", length = 128)
+    private String imageFingerprint;
+
     @Column(name = "completed_at")
     private OffsetDateTime completedAt;
 

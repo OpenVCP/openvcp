@@ -209,7 +209,7 @@ public class StoragePoolController {
         Path mountPoint = Path.of("/mnt/openvcp/" + poolName);
         Files.createDirectories(mountPoint);
         ProcessBuilder pb = new ProcessBuilder(
-            "mount", "-t", "nfs", server + ":" + share, mountPoint.toString());
+            "mount", "-t", "nfs", "-o", "timeo=10,retrans=1", server + ":" + share, mountPoint.toString());
         pb.redirectErrorStream(true);
         Process process = pb.start();
         String output = new String(process.getInputStream().readAllBytes());
@@ -220,6 +220,11 @@ public class StoragePoolController {
         if (process.exitValue() != 0) {
             throw new IllegalArgumentException("NFS mount failed for " + server + ":" + share + ": " + output.trim());
         }
-        return mountPoint.toString();
+        // Incus only accepts an empty source directory for a dir pool; the NFS
+        // share root may already contain files, so point the pool at a dedicated
+        // (empty) subdirectory instead of the mount root.
+        Path poolSource = mountPoint.resolve("openvcp-pool");
+        Files.createDirectories(poolSource);
+        return poolSource.toString();
     }
 }

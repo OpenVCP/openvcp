@@ -1,6 +1,33 @@
 import { api } from './api'
 import { useQuery } from '@tanstack/react-query'
 
+export function formatBytes(bytes?: number | null): string {
+  if (bytes == null || isNaN(bytes) || bytes < 0) return '—'
+  const units = ['B', 'KiB', 'MiB', 'GiB', 'TiB']
+  let i = 0
+  let v = bytes
+  while (v >= 1024 && i < units.length - 1) {
+    v /= 1024
+    i++
+  }
+  return `${v.toFixed(v >= 1000 && i > 0 ? 0 : 1)} ${units[i]}`
+}
+
+export function formatDate(iso?: string | null): string {
+  if (!iso) return '—'
+  try {
+    return new Date(iso).toLocaleString(undefined, {
+      year: 'numeric',
+      month: '2-digit',
+      day: '2-digit',
+      hour: '2-digit',
+      minute: '2-digit',
+    })
+  } catch {
+    return '—'
+  }
+}
+
 export interface Policy {
   id: string
   name: string
@@ -64,47 +91,43 @@ export interface BackupInstance {
 
 export const usePolicies = () => useQuery({
   queryKey: ['backup-policies'],
-  queryFn: () => fetch('/api/v1/backup/policies').then((r) => r.json()).then((d) => d?.data ?? []),
+  queryFn: () => api.get('/backup/policies').then((r) => r.data?.data ?? []),
   refetchInterval: 60000,
 })
 
 export const useRecoveryPoints = (policyId?: string) => useQuery({
   queryKey: ['backup-recovery-points', policyId],
-  queryFn: () => fetch(`/api/v1/backup/recovery-points?policyId=${policyId || ''}`).then((r) => r.json()).then((d) => d?.data ?? []),
+  queryFn: () => api.get('/backup/recovery-points', { params: { policyId: policyId || '' } }).then((r) => r.data?.data ?? []),
   refetchInterval: 30000,
 })
 
 export const useOverview = () => useQuery({
   queryKey: ['backup-overview'],
-  queryFn: () => fetch('/api/v1/backup/overview').then((r) => r.json()).then((d) => d),
+  queryFn: () => api.get('/backup/overview').then((r) => r.data),
   refetchInterval: 60000,
 })
 
 export const useInstances = () => useQuery({
   queryKey: ['backup-instances'],
-  queryFn: () => fetch('/api/v1/backup/instances').then((r) => r.json()).then((d) => d?.data ?? []),
+  queryFn: () => api.get('/backup/instances').then((r) => r.data?.data ?? []),
   refetchInterval: 30000,
 })
 
-// Actions (usar fetch direto ou hooks customizados)
+// Actions (usar api client autenticado)
 export const runPolicy = (policyId: string) =>
-  fetch(`/api/v1/backup/policies/${policyId}/run`, { method: 'POST' }).then((r) => r.json())
+  api.post(`/backup/policies/${policyId}/run`).then((r) => r.data)
 
 export const deleteRecoveryPoint = (id: string) =>
-  fetch(`/api/v1/backup/recovery-points/${id}`, { method: 'DELETE' }).then((r) => r.json())
+  api.delete(`/backup/recovery-points/${id}`).then((r) => r.data)
 
 export const downloadRecoveryPoint = (id: string) =>
-  fetch(`/api/v1/backup/recovery-points/${id}/download`).then((r) => r.blob())
+  api.get(`/backup/recovery-points/${id}/download`, { responseType: 'blob' }).then((r) => r.data)
 
 export const restoreRecoveryPoint = (id: string, targetName?: string, overwrite = false) =>
-  fetch('/api/v1/backup/dr/restore', {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ recoveryPointId: id, targetName, overwrite }),
-  }).then((r) => r.json())
+  api.post('/backup/dr/restore', { recoveryPointId: id, targetName, overwrite }).then((r) => r.data)
 
-export const drOverview = () => fetch('/api/v1/backup/dr/overview').then((r) => r.json())
+export const drOverview = () => api.get('/backup/dr/overview').then((r) => r.data)
 
-export const listRepositories = () => fetch('/api/v1/backup/repositories').then((r) => r.json())
+export const listRepositories = () => api.get('/backup/repositories').then((r) => r.data)
 
-export const listInstancesApi = () => fetch('/api/v1/backup/instances').then((r) => r.json())
+export const listInstancesApi = () => api.get('/backup/instances').then((r) => r.data)
