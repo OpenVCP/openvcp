@@ -73,6 +73,11 @@ const menuItems = [
     ],
   },
   {
+    key: 'kubernetes',
+    icon: <BranchesOutlined />,
+    label: 'Kubernetes',
+  },
+  {
     key: 'resources',
     icon: <AppstoreOutlined />,
     label: 'Resources',

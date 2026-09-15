@@ -31,8 +31,9 @@ import { Policies } from './pages/Policies'
 import { Audit } from './pages/Audit'
 import { ApiKeys } from './pages/ApiKeys'
 import { Settings } from './pages/Settings'
-import { Integrations } from './pages/Integrations'
 import { About } from './pages/About'
+import { Integrations } from './pages/Integrations'
+import { Kubernetes } from './pages/Kubernetes'
 import { Login } from './pages/Login'
 import { Services } from './pages/Services'
 import { ConsolePage } from './pages/Console'
@@ -82,6 +83,7 @@ export function App() {
         <Route path="overview" element={<Overview />} />
         <Route path="infrastructure/hosts" element={<Hosts />} />
         <Route path="infrastructure/clusters" element={<Clusters />} />
+        <Route path="infrastructure/clusters/:clusterId/kubernetes" element={<Kubernetes />} />
         <Route path="infrastructure/zones" element={<Zones />} />
         <Route path="infrastructure/storage" element={<Storage />} />
         <Route path="infrastructure/networks" element={<Networks />} />
@@ -92,6 +94,7 @@ export function App() {
         <Route path="workloads/images" element={<Images />} />
         <Route path="workloads/templates" element={<Templates />} />
         <Route path="workloads/snapshots" element={<Snapshots />} />
+        <Route path="kubernetes" element={<Kubernetes />} />
         <Route path="workloads/console/:name" element={<ConsolePage />} />
         <Route path="resources/vdcs" element={<Vdcs />} />
         <Route path="resources/pools" element={<Pools />} />
