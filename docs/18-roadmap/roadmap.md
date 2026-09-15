@@ -185,6 +185,13 @@ This repository is at **pre-MVP bootstrap** phase:
 - [ ] ovc CLI binary
 - [ ] First integration test
 
+## Adjustments (2026-09-15)
+
+### Template upload — rootfs-only archives
+- [x] **Fix**: upload aborts with `Template must be a .tar.gz archive containing metadata.yaml` when the file has no `metadata.yaml` at its root.
+- [ ] **Next**: relax the extension/format gate so Incus handles split-pair (`metadata.tar.xz` + `rootfs.squashfs`) and unified archives the user actually uploads (e.g. VyOS `rootfs.tar.gz`), instead of only unified-with-metadata tarballs.
+- [ ] **Feedback**: show a progress bar / status during large-archive uploads so the user can tell the file is still being transferred (currently the button spins with no indication).
+
 ## Milestone Tracking
 
 | Milestone | Target | Status |
