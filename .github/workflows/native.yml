@@ -16,7 +16,7 @@ jobs:
     container: alpine:3.23
     steps:
       - name: Install Alpine build dependencies
-        run: apk add --no-cache git go cargo rust rustfmt clippy build-base
+        run: apk add --no-cache git go cargo rust rustfmt cmd:cargo-clippy build-base
       - uses: actions/checkout@v4
         with:
           persist-credentials: false

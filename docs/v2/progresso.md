@@ -17,3 +17,7 @@
 - Cargo.toml, Cargo.lock, engine/openvcp-engine e .github/workflows/native.yml. Diagnóstico somente de leitura com `cargo run --locked -p openvcp-engine -- preflight`. Código 0 indica presença dos pré-requisitos sondados, 1 indica falta ou erro e 2 indica uso incorreto.
 - cargo fmt, cargo test e cargo clippy passaram localmente em GNU/Linux. O diagnóstico no sandbox retornou 1 como esperado, com cgroups e namespaces visíveis, sem Alpine, musl, OpenRC, APK ou dispositivo KVM visível. Esse ambiente não representa os computes.
 - CI proposta em Alpine 3.23, versão de teste sem decisão de instalação. Validar resultado remoto. O diagnóstico não abre /dev/kvm, não comprova permissões ou delegação, nem testa liblxc. Próximos passos incluem validar headers e vínculo liblxc no Alpine e comparar contratos REST com o Java.
+
+## CI · primeira execução
+
+- A execução 50539361091 falhou ao resolver clippy via APK. Usar o provedor de cmd:cargo-clippy. Nos workflows ci.yml e release.yml, avaliar a presença de módulos após checkout e corrigir o YAML do passo manual de Terraform. Validação local dos três YAMLs com PyYAML. Nenhuma release disparada.

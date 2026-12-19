@@ -25,10 +25,27 @@ jobs:
   # ============================================================
   lint:
     name: Lint & Format
+    outputs:
+      backend: ${{ steps.modules.outputs.backend }}
+      frontend: ${{ steps.modules.outputs.frontend }}
+      agent: ${{ steps.modules.outputs.agent }}
+      cli: ${{ steps.modules.outputs.cli }}
+      terraform: ${{ steps.modules.outputs.terraform }}
+      appliance: ${{ steps.modules.outputs.appliance }}
     runs-on: ubuntu-latest
     steps:
       - name: Checkout
         uses: actions/checkout@v4
+
+      - name: Detect modules after checkout
+        id: modules
+        run: |
+          echo "backend=${{ hashFiles('backend/openvcp-manager/pom.xml') != '' }}" >> "$GITHUB_OUTPUT"
+          echo "frontend=${{ hashFiles('frontend/openvcp-ui/package.json') != '' }}" >> "$GITHUB_OUTPUT"
+          echo "agent=${{ hashFiles('agent/openvcp-agent/go.mod') != '' }}" >> "$GITHUB_OUTPUT"
+          echo "cli=${{ hashFiles('cli/openvcp-cli/go.mod') != '' }}" >> "$GITHUB_OUTPUT"
+          echo "terraform=${{ hashFiles('terraform/terraform-provider-openvcp/go.mod') != '' }}" >> "$GITHUB_OUTPUT"
+          echo "appliance=${{ hashFiles('appliance/installer/Makefile') != '' }}" >> "$GITHUB_OUTPUT"
 
       - name: Check shell scripts (shellcheck)
         run: |
@@ -109,7 +126,7 @@ jobs:
     name: Backend (Spring Boot)
     needs: [lint, security]
     runs-on: ubuntu-latest
-    if: hashFiles('backend/openvcp-manager/pom.xml') != ''
+    if: needs.lint.outputs.backend == 'true'
     steps:
       - name: Checkout
         uses: actions/checkout@v4
@@ -167,7 +184,7 @@ jobs:
     name: Frontend (React + TypeScript)
     needs: [lint, security]
     runs-on: ubuntu-latest
-    if: hashFiles('frontend/openvcp-ui/package.json') != ''
+    if: needs.lint.outputs.frontend == 'true'
     steps:
       - name: Checkout
         uses: actions/checkout@v4
@@ -218,7 +235,7 @@ jobs:
     name: Agent (Go)
     needs: [lint, security]
     runs-on: ubuntu-latest
-    if: hashFiles('agent/openvcp-agent/go.mod') != ''
+    if: needs.lint.outputs.agent == 'true'
     steps:
       - name: Checkout
         uses: actions/checkout@v4
@@ -276,7 +293,7 @@ jobs:
     name: CLI (Go)
     needs: [lint, security]
     runs-on: ubuntu-latest
-    if: hashFiles('cli/openvcp-cli/go.mod') != ''
+    if: needs.lint.outputs.cli == 'true'
     steps:
       - name: Checkout
         uses: actions/checkout@v4
@@ -318,7 +335,7 @@ jobs:
     name: Terraform Provider
     needs: [lint, security]
     runs-on: ubuntu-latest
-    if: hashFiles('terraform/terraform-provider-openvcp/go.mod') != ''
+    if: needs.lint.outputs.terraform == 'true'
     steps:
       - name: Checkout
         uses: actions/checkout@v4
@@ -358,7 +375,7 @@ jobs:
     name: Appliance
     needs: [lint]
     runs-on: ubuntu-latest
-    if: hashFiles('appliance/installer/Makefile') != ''
+    if: needs.lint.outputs.appliance == 'true'
     steps:
       - name: Checkout
         uses: actions/checkout@v4
