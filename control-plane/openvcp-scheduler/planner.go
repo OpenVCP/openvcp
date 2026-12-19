@@ -16,9 +16,15 @@ var (
 	ErrConflict = errors.New("reservation key already used for a different placement")
 )
 
-// Report excludes Manager-owned identity, time and maintenance state.
-// Sequence increases across reconnects for the life of this planner.
+// Measurements describe the OS, not allocatable capacity.
+type Measurements struct {
+	VisibleCPUs          uint32 `json:"visibleCPUs"`
+	AvailableMemoryBytes uint64 `json:"availableMemoryBytes"`
+	AvailableDiskBytes   uint64 `json:"availableDiskBytes"`
+}
+
 type Report struct {
+	Observed Measurements
 	Sequence uint64
 	Healthy  bool
 	LXC      bool
@@ -133,4 +139,40 @@ func (p *Planner) Release(key string) {
 	p.mu.Lock()
 	defer p.mu.Unlock()
 	delete(p.pending, key)
+}
+
+// Status is a read-only view of the last report, before pending reservations.
+type Status struct {
+	Observed      *Measurements      `json:"observed,omitempty"`
+	ID            string             `json:"id"`
+	State         cluster.State      `json:"state"`
+	LastHeartbeat *time.Time         `json:"lastHeartbeat,omitempty"`
+	LXC           bool               `json:"lxc"`
+	KVM           bool               `json:"kvm"`
+	Free          *cluster.Resources `json:"reportedFree,omitempty"`
+}
+
+func (p *Planner) Snapshot() []Status {
+	p.mu.Lock()
+	defer p.mu.Unlock()
+	now := p.now()
+	result := make([]Status, 0, len(p.nodes))
+	for _, id := range slices.Sorted(maps.Keys(p.nodes)) {
+		n := p.nodes[id]
+		view := Status{ID: id, State: n.StateAt(now, p.interval)}
+		if !n.ReceivedAt.IsZero() {
+			view.LastHeartbeat = &n.ReceivedAt
+		}
+		if view.State == cluster.Online {
+			view.LXC = n.LXC
+			view.KVM = n.KVM
+			view.Free = &n.Free
+			observed := p.reports[id].Observed
+			if observed.VisibleCPUs > 0 {
+				view.Observed = &observed
+			}
+		}
+		result = append(result, view)
+	}
+	return result
 }

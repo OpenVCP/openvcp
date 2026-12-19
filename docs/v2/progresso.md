@@ -58,3 +58,9 @@
 ## Alpine · serviço do Manager
 
 - Adicionados modelos .initd e .confd em os/alpine/openrc, sondas de vida e prontidão no Manager e teste do processo sem root em tests/alpine e .github/workflows/native.yml. Validada a sintaxe sh, go test e vet. Nenhum serviço instalado. Pendente validar o boot OpenRC e a identidade do SO em VM autorizada.
+
+## Fase 4 · heartbeat gRPC
+
+- Checkpoint d147d6c aprovado na CI Alpine 50542367441. Adicionados contrato em api/proto, stubs, transporte mTLS e binário de compute no módulo control-plane, integração com Manager e scheduler, GET /api/v1/cluster/nodes, modelos OpenRC e job de teste em loopback. Configuração em control-plane/README.md. Sem alteração das VMs.
+- Testes Go com detector de corrida em loopback e go vet passaram. Verificados certificado ausente e URI não matriculada, replay, conflito de sequência, perda de saúde, seleção pelo scheduler com fixture e leituras reais do agente via TCP local. Builds locais, shell e leitura YAML passaram. go list não encontrou Incus no cliente novo.
+- A presença fica em memória. O agente não anuncia recursos alocáveis ou runtimes até existir contabilidade confiável. Pendente validar OpenRC em guest, rotação, persistência, integração com Engine e homologação nas VMs.

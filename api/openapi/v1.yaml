@@ -204,6 +204,25 @@ paths:
         '401': {description: Sessão inválida}
         '403': {description: Permissão insuficiente}
         '503': {description: Serviço indisponível}
+  /api/v1/cluster/nodes:
+    get:
+      operationId: listComputeNodes
+      security: [{bearer: []}]
+      responses:
+        '200':
+          description: Inventário administrativo dos computes cadastrados no Manager
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                properties:
+                  data:
+                    type: array
+                    items: {$ref: '#/components/schemas/ComputeNode'}
+        '401': {description: Sessão inválida}
+        '403': {description: Requer ADMIN}
+        '503': {description: Cluster desativado ou autorização indisponível}
 components:
   securitySchemes:
     bearer: {type: http, scheme: bearer, bearerFormat: JWT}
@@ -264,3 +283,28 @@ components:
         resource: {type: string}
         outcome: {type: string}
         timestamp: {type: string, format: date-time}
+
+    ComputeNode:
+      type: object
+      required: [id, state, kvm, lxc]
+      properties:
+        id: {type: string}
+        state: {type: string, enum: [ONLINE, OFFLINE, DEGRADED, MAINTENANCE]}
+        lastHeartbeat: {type: string, format: date-time}
+        kvm: {type: boolean}
+        lxc: {type: boolean}
+        observed:
+          type: object
+          required: [visibleCPUs, availableMemoryBytes, availableDiskBytes]
+          properties:
+            visibleCPUs: {type: integer, minimum: 1}
+            availableMemoryBytes: {type: integer, minimum: 0}
+            availableDiskBytes: {type: integer, minimum: 0}
+        reportedFree:
+          type: object
+          description: Capacidade declarada para alocação antes das reservas provisórias
+          required: [vcpu, memoryBytes, diskBytes]
+          properties:
+            vcpu: {type: integer, minimum: 0}
+            memoryBytes: {type: integer, minimum: 0}
+            diskBytes: {type: integer, minimum: 0}

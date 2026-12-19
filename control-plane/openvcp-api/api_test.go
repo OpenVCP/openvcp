@@ -7,6 +7,9 @@ import (
 	"net/http/httptest"
 	"strings"
 	"testing"
+	"time"
+
+	scheduler "github.com/rsdenck/openvcp/control-plane/openvcp-scheduler"
 )
 
 type fixture struct {
@@ -131,6 +134,32 @@ func TestHistory(t *testing.T) {
 		New(f, f).ServeHTTP(w, r)
 		if w.Code != tc.code || !strings.Contains(w.Body.String(), tc.want) || (tc.code != 200 && f.calls != 0) {
 			t.Errorf("%s: %d %s", tc.path, w.Code, w.Body)
+		}
+	}
+}
+
+func TestClusterNodes(t *testing.T) {
+	f := new(fixture)
+	planner, err := scheduler.New(map[string]string{"spiffe://example/compute": "compute"}, time.Second)
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, tc := range []struct {
+		token string
+		nodes Nodes
+		code  int
+	}{
+		{"expired", planner, 401}, {"denied", planner, 403}, {"valid", nil, 503}, {"valid", planner, 200},
+	} {
+		w := httptest.NewRecorder()
+		r := httptest.NewRequest("GET", "/api/v1/cluster/nodes", nil)
+		r.Header.Set("Authorization", "Bearer "+tc.token)
+		WithNodes(f, f, tc.nodes).ServeHTTP(w, r)
+		if w.Code != tc.code {
+			t.Fatalf("got %d want %d", w.Code, tc.code)
+		}
+		if w.Code == 200 && (!strings.Contains(w.Body.String(), `"state":"OFFLINE"`) || strings.Contains(w.Body.String(), "reportedFree")) {
+			t.Fatal(w.Body)
 		}
 	}
 }

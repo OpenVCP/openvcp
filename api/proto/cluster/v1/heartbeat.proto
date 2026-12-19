@@ -1,0 +1,25 @@
+syntax = "proto3";
+package openvcp.cluster.v1;
+option go_package = "github.com/rsdenck/openvcp/control-plane/internal/clusterpb";
+
+// Identity comes exclusively from the verified client certificate.
+service Cluster {
+  rpc Heartbeat(HeartbeatRequest) returns (HeartbeatResponse);
+}
+
+message HeartbeatRequest {
+  uint64 sequence = 1;
+  bool healthy = 2;
+  bool lxc = 3;
+  bool kvm = 4;
+  uint32 free_vcpu = 5;
+  uint64 free_memory_bytes = 6;
+  uint64 free_disk_bytes = 7;
+  uint32 visible_cpus = 8;
+  uint64 available_memory_bytes = 9;
+  uint64 available_disk_bytes = 10;
+}
+
+message HeartbeatResponse {
+  uint64 accepted_sequence = 1;
+}

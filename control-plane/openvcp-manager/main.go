@@ -61,8 +61,20 @@ func run(ctx context.Context) error {
 	if pool.Ping(startup) != nil {
 		return errors.New("PostgreSQL unavailable")
 	}
+	internal, err := configureCluster()
+	if err != nil {
+		return err
+	}
+	var nodes api.Nodes
+	stopped := make(chan error, 2)
+	if internal != nil {
+		nodes = internal.planner
+		defer internal.server.Stop()
+		defer internal.listener.Close()
+		go func() { stopped <- internal.server.Serve(internal.listener) }()
+	}
 	handler := http.NewServeMux()
-	handler.Handle("/api/v1/", api.New(service, store))
+	handler.Handle("/api/v1/", api.WithNodes(service, store, nodes))
 	handler.HandleFunc("GET /health/live", func(w http.ResponseWriter, r *http.Request) {
 		_, _ = w.Write([]byte("ok\n"))
 	})
@@ -76,10 +88,11 @@ func run(ctx context.Context) error {
 		_, _ = w.Write([]byte("ready\n"))
 	})
 	server := &http.Server{Addr: "127.0.0.1:8082", Handler: http.TimeoutHandler(handler, 10*time.Second, "request timeout"), ReadHeaderTimeout: 3 * time.Second, ReadTimeout: 5 * time.Second, WriteTimeout: 15 * time.Second, IdleTimeout: 60 * time.Second, MaxHeaderBytes: 32768}
-	stopped := make(chan error, 1)
+
 	go func() { stopped <- server.ListenAndServe() }()
 	select {
 	case err := <-stopped:
+		_ = server.Close()
 		return err
 	case <-ctx.Done():
 		shutdown, cancel := context.WithTimeout(context.Background(), 12*time.Second)

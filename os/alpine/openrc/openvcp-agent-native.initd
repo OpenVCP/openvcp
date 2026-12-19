@@ -1,0 +1,23 @@
+#!/sbin/openrc-run
+
+description="OpenVCP native compute heartbeat"
+command="/usr/sbin/openvcp-agent-native"
+command_user="openvcp-agent:openvcp-agent"
+command_background=true
+pidfile="/run/openvcp-agent-native.pid"
+retry="TERM/10/KILL/5"
+umask=077
+
+export OPENVCP_MANAGER_ADDRESS OPENVCP_STORAGE_PATH OPENVCP_AGENT_STATE
+export OPENVCP_CLUSTER_CA OPENVCP_CLUSTER_CERT OPENVCP_CLUSTER_KEY
+
+depend() {
+    need localmount net
+}
+
+start_pre() {
+    if [ -z "$OPENVCP_MANAGER_ADDRESS" ] || [ ! -d "$OPENVCP_AGENT_STATE" ]; then
+        eerror "Configure the Manager address and provision a private agent state directory"
+        return 1
+    fi
+}

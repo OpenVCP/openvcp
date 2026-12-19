@@ -23,3 +23,24 @@ As rotas de histórico exigem ADMIN e leem task, event e audit_log das migration
 Arquivos de homologação em os/alpine/openrc. O arquivo .initd corresponde a /etc/init.d/openvcp-manager (0755) e .confd a /etc/conf.d/openvcp-manager (0640). Ambos devem pertencer ao root, sem escrita pelo serviço. O executável fica em /usr/sbin/openvcp-manager, root:root 0755. Criar conta de sistema openvcp e grupo homônimo sem privilégios de login. Manter /etc/openvcp/manager.jwt fora do Git, legível apenas pelo root e grupo dedicado (0640). Validar o diretório do socket e a regra peer locais. O SQL de tests/alpine é exclusivo da CI.
 
 GET /health/live sinaliza processo ativo. GET /health/ready retorna 503 se a consulta de validação de esquema e acesso ao PostgreSQL falhar. Manter ambos em loopback. Na inicialização com banco indisponível o processo encerra com erro. O stop permite até 12 segundos para terminar requisições. A CI inicia o processo diretamente como openvcp, sem testar a sequência de boot do OpenRC.
+
+## Heartbeat de computes
+
+O listener gRPC é opcional e fica desligado com OPENVCP_CLUSTER_LISTEN vazio. A API HTTP continua em loopback. Compilar o cliente com `go build -o /tmp/openvcp-agent-native ./cmd/openvcp-agent` dentro de control-plane. O nome de instalação evita substituir o agente Incus durante a transição. Modelos OpenRC em os/alpine/openrc.
+
+1. No Manager, configurar OPENVCP_CLUSTER_LISTEN com IP de gestão local explícito e porta. Usar OPENVCP_CLUSTER_ENROLLMENT para apontar para um arquivo JSON de propriedade do root, sem escrita pelo processo. O formato é um array de objetos com campos uri (URI SPIFFE única do certificado) e id (identificador estável único do compute). Não cadastrar um node sem verificar a identidade. Arquivo vazio ou repetição de identidade impede a inicialização.
+2. Nos dois perfis, OPENVCP_CLUSTER_CERT e OPENVCP_CLUSTER_KEY apontam para certificado e chave PEM locais. OPENVCP_CLUSTER_CA contém a CA dedicada dos pares. O certificado de servidor precisa de SAN DNS ou IP compatível com OPENVCP_MANAGER_ADDRESS (host e porta). Cada cliente precisa de certificado próprio com uso clientAuth e exatamente um URI SAN cadastrado. Manter chaves privadas fora do repositório, sem leitura por outras contas. Reiniciar o serviço correspondente ao trocar certificados ou cadastro.
+3. No compute, usar a conta sem privilégios openvcp-agent. Provisionar OPENVCP_AGENT_STATE como diretório persistente privado 0700 dessa conta e OPENVCP_STORAGE_PATH no armazenamento medido. O contador salvo antes de cada envio evita reuso após reinício. Se a gravação ou o lock falhar, corrigir o diretório antes de reiniciar. Nunca compartilhar o diretório entre nodes.
+4. Verificar GET /api/v1/cluster/nodes com ADMIN. Sem listener, a resposta é 503. Cada node começa OFFLINE. O envio ocorre a cada 10 segundos. Com duas janelas perdidas o estado é DEGRADED, com três é OFFLINE. Um retry idêntico não renova a presença. Leituras de Linux incompletas também degradam o node. O Manager não persiste o último heartbeat e as reservas ainda são locais ao processo.
+
+O agente informa CPUs visíveis, MemAvailable e espaço disponível ao usuário via statfs, sem atribuir suporte a LXC ou KVM. O scheduler exige capacidades e recursos alocáveis declarados separadamente. Os valores observados não são garantia de capacidade numa VM ou num cgroup limitado. Nenhuma ação de workload é exposta por este RPC.
+
+O contrato está em api/proto/cluster/v1/heartbeat.proto. A partir da raiz, com protoc, protoc-gen-go v1.36.12 e protoc-gen-go-grpc v1.6.2 no PATH, regenerar e testar com os comandos abaixo.
+
+```sh
+module=github.com/rsdenck/openvcp/control-plane
+protoc -Iapi/proto --go_out=control-plane --go_opt=module=$module \
+  --go-grpc_out=control-plane --go-grpc_opt=module=$module cluster/v1/heartbeat.proto
+cd control-plane
+OPENVCP_TEST_LOOPBACK=1 go test ./...
+```

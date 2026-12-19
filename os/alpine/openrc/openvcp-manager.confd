@@ -1,3 +1,10 @@
 # Local peer authentication. Provision the matching read-only database role first.
 OPENVCP_DATABASE_URL="host=/run/postgresql dbname=openvcp user=openvcp"
 OPENVCP_JWT_SECRET_FILE="/etc/openvcp/manager.jwt"
+
+# Empty by default. Bind only to the dedicated management IP after enrollment.
+OPENVCP_CLUSTER_LISTEN=""
+OPENVCP_CLUSTER_ENROLLMENT="/etc/openvcp/nodes.json"
+OPENVCP_CLUSTER_CA="/etc/openvcp/compute-ca.pem"
+OPENVCP_CLUSTER_CERT="/etc/openvcp/manager.pem"
+OPENVCP_CLUSTER_KEY="/etc/openvcp/manager.key"

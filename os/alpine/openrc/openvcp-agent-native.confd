@@ -1,0 +1,6 @@
+OPENVCP_MANAGER_ADDRESS=""
+OPENVCP_CLUSTER_CA="/etc/openvcp/manager-ca.pem"
+OPENVCP_CLUSTER_CERT="/etc/openvcp/compute.pem"
+OPENVCP_CLUSTER_KEY="/etc/openvcp/compute.key"
+OPENVCP_AGENT_STATE="/var/lib/openvcp/agent"
+OPENVCP_STORAGE_PATH="/var/lib/openvcp"

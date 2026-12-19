@@ -26,7 +26,8 @@ jobs:
           git config --global --add safe.directory "$GITHUB_WORKSPACE"
           test -z "$(gofmt -l .)"
           go vet ./...
-          go test ./...
+          OPENVCP_TEST_LOOPBACK=1 go test ./...
+          go build -o /tmp/openvcp-agent-native ./cmd/openvcp-agent
           go build -o /tmp/openvcp-manager ./openvcp-manager
       - name: Exercise v1 with disposable PostgreSQL
         run: |
@@ -35,8 +36,7 @@ jobs:
           migrate=backend/openvcp-manager/openvcp-database/src/main/resources/db/migration
           cat "$migrate"/V1__*.sql "$migrate"/V4__*.sql "$migrate"/V5__*.sql "$migrate"/V8__*.sql "$migrate"/V10__*.sql > /tmp/schema.sql
           (cd control-plane && go test -c -o /tmp/pg-test ./internal/postgres)
-          sh -n os/alpine/openrc/openvcp-manager.initd
-          sh -n os/alpine/openrc/openvcp-manager.confd
+          for file in os/alpine/openrc/*.initd os/alpine/openrc/*.confd; do sh -n "$file"; done
           cp tests/alpine/manager-* /tmp/
           addgroup -S openvcp
           adduser -S -G openvcp -H openvcp

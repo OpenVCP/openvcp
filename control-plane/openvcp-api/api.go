@@ -9,6 +9,8 @@ import (
 	"net/http"
 	"strconv"
 	"strings"
+
+	scheduler "github.com/rsdenck/openvcp/control-plane/openvcp-scheduler"
 )
 
 var (
@@ -80,7 +82,13 @@ type Inventory interface {
 	ListHosts(context.Context, Scope) ([]Host, error)
 }
 
+type Nodes interface{ Snapshot() []scheduler.Status }
+
 func New(auth Auth, inventory Inventory) http.Handler {
+	return WithNodes(auth, inventory, nil)
+}
+
+func WithNodes(auth Auth, inventory Inventory, nodes Nodes) http.Handler {
 	mux := http.NewServeMux()
 	mux.HandleFunc("POST /api/v1/auth/login", func(w http.ResponseWriter, r *http.Request) {
 		var req struct{ Username, Password string }
@@ -168,6 +176,13 @@ func New(auth Auth, inventory Inventory) http.Handler {
 			return
 		}
 		reply(w, 200, map[string]any{"data": stats})
+	})
+	protected("GET /api/v1/cluster/nodes", func(w http.ResponseWriter, r *http.Request, _ Scope) {
+		if nodes == nil {
+			unavailable(w)
+			return
+		}
+		reply(w, 200, map[string]any{"data": nodes.Snapshot()})
 	})
 	return mux
 }

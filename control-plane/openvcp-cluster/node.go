@@ -18,9 +18,9 @@ const (
 )
 
 type Resources struct {
-	VCPU        uint32
-	MemoryBytes uint64
-	DiskBytes   uint64
+	VCPU        uint32 `json:"vcpu"`
+	MemoryBytes uint64 `json:"memoryBytes"`
+	DiskBytes   uint64 `json:"diskBytes"`
 }
 
 // Free is allocatable capacity after host reserves and committed allocations.
