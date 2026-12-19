@@ -1,0 +1,108 @@
+openapi: 3.0.3
+info:
+  title: OpenVCP Manager
+  version: 2.0.0-dev
+  description: Contrato inicial da API v1. Paridade com o servidor Java ainda em validação.
+paths:
+  /api/v1/auth/login:
+    post:
+      operationId: login
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [username, password]
+              properties:
+                username: {type: string, minLength: 1}
+                password: {type: string, format: password, writeOnly: true, minLength: 1}
+      responses:
+        '200':
+          description: Sessão
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [token, user]
+                properties:
+                  token: {type: string}
+                  user:
+                    type: object
+                    required: [id, username, roles]
+                    properties:
+                      id: {type: string}
+                      username: {type: string}
+                      displayName: {type: string}
+                      email: {type: string}
+                      roles: {type: array, items: {type: string}}
+        '400': {description: Entrada inválida}
+        '401':
+          description: Credenciais recusadas
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [detail]
+                properties:
+                  detail: {type: string}
+        '503': {description: Autenticação indisponível}
+  /api/v1/hosts:
+    get:
+      operationId: listHosts
+      security:
+        - bearer: []
+      responses:
+        '200':
+          description: Hosts visíveis no escopo autorizado
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                properties:
+                  data:
+                    type: array
+                    items: {$ref: '#/components/schemas/Host'}
+        '401':
+          description: Sessão ausente ou inválida
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [error, message]
+                properties:
+                  error: {type: string}
+                  message: {type: string}
+        '403': {description: Permissão insuficiente}
+        '503': {description: Inventário ou autenticação indisponível}
+components:
+  securitySchemes:
+    bearer: {type: http, scheme: bearer, bearerFormat: JWT}
+  schemas:
+    Host:
+      type: object
+      additionalProperties: false
+      required: [id, name, status, cpuCores, cpuThreads, memoryBytes, zone, port, hasAuth, engineStatus, live, registeredAt, osName, osVersion, kernel]
+      properties:
+        id: {type: string, description: Nome do host na API v1}
+        name: {type: string}
+        status: {type: string}
+        cpuCores: {type: integer}
+        cpuThreads: {type: integer}
+        memoryBytes: {type: integer, format: int64}
+        zone: {type: string}
+        port: {type: integer}
+        description: {type: string}
+        ip: {type: string}
+        sshUser: {type: string}
+        authType: {type: string}
+        hasAuth: {type: boolean}
+        agentVersion: {type: string}
+        engineVersion: {type: string}
+        engineStatus: {type: string}
+        osName: {type: string}
+        osVersion: {type: string}
+        kernel: {type: string}
+        registeredAt: {type: string}
+        live: {type: boolean}

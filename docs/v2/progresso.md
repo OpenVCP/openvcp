@@ -5,3 +5,9 @@
 - Pendências de evidência incluem a conversa externa, conteúdo e backups dos discos, divergência RAW, memória disponível, SSH e KVM nos guests. Rocky 10.2 nas três VMs. Nenhuma autorização de instalação presumida.
 - Próxima tarefa de código em Alpine x86_64 com musl e OpenRC — testes de contrato de POST /api/v1/auth/login e GET /api/v1/hosts consumido pelo React, com casos de negação e verificação de ausência de segredos. Cobrir a console com testes de acesso antes da abertura de sessão Incus. Resolver a sobreposição de GET /api/v1/metrics e /latest entre Java e Gin antes do corte.
 - Decisões operacionais pendentes — versão Alpine e mídia verificada, destino e teste dos backups, janela com capacidade, estratégia de preservação e autorização por VM. Manter os discos atuais até aprovação. ISO própria depois da prova do motor nativo.
+
+## Fase 1 · limite HTTP
+
+- api/openapi/v1.yaml e control-plane/openvcp-api descrevem e exercitam login e listagem de hosts. Testes Go com doubles locais e go vet passaram com cache isolado em /tmp. YAML carregado com PyYAML.
+- Sem listener ou troca de tráfego. Auth e Inventory ainda precisam de implementações reais. GET /hosts em Go devolve lista vazia sem cadastrar o host local automaticamente. A decisão de bootstrap explícito requer validação antes do corte. Login limita o corpo a 16 KiB e unifica recusas de credenciais.
+- Próxima validação de paridade em ambiente descartável com Java, PostgreSQL e frontend. Confirmar também o tratamento de campos opcionais e a política de leitura entre tenants.
