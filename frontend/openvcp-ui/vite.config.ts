@@ -1,10 +1,10 @@
-import { defineConfig } from 'vite'
+import { defineConfig, loadEnv } from 'vite'
 import react from '@vitejs/plugin-react'
 import path from 'path'
 import tailwindcss from 'tailwindcss'
 import autoprefixer from 'autoprefixer'
 
-export default defineConfig({
+export default defineConfig(({ mode }) => ({
   plugins: [react()],
   resolve: {
     alias: {
@@ -28,6 +28,12 @@ export default defineConfig({
     port: 8443,
     host: '0.0.0.0',
     proxy: {
+      ...(loadEnv(mode, '.', 'VITE_NATIVE_CLUSTER').VITE_NATIVE_CLUSTER === 'true' ? {
+        '^/api/v1/cluster/nodes(?:\\?|$)': {
+          target: 'http://127.0.0.1:8082',
+          changeOrigin: true,
+        },
+      } : {}),
       '/api': {
         target: 'http://localhost:8081',
         changeOrigin: true,
@@ -58,4 +64,4 @@ export default defineConfig({
       }
     }
   }
-})
+}))

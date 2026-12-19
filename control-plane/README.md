@@ -44,3 +44,9 @@ protoc -Iapi/proto --go_out=control-plane --go_opt=module=$module \
 cd control-plane
 OPENVCP_TEST_LOOPBACK=1 go test ./...
 ```
+
+### Console durante a transição
+
+Com VITE_NATIVE_CLUSTER=true, a página Clusters exibe o inventário dos computes matriculados. A flag fica desativada por padrão. O proxy de desenvolvimento do Vite envia apenas /api/v1/cluster/nodes ao Manager Go, mantendo o cadastro de clusters e a autenticação no legado. Usar VITE_API_URL relativo e o mesmo domínio autorizado em laboratório. O Manager precisa validar os tokens dessa sessão com a mesma chave forte e base de identidades. Em produção o proxy HTTPS deve rotear o mesmo caminho explicitamente. Não encaminhar a porta gRPC ao navegador.
+
+As medições são atualizadas a cada 10 segundos. Ausência de permissão, falha da API e inventário vazio têm mensagens distintas. A tabela não exibe contadores para estados diferentes de ONLINE. O Manager não aparece como compute automaticamente.

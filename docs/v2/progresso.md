@@ -64,3 +64,7 @@
 - Checkpoint d147d6c aprovado na CI Alpine 50542367441. Adicionados contrato em api/proto, stubs, transporte mTLS e binário de compute no módulo control-plane, integração com Manager e scheduler, GET /api/v1/cluster/nodes, modelos OpenRC e job de teste em loopback. Configuração em control-plane/README.md. Sem alteração das VMs.
 - Testes Go com detector de corrida em loopback e go vet passaram. Verificados certificado ausente e URI não matriculada, replay, conflito de sequência, perda de saúde, seleção pelo scheduler com fixture e leituras reais do agente via TCP local. Builds locais, shell e leitura YAML passaram. go list não encontrou Incus no cliente novo.
 - A presença fica em memória. O agente não anuncia recursos alocáveis ou runtimes até existir contabilidade confiável. Pendente validar OpenRC em guest, rotação, persistência, integração com Engine e homologação nas VMs.
+
+## Fase 4 · visualização opcional
+
+- frontend/openvcp-ui adiciona ComputeNodes, testes de componente e integração na página Clusters. VITE_NATIVE_CLUSTER=true habilita a consulta administrativa e o proxy de desenvolvimento para a única rota nova. CI inclui Vitest e build com a flag ligada. Sem tráfego de produção modificado.

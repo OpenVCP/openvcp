@@ -94,4 +94,7 @@ jobs:
           persist-credentials: false
       - run: npm install --global pnpm@9
       - run: pnpm install --frozen-lockfile
+      - run: pnpm test
       - run: pnpm build
+        env:
+          VITE_NATIVE_CLUSTER: "true"

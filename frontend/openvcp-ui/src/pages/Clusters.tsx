@@ -6,6 +6,7 @@ import { ColumnType } from 'antd/es/table'
 import { api } from '../services/api'
 import { PageHeader } from '../components/PageHeader'
 import { EmptyState } from '../components/EmptyState'
+import { ComputeNodes } from '../components/ComputeNodes'
 
 interface Cluster {
   id: string
@@ -131,6 +132,7 @@ export function Clusters() {
           </Space>
         }
       />
+      {import.meta.env.VITE_NATIVE_CLUSTER === 'true' && <ComputeNodes />}
       <Card>
         <Table
           columns={columns}
