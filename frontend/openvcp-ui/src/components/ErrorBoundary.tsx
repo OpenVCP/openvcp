@@ -34,21 +34,21 @@ export class ErrorBoundary extends Component<Props, State> {
           flexDirection: 'column',
           alignItems: 'center',
           justifyContent: 'center',
-          background: '#1b2a32',
-          color: '#eaedf0',
+          background: 'var(--ovcp-bg)',
+          color: 'var(--ovcp-text)',
           fontFamily: 'Inter, sans-serif',
           padding: 24,
           textAlign: 'center',
         }}>
-          <h2 style={{ color: '#EA400D' }}>Something went wrong</h2>
+          <h2 style={{ color: 'var(--ovcp-error)' }}>Something went wrong</h2>
           <pre style={{
-            background: '#17242b',
-            border: '1px solid #21333b',
+            background: 'var(--ovcp-card)',
+            border: '1px solid var(--ovcp-border)',
             borderRadius: 3,
             padding: 16,
             maxWidth: 700,
             overflow: 'auto',
-            color: '#acbac3',
+            color: 'var(--ovcp-text-secondary)',
             fontSize: 13,
           }}>
             {this.state.error.message}
@@ -57,8 +57,8 @@ export class ErrorBoundary extends Component<Props, State> {
             onClick={() => window.location.reload()}
             style={{
               marginTop: 16,
-              background: '#4aaed9',
-              color: '#fff',
+              background: 'var(--ovcp-primary)',
+              color: 'var(--ovcp-bg)',
               border: 'none',
               borderRadius: 3,
               padding: '8px 20px',

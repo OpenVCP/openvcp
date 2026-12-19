@@ -21,3 +21,8 @@
 ## CI · primeira execução
 
 - A execução 50539361091 falhou ao resolver clippy via APK. Usar o provedor de cmd:cargo-clippy. Nos workflows ci.yml e release.yml, avaliar a presença de módulos após checkout e corrigir o YAML do passo manual de Terraform. Validação local dos três YAMLs com PyYAML. Nenhuma release disparada.
+
+## Fase 1 · Mineral Iris
+
+- CI Alpine nativa passou na execução 50539596924, commit 8201b28. Sem teste privilegiado. A CI de release não foi executada.
+- BRANDING.md, tema CSS, main.tsx, Tailwind e ErrorBoundary passam a compartilhar a paleta. Contraste calculado em sRGB, validação do lock e nova etapa de build na CI Alpine. Node indisponível localmente. Pendente revisão visual das telas e dos estilos locais.

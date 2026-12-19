@@ -2,9 +2,9 @@ name: OpenVCP native on Alpine
 on:
   push:
     branches: [refactor/openvcp-v2, main]
-    paths: ['control-plane/**', 'engine/**', 'Cargo.*', 'api/**', '.github/workflows/native.yml']
+    paths: ['control-plane/**', 'engine/**', 'Cargo.*', 'api/**', 'frontend/openvcp-ui/**', '.github/workflows/native.yml']
   pull_request:
-    paths: ['control-plane/**', 'engine/**', 'Cargo.*', 'api/**', '.github/workflows/native.yml']
+    paths: ['control-plane/**', 'engine/**', 'Cargo.*', 'api/**', 'frontend/openvcp-ui/**', '.github/workflows/native.yml']
   workflow_dispatch:
 
 permissions:
@@ -37,3 +37,17 @@ jobs:
           test "$status" -le 1
           grep -Fx 'linux-x86_64-musl-build=present' report
           grep -Fx 'alpine-release=present' report
+
+  ui:
+    runs-on: ubuntu-latest
+    container: node:22-alpine3.23
+    defaults:
+      run:
+        working-directory: frontend/openvcp-ui
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - run: npm install --global pnpm@9
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm build
