@@ -1,0 +1,24 @@
+#!/sbin/openrc-run
+
+description="OpenVCP Manager"
+command="/usr/sbin/openvcp-manager"
+command_user="openvcp:openvcp"
+command_background=true
+pidfile="/run/openvcp-manager.pid"
+retry="TERM/15/KILL/5"
+umask=027
+
+export OPENVCP_DATABASE_URL
+export OPENVCP_JWT_SECRET_FILE
+
+depend() {
+    need localmount
+    use net postgresql
+}
+
+start_pre() {
+    if [ -z "$OPENVCP_DATABASE_URL" ] || [ ! -s "$OPENVCP_JWT_SECRET_FILE" ]; then
+        eerror "Configure the database and JWT key file in /etc/conf.d/openvcp-manager"
+        return 1
+    fi
+}

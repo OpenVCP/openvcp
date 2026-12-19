@@ -1,0 +1,3 @@
+# Local peer authentication. Provision the matching read-only database role first.
+OPENVCP_DATABASE_URL="host=/run/postgresql dbname=openvcp user=openvcp"
+OPENVCP_JWT_SECRET_FILE="/etc/openvcp/manager.jwt"

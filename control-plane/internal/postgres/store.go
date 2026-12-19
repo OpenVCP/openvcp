@@ -150,3 +150,12 @@ func (s Store) TaskStatistics(ctx context.Context, scope api.Scope) (map[string]
 	result["byStatus"], result["byType"], result["byDay"], result["byStatusLast7Days"] = statuses, types, days, recent
 	return result, nil
 }
+
+// Ready verifies table privileges and essential columns without loading rows.
+func (s Store) Ready(ctx context.Context) error {
+	_, err := s.Pool.Exec(ctx, `SELECT u.password_hash,u.enabled,r.name,ur.user_id,h.auth_secret,
+ t.progress,e.severity,a.actor
+ FROM users u,roles r,user_roles ur,host h,task t,event e,audit_log a
+ WHERE false`)
+	return err
+}

@@ -2,9 +2,9 @@ name: OpenVCP native on Alpine
 on:
   push:
     branches: [refactor/openvcp-v2, main]
-    paths: ['control-plane/**', 'engine/**', 'Cargo.*', 'api/**', 'frontend/openvcp-ui/**', '.github/workflows/native.yml']
+    paths: ['control-plane/**', 'os/alpine/**', 'tests/alpine/**', 'engine/**', 'Cargo.*', 'api/**', 'frontend/openvcp-ui/**', '.github/workflows/native.yml']
   pull_request:
-    paths: ['control-plane/**', 'engine/**', 'Cargo.*', 'api/**', 'frontend/openvcp-ui/**', '.github/workflows/native.yml']
+    paths: ['control-plane/**', 'os/alpine/**', 'tests/alpine/**', 'engine/**', 'Cargo.*', 'api/**', 'frontend/openvcp-ui/**', '.github/workflows/native.yml']
   workflow_dispatch:
 
 permissions:
@@ -16,7 +16,7 @@ jobs:
     container: golang:1.26-alpine3.23
     steps:
       - name: Install Alpine build dependencies
-        run: apk add --no-cache git postgresql17 postgresql17-client cargo rust rustfmt cmd:cargo-clippy build-base
+        run: apk add --no-cache git curl openrc postgresql17 postgresql17-client cargo rust rustfmt cmd:cargo-clippy build-base
       - uses: actions/checkout@v4
         with:
           persist-credentials: false
@@ -35,6 +35,11 @@ jobs:
           migrate=backend/openvcp-manager/openvcp-database/src/main/resources/db/migration
           cat "$migrate"/V1__*.sql "$migrate"/V4__*.sql "$migrate"/V5__*.sql "$migrate"/V8__*.sql "$migrate"/V10__*.sql > /tmp/schema.sql
           (cd control-plane && go test -c -o /tmp/pg-test ./internal/postgres)
+          sh -n os/alpine/openrc/openvcp-manager.initd
+          sh -n os/alpine/openrc/openvcp-manager.confd
+          cp tests/alpine/manager-* /tmp/
+          addgroup -S openvcp
+          adduser -S -G openvcp -H openvcp
           cd /tmp
           su postgres -s /bin/sh -c '
             set -eu
@@ -44,7 +49,12 @@ jobs:
             trap "pg_ctl -m fast -w stop" EXIT
             psql -v ON_ERROR_STOP=1 -d postgres -f /tmp/schema.sql
             /tmp/pg-test -test.v -test.run ^TestPostgreSQL$
+            psql -v ON_ERROR_STOP=1 -d postgres -f /tmp/manager-role.sql
+            chmod 711 "$PGHOST"
+            trap - EXIT
           '
+          trap 'su postgres -s /bin/sh -c "pg_ctl -D $OPENVCP_TEST_SOCKET/data -m fast -w stop"' EXIT
+          su openvcp -s /bin/sh -c 'sh /tmp/manager-smoke.sh'
       - name: Rust engine
         run: |
           apk add --no-cache lxc-dev pkgconf qemu-system-x86_64

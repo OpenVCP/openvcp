@@ -54,3 +54,7 @@
 - Execução 50541549849 passou nos jobs Alpine e React, cobrindo as seis rotas em banco temporário. O modelo de cluster está em control-plane/openvcp-cluster e openvcp-scheduler. Apenas biblioteca, sem listener de rede ou gravação de alocações. O Manager continua restrito a HTTP local.
 - Testados TLS 1.3 mútuo com certificados efêmeros, URI matriculada e recusada, estado ONLINE/DEGRADED/OFFLINE/MAINTENANCE, repetição de heartbeat, seleção por capacidade e contenção de 16 reservas. go vet e go test locais passaram. go test -race -count=3 passou nos dois pacotes. Reservas pendentes e sequência se perdem ao encerrar o processo. Não usar para autorizar execução antes de persistir, auditar e reconciliar.
 - Proxmox em 19/12/2026, somente leitura. Três VMs continuam paradas. Catálogo PBS contém backups UTC de 2091 às 06h55m55, 2092 às 07h16m58 e 2093 às 07h18m11. Integridade e restauração não verificadas. RAM disponível 14 GiB. Não iniciar instalação ou mudança de discos sem aprovação da estratégia de preservação.
+
+## Alpine · serviço do Manager
+
+- Adicionados modelos .initd e .confd em os/alpine/openrc, sondas de vida e prontidão no Manager e teste do processo sem root em tests/alpine e .github/workflows/native.yml. Validada a sintaxe sh, go test e vet. Nenhum serviço instalado. Pendente validar o boot OpenRC e a identidade do SO em VM autorizada.

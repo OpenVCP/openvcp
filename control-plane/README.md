@@ -17,3 +17,9 @@ JWT de 15 minutos com sub, roles, iat, exp e uid. O algoritmo segue o compriment
 Sem associação de hosts a tenants, apenas ADMIN global pode listar. Não há cadastro automático em GET. A resposta usa o último inventário persistido com live=false e engineStatus=unknown. Sem credenciais ou URLs do driver. O teste de integração só roda com OPENVCP_TEST_SOCKET definido pela CI em cluster novo. Não usar essa variável com bancos persistentes.
 
 As rotas de histórico exigem ADMIN e leem task, event e audit_log das migrations V4 e V5. O limite aceito é de 1 a 500, com 50 tarefas e 100 eventos ou registros de auditoria por padrão. O campo successRate preserva a contagem da API v1. A agregação usa o fuso do PostgreSQL. Não há escrita de tarefas ou novos registros de auditoria nessa etapa.
+
+## OpenRC no Alpine
+
+Arquivos de homologação em os/alpine/openrc. O arquivo .initd corresponde a /etc/init.d/openvcp-manager (0755) e .confd a /etc/conf.d/openvcp-manager (0640). Ambos devem pertencer ao root, sem escrita pelo serviço. O executável fica em /usr/sbin/openvcp-manager, root:root 0755. Criar conta de sistema openvcp e grupo homônimo sem privilégios de login. Manter /etc/openvcp/manager.jwt fora do Git, legível apenas pelo root e grupo dedicado (0640). Validar o diretório do socket e a regra peer locais. O SQL de tests/alpine é exclusivo da CI.
+
+GET /health/live sinaliza processo ativo. GET /health/ready retorna 503 se a consulta de validação de esquema e acesso ao PostgreSQL falhar. Manter ambos em loopback. Na inicialização com banco indisponível o processo encerra com erro. O stop permite até 12 segundos para terminar requisições. A CI inicia o processo diretamente como openvcp, sem testar a sequência de boot do OpenRC.

@@ -61,7 +61,20 @@ func run(ctx context.Context) error {
 	if pool.Ping(startup) != nil {
 		return errors.New("PostgreSQL unavailable")
 	}
-	handler := api.New(service, store)
+	handler := http.NewServeMux()
+	handler.Handle("/api/v1/", api.New(service, store))
+	handler.HandleFunc("GET /health/live", func(w http.ResponseWriter, r *http.Request) {
+		_, _ = w.Write([]byte("ok\n"))
+	})
+	handler.HandleFunc("GET /health/ready", func(w http.ResponseWriter, r *http.Request) {
+		probe, cancel := context.WithTimeout(r.Context(), 2*time.Second)
+		defer cancel()
+		if err := store.Ready(probe); err != nil {
+			http.Error(w, "not ready", http.StatusServiceUnavailable)
+			return
+		}
+		_, _ = w.Write([]byte("ready\n"))
+	})
 	server := &http.Server{Addr: "127.0.0.1:8082", Handler: http.TimeoutHandler(handler, 10*time.Second, "request timeout"), ReadHeaderTimeout: 3 * time.Second, ReadTimeout: 5 * time.Second, WriteTimeout: 15 * time.Second, IdleTimeout: 60 * time.Second, MaxHeaderBytes: 32768}
 	stopped := make(chan error, 1)
 	go func() { stopped <- server.ListenAndServe() }()
