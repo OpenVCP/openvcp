@@ -26,3 +26,9 @@
 
 - CI Alpine nativa passou na execução 50539596924, commit 8201b28. Sem teste privilegiado. A CI de release não foi executada.
 - BRANDING.md, tema CSS, main.tsx, Tailwind e ErrorBoundary passam a compartilhar a paleta. Contraste calculado em sRGB, validação do lock e nova etapa de build na CI Alpine. Node indisponível localmente. Pendente revisão visual das telas e dos estilos locais.
+
+## Fase 1 · métricas nativas e build React
+
+- engine/openvcp-engine/src/main.rs e metrics.rs adicionam `cargo run --locked -p openvcp-engine -- metrics`. Leitura de /proc, sem Incus, de CPU lógica online, memória total, memória usada estimada por MemTotal menos MemAvailable e carga de um minuto. Mantidos nomes e labels Prometheus do agente. Não enviar ambas as fontes ao mesmo destino antes de comparar semântica e evitar duplicidade.
+- Três testes Rust, Clippy e leitura real local passaram. A coleta representa a visão de procfs, sem ajuste por cgroup. Integração OTLP e coleta por workload pendentes.
+- A CI 50540041622 passou no job nativo. O build da UI apontou apenas quatro imports Space não usados. As correções locais preexistentes de Compute, Memory, Pools e Quotas entram em commit separado. O workspace pnpm declara o pacote raiz desde 1ddb260.

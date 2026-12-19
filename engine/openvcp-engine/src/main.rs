@@ -1,4 +1,5 @@
 //! Offline compute-node diagnostics. Never open a device or change host state.
+mod metrics;
 use std::fs;
 use std::io;
 use std::os::unix::fs::{FileTypeExt, PermissionsExt};
@@ -48,8 +49,21 @@ fn checks(root: &Path) -> Vec<(&'static str, io::Result<bool>)> {
 }
 
 fn main() -> ExitCode {
-    if std::env::args_os().skip(1).collect::<Vec<_>>() != ["preflight"] {
-        eprintln!("usage: openvcp-engine preflight");
+    let args = std::env::args_os().skip(1).collect::<Vec<_>>();
+    if args == ["metrics"] {
+        return match metrics::collect(Path::new("/proc")) {
+            Ok(data) => {
+                print!("{data}");
+                ExitCode::SUCCESS
+            }
+            Err(e) => {
+                eprintln!("metrics: {e}");
+                ExitCode::FAILURE
+            }
+        };
+    }
+    if args != ["preflight"] {
+        eprintln!("usage: openvcp-engine preflight|metrics");
         return ExitCode::from(2);
     }
     let mut passed = true;
