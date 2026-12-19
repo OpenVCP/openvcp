@@ -43,3 +43,8 @@
 
 - engine/openvcp-engine/src/workload.rs, workload/qmp.rs, lxc.c, build.rs e manifestos. WorkloadDriver tem somente status. QemuDriver negocia QMP por /run/openvcp/qmp/<nome>.sock. LxcDriver com --features lxc usa a ABI da liblxc instalada e diretório /var/lib/openvcp/lxc. Reservar esses caminhos ao serviço, sem escrita por usuários de workload. Não há criação ou alteração de instâncias.
 - Seis testes Rust e Clippy passaram localmente sem a feature lxc. CI 50541039711 passou no React e nos testes Go, parou nos metadados VCS durante go build. Correção limitada ao caminho do checkout no job. Validação prevista de PostgreSQL efêmero, QEMU sem disco e sem KVM via TCG e caso de container ausente com liblxc. Nada disso comprova boot ou isolamento de workload real.
+
+## Fase 2 · histórico de operações
+
+- CI 50541266485 passou nos dois jobs, inclusive PostgreSQL temporário, consulta QMP real em TCG e vínculo liblxc com container ausente. Nenhuma VM do PVE foi acionada.
+- control-plane, api/openapi/v1.yaml e .github/workflows/native.yml adicionam GET de tasks, tasks/statistics, events e audit. RBAC comum, ordenação e limite por consulta. As séries usam uma consulta agregada. Mantido successRate como contagem por compatibilidade. Testes Go e vet locais passaram. Validar V4 e V5 na CI. Nenhum controller Java removido.

@@ -38,9 +38,7 @@ func (s Store) ListHosts(ctx context.Context, scope api.Scope) ([]api.Host, erro
  coalesce(memory_bytes,0),coalesce(zone,''),coalesce(description,''),coalesce(management_ip,''),
  coalesce(port,8445),coalesce(ssh_username,''),coalesce(auth_type,''),
  coalesce(btrim(auth_secret)<>'',false),coalesce(agent_version,''),coalesce(engine_version,''),registered_at
- FROM host WHERE EXISTS (SELECT 1 FROM users u JOIN user_roles ur ON u.id=ur.user_id
- JOIN roles r ON r.id=ur.role_id WHERE u.id=$1::uuid AND u.enabled AND r.name='ADMIN')
- ORDER BY name`, scope.Subject)
+ FROM host`+adminFilter+` ORDER BY name`, scope.Subject)
 	if err != nil {
 		return nil, err
 	}
@@ -57,4 +55,98 @@ func (s Store) ListHosts(ctx context.Context, scope api.Scope) ([]api.Host, erro
 		out = append(out, h)
 	}
 	return out, rows.Err()
+}
+
+// Select only the fields in the v1 DTOs. Table and column names never come
+// from the request. Keep the membership check inside each read snapshot.
+func (s Store) ListHistory(ctx context.Context, scope api.Scope, resource api.History, limit int) ([]map[string]any, error) {
+	if !scope.PlatformAdmin || scope.Subject == "" || limit < 1 || limit > 500 {
+		return nil, api.ErrForbidden
+	}
+	var query string
+	switch resource {
+	case api.Tasks:
+		query = `SELECT id::text, type,status,progress,target_name AS "targetName",target_type AS "targetType",error,created_at AS "createdAt" FROM task`
+	case api.Events:
+		query = `SELECT id::text, type,severity,source,message,target_name AS "targetName",created_at AS "createdAt" FROM event`
+	case api.Audit:
+		query = `SELECT id::text, actor,action,resource,outcome,created_at AS "timestamp" FROM audit_log`
+	default:
+		return nil, api.ErrForbidden
+	}
+	rows, err := s.Pool.Query(ctx, query+adminFilter+" ORDER BY created_at DESC,id DESC LIMIT $2", scope.Subject, limit)
+	if err != nil {
+		return nil, err
+	}
+	result, err := pgx.CollectRows(rows, pgx.RowToMap)
+	for _, row := range result {
+		for key, v := range row {
+			if v == nil {
+				delete(row, key)
+			}
+		}
+	}
+	return result, err
+}
+
+const adminFilter = ` WHERE EXISTS (SELECT 1 FROM users u JOIN user_roles ur ON u.id=ur.user_id
+ JOIN roles r ON r.id=ur.role_id WHERE u.id=$1::uuid AND u.enabled AND r.name='ADMIN')
+`
+
+// TaskStatistics computes the v1 series in one PostgreSQL statement, sharing
+// the same visibility snapshot and seven-day cutoff for all buckets.
+func (s Store) TaskStatistics(ctx context.Context, scope api.Scope) (map[string]any, error) {
+	if !scope.PlatformAdmin || scope.Subject == "" {
+		return nil, api.ErrForbidden
+	}
+	rows, err := s.Pool.Query(ctx, `
+ WITH visible AS (
+ SELECT status,type,created_at,created_at::date AS day FROM task`+adminFilter+`
+ )
+ SELECT grouping(status,type,day),coalesce(status,type,day::text,'null'),count(*),
+ count(*) FILTER(WHERE created_at >= now()-interval '7 days'),
+ count(*) FILTER(WHERE created_at > now()-interval '7 days')
+ FROM visible GROUP BY GROUPING SETS ((status),(type),(day))
+ ORDER BY 1, CASE WHEN grouping(type)=0 THEN count(*) END DESC,2`, scope.Subject)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	result := map[string]any{}
+	buckets := map[string]int64{}
+	var total, last int64
+	statuses, types, days, recent := []map[string]any{}, []map[string]any{}, []map[string]any{}, []map[string]any{}
+	for rows.Next() {
+		var group int
+		var name string
+		var n, since, after int64
+		if err := rows.Scan(&group, &name, &n, &since, &after); err != nil {
+			return nil, err
+		}
+		switch group {
+		case 3:
+			total += n
+			last += after
+			buckets[name] = n
+			statuses = append(statuses, map[string]any{"status": name, "count": n})
+			if since > 0 {
+				recent = append(recent, map[string]any{"status": name, "count": since})
+			}
+		case 5:
+			types = append(types, map[string]any{"type": name, "count": n})
+		case 6:
+			days = append(days, map[string]any{"date": name, "count": n})
+		}
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	for _, name := range []string{"success", "failed", "running", "pending", "cancelled"} {
+		result[name] = buckets[name]
+	}
+	result["total"], result["last7days"] = total, last
+	// Java v1 exposes a count under this key, not a percentage.
+	result["successRate"] = buckets["success"]
+	result["byStatus"], result["byType"], result["byDay"], result["byStatusLast7Days"] = statuses, types, days, recent
+	return result, nil
 }

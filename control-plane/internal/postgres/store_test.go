@@ -37,7 +37,7 @@ func TestPostgreSQL(t *testing.T) {
 			t.Fatal(err)
 		}
 	}
-	for _, name := range []string{"users", "roles", "user_roles", "host"} {
+	for _, name := range []string{"users", "roles", "user_roles", "host", "task", "event", "audit_log"} {
 		exec("CREATE TEMP TABLE " + name + " (LIKE public." + name + " INCLUDING ALL)")
 	}
 	password := rand.Text()
@@ -86,7 +86,26 @@ func TestPostgreSQL(t *testing.T) {
 	if strings.Contains(raw, secret) || !strings.Contains(raw, `"hasAuth":true`) || !strings.Contains(raw, `"memoryBytes":17179869184`) || !strings.Contains(raw, `"id":"compute"`) {
 		t.Fatal("host projection")
 	}
+	exec("INSERT INTO pg_temp.task(status,type,target_name,created_at) VALUES ('success','start','older',now()-interval '8 days'),('failed','start','latest',now())")
+	exec("INSERT INTO pg_temp.event(target_name) VALUES ('compute')")
+	exec("INSERT INTO pg_temp.audit_log(actor) VALUES ('alice')")
+	if data := call("GET", "tasks?limit=1", "", 200); !strings.Contains(data, `"targetName":"latest"`) || strings.Contains(data, "older") {
+		t.Fatal(data)
+	}
+	if data := call("GET", "events", "", 200); !strings.Contains(data, `"targetName":"compute"`) {
+		t.Fatal(data)
+	}
+	if data := call("GET", "audit", "", 200); !strings.Contains(data, `"actor":"alice"`) {
+		t.Fatal(data)
+	}
+	stats := call("GET", "tasks/statistics", "", 200)
+	for _, part := range []string{`"total":2`, `"last7days":1`, `"successRate":1`, `"byType":[{"count":2,"type":"start"}]`, `"byStatusLast7Days":[{"count":1,"status":"failed"}]`} {
+		if !strings.Contains(stats, part) {
+			t.Fatal(stats)
+		}
+	}
 	exec("DELETE FROM pg_temp.user_roles")
+	call("GET", "audit", "", 403)
 	call("GET", "hosts", "", 403)
 	exec("UPDATE pg_temp.users SET enabled=false")
 	call("GET", "hosts", "", 401)

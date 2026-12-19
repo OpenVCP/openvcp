@@ -47,16 +47,16 @@ func TestLoginAndRevocation(t *testing.T) {
 		t.Fatal(err)
 	}
 	key[0]++
-	scope, err := s.AuthorizeHosts(ctx, session.Token)
+	scope, err := s.AuthorizePlatform(ctx, session.Token)
 	if err != nil || !scope.PlatformAdmin || scope.Subject != "id" {
 		t.Fatal("missing scope", err)
 	}
 	m.a.User.Roles = nil
-	if _, err := s.AuthorizeHosts(ctx, session.Token); !errors.Is(err, api.ErrForbidden) {
+	if _, err := s.AuthorizePlatform(ctx, session.Token); !errors.Is(err, api.ErrForbidden) {
 		t.Fatal("revoked role accepted")
 	}
 	m.a.Enabled = false
-	if _, err := s.AuthorizeHosts(ctx, session.Token); !errors.Is(err, api.ErrCredentials) {
+	if _, err := s.AuthorizePlatform(ctx, session.Token); !errors.Is(err, api.ErrCredentials) {
 		t.Fatal("disabled user accepted")
 	}
 	if _, err := s.Login(ctx, "operator", password); !errors.Is(err, api.ErrCredentials) {
@@ -94,7 +94,7 @@ func TestLegacyClaims(t *testing.T) {
 			if err != nil {
 				t.Fatal(err)
 			}
-			if _, err = s.AuthorizeHosts(ctx, raw); !errors.Is(err, tc.want) {
+			if _, err = s.AuthorizePlatform(ctx, raw); !errors.Is(err, tc.want) {
 				t.Fatalf("%s: got %v want %v", method.Alg(), err, tc.want)
 			}
 		}

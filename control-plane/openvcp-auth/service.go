@@ -85,7 +85,7 @@ func (s *Service) Login(ctx context.Context, name, password string) (api.Session
 	return api.Session{Token: raw, User: account.User}, nil
 }
 
-func (s *Service) AuthorizeHosts(ctx context.Context, raw string) (api.Scope, error) {
+func (s *Service) AuthorizePlatform(ctx context.Context, raw string) (api.Scope, error) {
 	if len(raw) > 16384 {
 		return api.Scope{}, api.ErrCredentials
 	}

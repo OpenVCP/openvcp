@@ -22,7 +22,7 @@ func (f *fixture) Login(_ context.Context, u, p string) (Session, error) {
 	}
 	return Session{Token: "issued", User: User{ID: "1", Username: u}}, nil
 }
-func (f *fixture) AuthorizeHosts(_ context.Context, t string) (Scope, error) {
+func (f *fixture) AuthorizePlatform(_ context.Context, t string) (Scope, error) {
 	switch t {
 	case "valid":
 		return Scope{Subject: "1", PlatformAdmin: true}, nil
@@ -92,5 +92,45 @@ func TestHostView(t *testing.T) {
 	const want = `{"data":[{"id":"compute","name":"compute","status":"","cpuCores":0,"cpuThreads":0,"memoryBytes":17179869184,"zone":"","port":0,"hasAuth":true,"engineStatus":"","osName":"","osVersion":"","kernel":"","registeredAt":"","live":false}]}`
 	if w.Code != 200 || strings.TrimSpace(w.Body.String()) != want {
 		t.Error(w.Body)
+	}
+}
+
+func (f *fixture) ListHistory(_ context.Context, s Scope, resource History, limit int) ([]map[string]any, error) {
+	f.calls++
+	if !s.PlatformAdmin {
+		return nil, ErrForbidden
+	}
+	return []map[string]any{{"resource": resource, "limit": limit}}, nil
+}
+
+func (f *fixture) TaskStatistics(context.Context, Scope) (map[string]any, error) {
+	f.calls++
+	return map[string]any{"total": 0}, nil
+}
+func TestHistory(t *testing.T) {
+	for _, tc := range []struct {
+		path, token string
+		code        int
+		want        string
+	}{
+		{"tasks/statistics", "valid", 200, `"total":0`},
+		{"tasks/statistics", "denied", 403, "forbidden"},
+		{"tasks", "valid", 200, `"limit":50`},
+		{"audit", "valid", 200, `"limit":100`},
+		{"events?limit=200", "valid", 200, `"limit":200`},
+		{"events?limit=0", "valid", 400, "detail"},
+		{"events?limit=501", "valid", 400, "detail"},
+		{"tasks?limit=1&limit=2", "valid", 400, "detail"},
+		{"audit", "denied", 403, "forbidden"},
+		{"audit", "expired", 401, "unauthorized"},
+	} {
+		f := new(fixture)
+		r := httptest.NewRequest("GET", "/api/v1/"+tc.path, nil)
+		r.Header.Set("Authorization", "Bearer "+tc.token)
+		w := httptest.NewRecorder()
+		New(f, f).ServeHTTP(w, r)
+		if w.Code != tc.code || !strings.Contains(w.Body.String(), tc.want) || (tc.code != 200 && f.calls != 0) {
+			t.Errorf("%s: %d %s", tc.path, w.Code, w.Body)
+		}
 	}
 }

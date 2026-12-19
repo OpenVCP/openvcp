@@ -77,6 +77,133 @@ paths:
                   message: {type: string}
         '403': {description: Permissão insuficiente}
         '503': {description: Inventário ou autenticação indisponível}
+  /api/v1/tasks:
+    get:
+      operationId: listTasks
+      security: [{bearer: []}]
+      parameters:
+        - name: limit
+          in: query
+          schema: {type: integer, minimum: 1, maximum: 500, default: 50}
+      responses:
+        '200':
+          description: Histórico global para ADMIN, mais recentes primeiro
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                properties:
+                  data:
+                    type: array
+                    items: {$ref: '#/components/schemas/Task'}
+        '400': {description: Limite inválido}
+        '401': {description: Sessão inválida}
+        '403': {description: Permissão insuficiente}
+        '503': {description: Serviço indisponível}
+  /api/v1/events:
+    get:
+      operationId: listEvents
+      security: [{bearer: []}]
+      parameters:
+        - name: limit
+          in: query
+          schema: {type: integer, minimum: 1, maximum: 500, default: 100}
+      responses:
+        '200':
+          description: Histórico global para ADMIN, mais recentes primeiro
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                properties:
+                  data:
+                    type: array
+                    items: {$ref: '#/components/schemas/Event'}
+        '400': {description: Limite inválido}
+        '401': {description: Sessão inválida}
+        '403': {description: Permissão insuficiente}
+        '503': {description: Serviço indisponível}
+  /api/v1/audit:
+    get:
+      operationId: listAudit
+      security: [{bearer: []}]
+      parameters:
+        - name: limit
+          in: query
+          schema: {type: integer, minimum: 1, maximum: 500, default: 100}
+      responses:
+        '200':
+          description: Histórico global para ADMIN, mais recentes primeiro
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                properties:
+                  data:
+                    type: array
+                    items: {$ref: '#/components/schemas/Audit'}
+        '400': {description: Limite inválido}
+        '401': {description: Sessão inválida}
+        '403': {description: Permissão insuficiente}
+        '503': {description: Serviço indisponível}
+  /api/v1/tasks/statistics:
+    get:
+      operationId: taskStatistics
+      security: [{bearer: []}]
+      responses:
+        '200':
+          description: Estatísticas globais para ADMIN. successRate conserva a contagem de sucessos da v1.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                properties:
+                  data:
+                    type: object
+                    properties:
+                      total: {type: integer, format: int64}
+                      success: {type: integer, format: int64}
+                      failed: {type: integer, format: int64}
+                      running: {type: integer, format: int64}
+                      pending: {type: integer, format: int64}
+                      cancelled: {type: integer, format: int64}
+                      last7days: {type: integer, format: int64}
+                      successRate: {type: integer, format: int64}
+                      byType:
+                        type: array
+                        items:
+                          type: object
+                          properties:
+                            type: {type: string}
+                            count: {type: integer, format: int64}
+                      byStatus:
+                        type: array
+                        items:
+                          type: object
+                          properties:
+                            status: {type: string}
+                            count: {type: integer, format: int64}
+                      byStatusLast7Days:
+                        type: array
+                        items:
+                          type: object
+                          properties:
+                            status: {type: string}
+                            count: {type: integer, format: int64}
+                      byDay:
+                        type: array
+                        items:
+                          type: object
+                          properties:
+                            date: {type: string}
+                            count: {type: integer, format: int64}
+        '401': {description: Sessão inválida}
+        '403': {description: Permissão insuficiente}
+        '503': {description: Serviço indisponível}
 components:
   securitySchemes:
     bearer: {type: http, scheme: bearer, bearerFormat: JWT}
@@ -107,3 +234,33 @@ components:
         kernel: {type: string}
         registeredAt: {type: string}
         live: {type: boolean}
+    Task:
+      type: object
+      properties:
+        id: {type: string, format: uuid}
+        type: {type: string}
+        status: {type: string}
+        progress: {type: integer}
+        targetName: {type: string}
+        targetType: {type: string}
+        error: {type: string}
+        createdAt: {type: string, format: date-time}
+    Event:
+      type: object
+      properties:
+        id: {type: string, format: uuid}
+        type: {type: string}
+        severity: {type: string}
+        source: {type: string}
+        message: {type: string}
+        targetName: {type: string}
+        createdAt: {type: string, format: date-time}
+    Audit:
+      type: object
+      properties:
+        id: {type: string, format: uuid}
+        actor: {type: string}
+        action: {type: string}
+        resource: {type: string}
+        outcome: {type: string}
+        timestamp: {type: string, format: date-time}
