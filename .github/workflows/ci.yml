@@ -316,11 +316,11 @@ jobs:
       - name: Build Binaries
         working-directory: cli/openvcp-cli
         run: |
-          CGO_ENABLED=0 GOOS=linux GOARCH=amd64 go build -ldflags="-s -w" -o bin/openvcp-cli-linux-amd64 ./cmd/openvcp-cli
-          CGO_ENABLED=0 GOOS=linux GOARCH=arm64 go build -ldflags="-s -w" -o bin/openvcp-cli-linux-arm64 ./cmd/openvcp-cli
-          CGO_ENABLED=0 GOOS=windows GOARCH=amd64 go build -ldflags="-s -w" -o bin/openvcp-cli-windows-amd64.exe ./cmd/openvcp-cli
-          CGO_ENABLED=0 GOOS=darwin GOARCH=amd64 go build -ldflags="-s -w" -o bin/openvcp-cli-darwin-amd64 ./cmd/openvcp-cli
-          CGO_ENABLED=0 GOOS=darwin GOARCH=arm64 go build -ldflags="-s -w" -o bin/openvcp-cli-darwin-arm64 ./cmd/openvcp-cli
+          CGO_ENABLED=0 GOOS=linux GOARCH=amd64 go build -ldflags="-s -w" -o bin/ovc-linux-amd64 ./cmd/ovc
+          CGO_ENABLED=0 GOOS=linux GOARCH=arm64 go build -ldflags="-s -w" -o bin/ovc-linux-arm64 ./cmd/ovc
+          CGO_ENABLED=0 GOOS=windows GOARCH=amd64 go build -ldflags="-s -w" -o bin/ovc-windows-amd64.exe ./cmd/ovc
+          CGO_ENABLED=0 GOOS=darwin GOARCH=amd64 go build -ldflags="-s -w" -o bin/ovc-darwin-amd64 ./cmd/ovc
+          CGO_ENABLED=0 GOOS=darwin GOARCH=arm64 go build -ldflags="-s -w" -o bin/ovc-darwin-arm64 ./cmd/ovc
 
       - name: Upload Binaries
         uses: actions/upload-artifact@v4

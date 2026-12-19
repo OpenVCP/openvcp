@@ -2,9 +2,9 @@ name: OpenVCP native on Alpine
 on:
   push:
     branches: [refactor/openvcp-v2, main]
-    paths: ['control-plane/**', 'os/alpine/**', 'tests/alpine/**', 'engine/**', 'Cargo.*', 'api/**', 'frontend/openvcp-ui/**', '.github/workflows/native.yml']
+    paths: ['control-plane/**', 'cli/openvcp-cli/**', 'os/alpine/**', 'tests/alpine/**', 'engine/**', 'Cargo.*', 'api/**', 'frontend/openvcp-ui/**', '.github/workflows/native.yml']
   pull_request:
-    paths: ['control-plane/**', 'os/alpine/**', 'tests/alpine/**', 'engine/**', 'Cargo.*', 'api/**', 'frontend/openvcp-ui/**', '.github/workflows/native.yml']
+    paths: ['control-plane/**', 'cli/openvcp-cli/**', 'os/alpine/**', 'tests/alpine/**', 'engine/**', 'Cargo.*', 'api/**', 'frontend/openvcp-ui/**', '.github/workflows/native.yml']
   workflow_dispatch:
 
 permissions:
@@ -29,6 +29,14 @@ jobs:
           OPENVCP_TEST_LOOPBACK=1 go test ./...
           go build -o /tmp/openvcp-agent-native ./cmd/openvcp-agent
           go build -o /tmp/openvcp-manager ./openvcp-manager
+      - name: Openvcp CLI
+        working-directory: cli/openvcp-cli
+        run: |
+          test -z "$(gofmt -l .)"
+          go vet ./...
+          go test ./...
+          go build -o /tmp/ovc ./cmd/ovc
+          /tmp/ovc version
       - name: Exercise v1 with disposable PostgreSQL
         run: |
           export OPENVCP_TEST_SOCKET="$(mktemp -d /tmp/openvcp-pg.XXXXXXXX)"
@@ -78,9 +86,23 @@ jobs:
             test -S /run/openvcp/qmp/ci.sock && break
             sleep 1
           done
-          ./target/debug/openvcp-engine status qemu ci | grep -Ex 'prelaunch|paused'
+          mkdir -p /usr/libexec/openvcp
+          install -m755 ./target/debug/openvcp-engine /usr/libexec/openvcp/openvcp-engine
+          /tmp/ovc metrics | grep -F openvcp_host_memory_bytes
+          /tmp/ovc machine status ci | grep -Ex 'prelaunch|paused'
           if ./target/debug/openvcp-engine status lxc absent 2> /tmp/lxc-error; then exit 1; fi
           grep -F 'container not defined or inaccessible' /tmp/lxc-error
+
+      - name: Stage native programs
+        run: |
+          mkdir -p /tmp/openvcp-bin
+          cp /tmp/ovc /tmp/openvcp-agent-native /tmp/openvcp-manager target/debug/openvcp-engine /tmp/openvcp-bin/
+          strip /tmp/openvcp-bin/*
+      - uses: actions/upload-artifact@v4
+        with:
+          name: openvcp-programs
+          path: /tmp/openvcp-bin
+          retention-days: 2
 
   ui:
     runs-on: ubuntu-latest
@@ -98,3 +120,8 @@ jobs:
       - run: pnpm build
         env:
           VITE_NATIVE_CLUSTER: "true"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: openvcp-console
+          path: frontend/openvcp-ui/dist
+          retention-days: 2

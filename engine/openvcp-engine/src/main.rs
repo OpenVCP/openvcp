@@ -35,7 +35,10 @@ fn checks(root: &Path) -> Vec<(&'static str, io::Result<bool>)> {
         ),
         ("openrc", executable(root, "sbin/rc-service")),
         ("apk", executable(root, "sbin/apk")),
-        ("qemu", executable(root, "usr/bin/qemu-system-x86_64")),
+        (
+            "machine-engine",
+            executable(root, "usr/bin/qemu-system-x86_64"),
+        ),
         ("nft", executable(root, "usr/sbin/nft")),
         (
             "kvm-char-device",
@@ -81,7 +84,7 @@ fn main() -> ExitCode {
         };
     }
     if args != ["preflight"] {
-        eprintln!("usage: openvcp-engine preflight|metrics|status <qemu|lxc> <name>");
+        eprintln!("usage: openvcp-engine preflight|metrics|status <machine|container> <name>");
         return ExitCode::from(2);
     }
     let mut passed = true;

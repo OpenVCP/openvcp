@@ -80,11 +80,11 @@ build-agent:
 build-cli:
 	@echo "Building CLI..."
 	@cd cli/openvcp-cli && \
-	CGO_ENABLED=0 GOOS=linux GOARCH=amd64 go build -ldflags="-s -w -X main.version=$(VERSION)" -o bin/openvcp-cli-linux-amd64 ./cmd/openvcp-cli && \
-	CGO_ENABLED=0 GOOS=linux GOARCH=arm64 go build -ldflags="-s -w -X main.version=$(VERSION)" -o bin/openvcp-cli-linux-arm64 ./cmd/openvcp-cli && \
-	CGO_ENABLED=0 GOOS=windows GOARCH=amd64 go build -ldflags="-s -w -X main.version=$(VERSION)" -o bin/openvcp-cli-windows-amd64.exe ./cmd/openvcp-cli && \
-	CGO_ENABLED=0 GOOS=darwin GOARCH=amd64 go build -ldflags="-s -w -X main.version=$(VERSION)" -o bin/openvcp-cli-darwin-amd64 ./cmd/openvcp-cli && \
-	CGO_ENABLED=0 GOOS=darwin GOARCH=arm64 go build -ldflags="-s -w -X main.version=$(VERSION)" -o bin/openvcp-cli-darwin-arm64 ./cmd/openvcp-cli
+	CGO_ENABLED=0 GOOS=linux GOARCH=amd64 go build -ldflags="-s -w -X main.version=$(VERSION)" -o bin/ovc-linux-amd64 ./cmd/ovc && \
+	CGO_ENABLED=0 GOOS=linux GOARCH=arm64 go build -ldflags="-s -w -X main.version=$(VERSION)" -o bin/ovc-linux-arm64 ./cmd/ovc && \
+	CGO_ENABLED=0 GOOS=windows GOARCH=amd64 go build -ldflags="-s -w -X main.version=$(VERSION)" -o bin/ovc-windows-amd64.exe ./cmd/ovc && \
+	CGO_ENABLED=0 GOOS=darwin GOARCH=amd64 go build -ldflags="-s -w -X main.version=$(VERSION)" -o bin/ovc-darwin-amd64 ./cmd/ovc && \
+	CGO_ENABLED=0 GOOS=darwin GOARCH=arm64 go build -ldflags="-s -w -X main.version=$(VERSION)" -o bin/ovc-darwin-arm64 ./cmd/ovc
 
 build-terraform:
 	@echo "Building Terraform provider..."
@@ -148,7 +148,7 @@ clean:
 install:
 	@echo "Installing binaries..."
 	@sudo install -m 755 agent/openvcp-agent/bin/openvcp-agent-linux-amd64 /usr/local/bin/openvcp-agent
-	@sudo install -m 755 cli/openvcp-cli/bin/openvcp-cli-linux-amd64 /usr/local/bin/openvcp-cli
+	@sudo install -m 755 cli/openvcp-cli/bin/ovc-linux-amd64 /usr/local/bin/ovc
 	@sudo install -m 644 agent/openvcp-agent/scripts/openvcp-agent.service /etc/systemd/system/
 	@sudo install -m 644 agent/openvcp-agent/scripts/logrotate /etc/logrotate.d/openvcp-agent
 	@sudo systemctl daemon-reload
@@ -161,7 +161,7 @@ package: build
 		backend/openvcp-manager/openvcp-api-gateway/target/*.jar \
 		frontend/openvcp-ui/dist \
 		agent/openvcp-agent/bin/openvcp-agent-linux-amd64 \
-		cli/openvcp-cli/bin/openvcp-cli-linux-amd64 \
+		cli/openvcp-cli/bin/ovc-linux-amd64 \
 		terraform/terraform-provider-openvcp/terraform-provider-openvcp_linux_amd64 \
 		scripts/ \
 		README.md LICENSE

@@ -68,9 +68,9 @@ impl WorkloadDriver for LxcDriver {
 pub fn status(driver: &str, name: &str) -> io::Result<String> {
     let name = Name::parse(name)?;
     match driver {
-        "qemu" => QemuDriver.status(name),
+        "machine" | "qemu" => QemuDriver.status(name),
         #[cfg(feature = "lxc")]
-        "lxc" => LxcDriver.status(name),
+        "container" | "lxc" => LxcDriver.status(name),
         _ => Err(io::Error::new(
             io::ErrorKind::Unsupported,
             "driver unavailable",

@@ -153,7 +153,7 @@ fi
 log_info "Building CLI..."
 cd "$REPO_ROOT/cli/openvcp-cli"
 if [[ -f go.mod ]]; then
-    go build -o bin/openvcp-cli ./cmd/openvcp-cli
+    go build -o bin/ovc ./cmd/ovc
 fi
 
 # Build Terraform provider

@@ -19,6 +19,7 @@ pid=$!
 base=http://127.0.0.1:8082
 curl -fsS --retry 5 --retry-connrefused --retry-delay 1 "$base/health/live" | grep -Fx ok
 curl -fsS "$base/health/ready" | grep -Fx ready
+/tmp/ovc health | grep -Fx "ready ready"
 test "$(curl -s -o /dev/null -w '%{http_code}' "$base/api/v1/hosts")" = 401
 test "$(curl -s -o /dev/null -w '%{http_code}' -H 'Content-Type: application/json' -d '{"username":"absent","password":"invalid"}' "$base/api/v1/auth/login")" = 401
 kill -TERM "$pid"
