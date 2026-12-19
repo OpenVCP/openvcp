@@ -1,0 +1,31 @@
+name: Openvcp kernel
+on:
+  push:
+    branches: [refactor/openvcp-v2, main]
+    paths: ['os/kernel/**', '.github/workflows/kernel.yml']
+  pull_request:
+    paths: ['os/kernel/**', '.github/workflows/kernel.yml']
+  workflow_dispatch:
+    inputs:
+      compile:
+        description: Build the kernel image and modules
+        type: boolean
+        default: false
+permissions:
+  contents: read
+jobs:
+  kernel:
+    runs-on: ubuntu-latest
+    container: alpine:3.23
+    timeout-minutes: 180
+    steps:
+      - run: apk add --no-cache git curl build-base bash bc bison flex perl linux-headers openssl-dev elfutils-dev gmp-dev mpc1-dev mpfr-dev zstd pahole python3 diffutils findutils xz tar patch coreutils sed kmod
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - run: os/kernel/build.sh "${{ inputs.compile && 'build' || 'check' }}" /tmp/openvcp-kernel
+      - uses: actions/upload-artifact@v4
+        with:
+          name: openvcp-kernel-x86_64
+          path: /tmp/openvcp-kernel
+          retention-days: 7
