@@ -1,0 +1,39 @@
+name: OpenVCP native on Alpine
+on:
+  push:
+    branches: [refactor/openvcp-v2, main]
+    paths: ['control-plane/**', 'engine/**', 'Cargo.*', 'api/**', '.github/workflows/native.yml']
+  pull_request:
+    paths: ['control-plane/**', 'engine/**', 'Cargo.*', 'api/**', '.github/workflows/native.yml']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  native:
+    runs-on: ubuntu-latest
+    container: alpine:3.23
+    steps:
+      - name: Install Alpine build dependencies
+        run: apk add --no-cache git go cargo rust rustfmt clippy build-base
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Go control plane
+        working-directory: control-plane
+        run: |
+          test -z "$(gofmt -l .)"
+          go vet ./...
+          go test ./...
+      - name: Rust engine
+        run: |
+          cargo fmt --all --check
+          cargo clippy --locked --all-targets -- -D warnings
+          cargo test --locked
+          cargo build --locked
+          status=0
+          ./target/debug/openvcp-engine preflight > report || status=$?
+          test "$status" -le 1
+          grep -Fx 'linux-x86_64-musl-build=present' report
+          grep -Fx 'alpine-release=present' report

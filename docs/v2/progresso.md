@@ -11,3 +11,9 @@
 - api/openapi/v1.yaml e control-plane/openvcp-api descrevem e exercitam login e listagem de hosts. Testes Go com doubles locais e go vet passaram com cache isolado em /tmp. YAML carregado com PyYAML.
 - Sem listener ou troca de tráfego. Auth e Inventory ainda precisam de implementações reais. GET /hosts em Go devolve lista vazia sem cadastrar o host local automaticamente. A decisão de bootstrap explícito requer validação antes do corte. Login limita o corpo a 16 KiB e unifica recusas de credenciais.
 - Próxima validação de paridade em ambiente descartável com Java, PostgreSQL e frontend. Confirmar também o tratamento de campos opcionais e a política de leitura entre tenants.
+
+## Fase 1 · Engine
+
+- Cargo.toml, Cargo.lock, engine/openvcp-engine e .github/workflows/native.yml. Diagnóstico somente de leitura com `cargo run --locked -p openvcp-engine -- preflight`. Código 0 indica presença dos pré-requisitos sondados, 1 indica falta ou erro e 2 indica uso incorreto.
+- cargo fmt, cargo test e cargo clippy passaram localmente em GNU/Linux. O diagnóstico no sandbox retornou 1 como esperado, com cgroups e namespaces visíveis, sem Alpine, musl, OpenRC, APK ou dispositivo KVM visível. Esse ambiente não representa os computes.
+- CI proposta em Alpine 3.23, versão de teste sem decisão de instalação. Validar resultado remoto. O diagnóstico não abre /dev/kvm, não comprova permissões ou delegação, nem testa liblxc. Próximos passos incluem validar headers e vínculo liblxc no Alpine e comparar contratos REST com o Java.

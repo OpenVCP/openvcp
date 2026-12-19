@@ -1,0 +1,101 @@
+//! Offline compute-node diagnostics. Never open a device or change host state.
+use std::fs;
+use std::io;
+use std::os::unix::fs::{FileTypeExt, PermissionsExt};
+use std::path::Path;
+use std::process::ExitCode;
+
+fn controllers(root: &Path) -> io::Result<bool> {
+    let text = fs::read_to_string(root.join("sys/fs/cgroup/cgroup.controllers"))?;
+    Ok(["cpu", "memory", "pids"]
+        .iter()
+        .all(|name| text.split_whitespace().any(|item| item == *name)))
+}
+
+fn executable(root: &Path, path: &str) -> io::Result<bool> {
+    let meta = fs::metadata(root.join(path))?;
+    Ok(meta.is_file() && meta.permissions().mode() & 0o111 != 0)
+}
+
+fn checks(root: &Path) -> Vec<(&'static str, io::Result<bool>)> {
+    let mut results = vec![
+        (
+            "linux-x86_64-musl-build",
+            Ok(cfg!(all(
+                target_os = "linux",
+                target_arch = "x86_64",
+                target_env = "musl"
+            ))),
+        ),
+        (
+            "alpine-release",
+            root.join("etc/alpine-release").try_exists(),
+        ),
+        ("openrc", executable(root, "sbin/rc-service")),
+        ("apk", executable(root, "sbin/apk")),
+        ("qemu", executable(root, "usr/bin/qemu-system-x86_64")),
+        ("nft", executable(root, "usr/sbin/nft")),
+        (
+            "kvm-char-device",
+            fs::metadata(root.join("dev/kvm")).map(|m| m.file_type().is_char_device()),
+        ),
+        ("cgroup-v2-cpu-memory-pids", controllers(root)),
+    ];
+    for ns in ["user", "net", "pid", "mnt", "uts", "ipc", "cgroup"] {
+        results.push((ns, root.join("proc/self/ns").join(ns).try_exists()));
+    }
+    results
+}
+
+fn main() -> ExitCode {
+    if std::env::args_os().skip(1).collect::<Vec<_>>() != ["preflight"] {
+        eprintln!("usage: openvcp-engine preflight");
+        return ExitCode::from(2);
+    }
+    let mut passed = true;
+    for (name, result) in checks(Path::new("/")) {
+        let status = match result {
+            Ok(true) => "present",
+            Ok(false) => "missing",
+            Err(e) if e.kind() == io::ErrorKind::NotFound => "missing",
+            Err(e) => {
+                eprintln!("{name}: {e}");
+                "unknown"
+            }
+        };
+        println!("{name}={status}");
+        passed &= status == "present";
+    }
+    if passed {
+        ExitCode::SUCCESS
+    } else {
+        ExitCode::FAILURE
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    #[test]
+    fn rejects_incomplete_node_and_regular_kvm_file() -> io::Result<()> {
+        let root = std::env::temp_dir().join(format!("openvcp-test-{}", std::process::id()));
+        fs::create_dir(&root)?;
+        let dir = root.join("sys/fs/cgroup");
+        fs::create_dir_all(&dir)?;
+        let file = dir.join("cgroup.controllers");
+        assert_eq!(
+            controllers(&root).unwrap_err().kind(),
+            io::ErrorKind::NotFound
+        );
+        fs::write(&file, "cpuset memory pids")?;
+        assert!(!controllers(&root)?);
+        fs::write(&file, "memory cpu io pids\n")?;
+        assert!(controllers(&root)?);
+        fs::create_dir(root.join("dev"))?;
+        fs::write(root.join("dev/kvm"), "")?;
+        assert!(checks(&root)
+            .iter()
+            .any(|(key, value)| *key == "kvm-char-device" && matches!(value, Ok(false))));
+        fs::remove_dir_all(root)
+    }
+}
