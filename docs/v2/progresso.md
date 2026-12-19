@@ -38,3 +38,8 @@
 - control-plane/openvcp-manager, openvcp-auth, openvcp-api e internal/postgres usam Go 1.26, pgxpool, bcrypt e golang-jwt. Mantidas tabelas Flyway V1, V8 e V10. Sem escrita de domínio ou alteração de migrations. Ver [guia de validação](../../control-plane/README.md).
 - go test e go vet locais passaram com Go 1.26.12. PostgreSQL local ausente, integração configurada em .github/workflows/native.yml para cluster efêmero com peer, sem TCP e sem a seed V2.
 - Inventário global restrito ao ADMIN atual e no JWT. Sem associação host–tenant no esquema. Não encaminhar tráfego até comparar com o Java, verificar as permissões, proteger a borda e resolver diferenças de inventário ao vivo.
+
+## Fase 3 · consulta local de estado
+
+- engine/openvcp-engine/src/workload.rs, workload/qmp.rs, lxc.c, build.rs e manifestos. WorkloadDriver tem somente status. QemuDriver negocia QMP por /run/openvcp/qmp/<nome>.sock. LxcDriver com --features lxc usa a ABI da liblxc instalada e diretório /var/lib/openvcp/lxc. Reservar esses caminhos ao serviço, sem escrita por usuários de workload. Não há criação ou alteração de instâncias.
+- Seis testes Rust e Clippy passaram localmente sem a feature lxc. CI 50541039711 passou no React e nos testes Go, parou nos metadados VCS durante go build. Correção limitada ao caminho do checkout no job. Validação prevista de PostgreSQL efêmero, QEMU sem disco e sem KVM via TCG e caso de container ausente com liblxc. Nada disso comprova boot ou isolamento de workload real.

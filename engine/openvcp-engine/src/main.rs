@@ -1,5 +1,6 @@
 //! Offline compute-node diagnostics. Never open a device or change host state.
 mod metrics;
+mod workload;
 use std::fs;
 use std::io;
 use std::os::unix::fs::{FileTypeExt, PermissionsExt};
@@ -50,6 +51,23 @@ fn checks(root: &Path) -> Vec<(&'static str, io::Result<bool>)> {
 
 fn main() -> ExitCode {
     let args = std::env::args_os().skip(1).collect::<Vec<_>>();
+    if let [cmd, driver, name] = args.as_slice() {
+        if cmd == "status" {
+            return match workload::status(
+                driver.to_str().unwrap_or_default(),
+                name.to_str().unwrap_or_default(),
+            ) {
+                Ok(state) => {
+                    println!("{state}");
+                    ExitCode::SUCCESS
+                }
+                Err(e) => {
+                    eprintln!("status: {e}");
+                    ExitCode::FAILURE
+                }
+            };
+        }
+    }
     if args == ["metrics"] {
         return match metrics::collect(Path::new("/proc")) {
             Ok(data) => {
@@ -63,7 +81,7 @@ fn main() -> ExitCode {
         };
     }
     if args != ["preflight"] {
-        eprintln!("usage: openvcp-engine preflight|metrics");
+        eprintln!("usage: openvcp-engine preflight|metrics|status <qemu|lxc> <name>");
         return ExitCode::from(2);
     }
     let mut passed = true;

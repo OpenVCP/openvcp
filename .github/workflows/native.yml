@@ -23,6 +23,7 @@ jobs:
       - name: Go control plane
         working-directory: control-plane
         run: |
+          git config --global --add safe.directory "$GITHUB_WORKSPACE"
           test -z "$(gofmt -l .)"
           go vet ./...
           go test ./...
@@ -46,15 +47,30 @@ jobs:
           '
       - name: Rust engine
         run: |
+          apk add --no-cache lxc-dev pkgconf qemu-system-x86_64
           cargo fmt --all --check
-          cargo clippy --locked --all-targets -- -D warnings
-          cargo test --locked
-          cargo build --locked
+          cargo clippy --locked --all-features --all-targets -- -D warnings
+          cargo test --locked --all-features
+          cargo build --locked --all-features
           status=0
           ./target/debug/openvcp-engine preflight > report || status=$?
           test "$status" -le 1
           grep -Fx 'linux-x86_64-musl-build=present' report
           grep -Fx 'alpine-release=present' report
+
+      - name: Query real QMP with TCG and load liblxc
+        run: |
+          mkdir -p /run/openvcp/qmp /var/lib/openvcp/lxc
+          qemu-system-x86_64 -machine none,accel=tcg -S -nodefaults -display none -monitor none -nic none -qmp unix:/run/openvcp/qmp/ci.sock,server=on,wait=off &
+          pid=$!
+          trap 'kill "$pid" 2>/dev/null || true' EXIT
+          for i in 1 2 3 4 5; do
+            test -S /run/openvcp/qmp/ci.sock && break
+            sleep 1
+          done
+          ./target/debug/openvcp-engine status qemu ci | grep -Ex 'prelaunch|paused'
+          if ./target/debug/openvcp-engine status lxc absent 2> /tmp/lxc-error; then exit 1; fi
+          grep -F 'container not defined or inaccessible' /tmp/lxc-error
 
   ui:
     runs-on: ubuntu-latest
