@@ -55,13 +55,16 @@ type hostView struct {
 	Host
 }
 
-// Auth verifies credentials and resolves the subject and tenant from a signed
+// Auth verifies credentials and resolves the subject and scope from a signed
 // token. AuthorizeHosts must enforce host read permission before any lookup.
 type Auth interface {
 	Login(ctx context.Context, username, password string) (Session, error)
 	AuthorizeHosts(ctx context.Context, token string) (Scope, error)
 }
-type Scope struct{ Subject, Tenant string }
+type Scope struct {
+	Subject       string
+	PlatformAdmin bool
+}
 type Inventory interface {
 	ListHosts(context.Context, Scope) ([]Host, error)
 }
@@ -104,7 +107,7 @@ func New(auth Auth, inventory Inventory) http.Handler {
 		case errors.Is(err, ErrForbidden):
 			reply(w, 403, map[string]string{"error": "forbidden"})
 			return
-		case err != nil || scope.Subject == "" || scope.Tenant == "":
+		case err != nil || scope.Subject == "" || !scope.PlatformAdmin:
 			unavailable(w)
 			return
 		}

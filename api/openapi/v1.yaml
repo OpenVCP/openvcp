@@ -50,6 +50,7 @@ paths:
   /api/v1/hosts:
     get:
       operationId: listHosts
+      description: Acesso global limitado a ADMIN. A implementação Go retorna o inventário persistido sem registrar hosts.
       security:
         - bearer: []
       responses:

@@ -32,3 +32,9 @@
 - engine/openvcp-engine/src/main.rs e metrics.rs adicionam `cargo run --locked -p openvcp-engine -- metrics`. Leitura de /proc, sem Incus, de CPU lógica online, memória total, memória usada estimada por MemTotal menos MemAvailable e carga de um minuto. Mantidos nomes e labels Prometheus do agente. Não enviar ambas as fontes ao mesmo destino antes de comparar semântica e evitar duplicidade.
 - Três testes Rust, Clippy e leitura real local passaram. A coleta representa a visão de procfs, sem ajuste por cgroup. Integração OTLP e coleta por workload pendentes.
 - A CI 50540041622 passou no job nativo. O build da UI apontou apenas quatro imports Space não usados. As correções locais preexistentes de Compute, Memory, Pools e Quotas entram em commit separado. O workspace pnpm declara o pacote raiz desde 1ddb260.
+
+## Fase 2 · Manager em Go
+
+- control-plane/openvcp-manager, openvcp-auth, openvcp-api e internal/postgres usam Go 1.26, pgxpool, bcrypt e golang-jwt. Mantidas tabelas Flyway V1, V8 e V10. Sem escrita de domínio ou alteração de migrations. Ver [guia de validação](../../control-plane/README.md).
+- go test e go vet locais passaram com Go 1.26.12. PostgreSQL local ausente, integração configurada em .github/workflows/native.yml para cluster efêmero com peer, sem TCP e sem a seed V2.
+- Inventário global restrito ao ADMIN atual e no JWT. Sem associação host–tenant no esquema. Não encaminhar tráfego até comparar com o Java, verificar as permissões, proteger a borda e resolver diferenças de inventário ao vivo.

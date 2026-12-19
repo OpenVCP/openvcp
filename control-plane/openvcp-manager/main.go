@@ -1,0 +1,76 @@
+// Command openvcp-manager serves the staged v1 routes on loopback only.
+package main
+
+import (
+	"context"
+	"errors"
+	"log/slog"
+	"net/http"
+	"os"
+	"os/signal"
+	"strings"
+	"syscall"
+	"time"
+
+	"github.com/jackc/pgx/v5/pgxpool"
+	"github.com/rsdenck/openvcp/control-plane/internal/postgres"
+	api "github.com/rsdenck/openvcp/control-plane/openvcp-api"
+	auth "github.com/rsdenck/openvcp/control-plane/openvcp-auth"
+)
+
+func main() {
+	ctx, cancel := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
+	defer cancel()
+	if err := run(ctx); err != nil {
+		slog.Error("manager failed", "reason", err)
+		os.Exit(1)
+	}
+}
+
+func run(ctx context.Context) error {
+	key, err := os.ReadFile(os.Getenv("OPENVCP_JWT_SECRET_FILE"))
+	if err != nil {
+		return errors.New("cannot read OPENVCP_JWT_SECRET_FILE")
+	}
+	dsn := os.Getenv("OPENVCP_DATABASE_URL")
+	if dsn == "" {
+		return errors.New("missing OPENVCP_DATABASE_URL")
+	}
+	config, err := pgxpool.ParseConfig(dsn)
+	if err != nil {
+		return errors.New("invalid PostgreSQL configuration")
+	}
+	conn := config.ConnConfig
+	if len(conn.Fallbacks) > 0 || (!strings.HasPrefix(conn.Host, "/") && (conn.TLSConfig == nil || conn.TLSConfig.InsecureSkipVerify)) {
+		return errors.New("use a local PostgreSQL socket or a single TLS endpoint with sslmode=verify-full")
+	}
+	conn.ConnectTimeout = 5 * time.Second
+	config.MaxConns = 8
+	pool, err := pgxpool.NewWithConfig(ctx, config)
+	if err != nil {
+		return errors.New("cannot initialize PostgreSQL pool")
+	}
+	defer pool.Close()
+	store := postgres.Store{Pool: pool}
+	service, err := auth.New(store, []byte(strings.TrimRight(string(key), "\r\n")))
+	if err != nil {
+		return err
+	}
+	startup, done := context.WithTimeout(ctx, 5*time.Second)
+	defer done()
+	if pool.Ping(startup) != nil {
+		return errors.New("PostgreSQL unavailable")
+	}
+	handler := api.New(service, store)
+	server := &http.Server{Addr: "127.0.0.1:8082", Handler: http.TimeoutHandler(handler, 10*time.Second, "request timeout"), ReadHeaderTimeout: 3 * time.Second, ReadTimeout: 5 * time.Second, WriteTimeout: 15 * time.Second, IdleTimeout: 60 * time.Second, MaxHeaderBytes: 32768}
+	stopped := make(chan error, 1)
+	go func() { stopped <- server.ListenAndServe() }()
+	select {
+	case err := <-stopped:
+		return err
+	case <-ctx.Done():
+		shutdown, cancel := context.WithTimeout(context.Background(), 12*time.Second)
+		defer cancel()
+		return server.Shutdown(shutdown)
+	}
+}

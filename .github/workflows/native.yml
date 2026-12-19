@@ -13,10 +13,10 @@ permissions:
 jobs:
   native:
     runs-on: ubuntu-latest
-    container: alpine:3.23
+    container: golang:1.26-alpine3.23
     steps:
       - name: Install Alpine build dependencies
-        run: apk add --no-cache git go cargo rust rustfmt cmd:cargo-clippy build-base
+        run: apk add --no-cache git postgresql17 postgresql17-client cargo rust rustfmt cmd:cargo-clippy build-base
       - uses: actions/checkout@v4
         with:
           persist-credentials: false
@@ -26,6 +26,24 @@ jobs:
           test -z "$(gofmt -l .)"
           go vet ./...
           go test ./...
+          go build -o /tmp/openvcp-manager ./openvcp-manager
+      - name: Exercise v1 with disposable PostgreSQL
+        run: |
+          export OPENVCP_TEST_SOCKET="$(mktemp -d /tmp/openvcp-pg.XXXXXXXX)"
+          chown postgres "$OPENVCP_TEST_SOCKET"
+          migrate=backend/openvcp-manager/openvcp-database/src/main/resources/db/migration
+          cat "$migrate"/V1__*.sql "$migrate"/V8__*.sql "$migrate"/V10__*.sql > /tmp/schema.sql
+          (cd control-plane && go test -c -o /tmp/pg-test ./internal/postgres)
+          cd /tmp
+          su postgres -s /bin/sh -c '
+            set -eu
+            export PGHOST="$OPENVCP_TEST_SOCKET" PGDATA="$OPENVCP_TEST_SOCKET/data"
+            initdb --auth-local=peer --auth-host=reject -D "$PGDATA"
+            pg_ctl -o "-k $PGHOST -c listen_addresses=" -w start
+            trap "pg_ctl -m fast -w stop" EXIT
+            psql -v ON_ERROR_STOP=1 -d postgres -f /tmp/schema.sql
+            /tmp/pg-test -test.v -test.run ^TestPostgreSQL$
+          '
       - name: Rust engine
         run: |
           cargo fmt --all --check

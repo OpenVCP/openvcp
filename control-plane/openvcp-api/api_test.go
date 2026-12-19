@@ -25,7 +25,7 @@ func (f *fixture) Login(_ context.Context, u, p string) (Session, error) {
 func (f *fixture) AuthorizeHosts(_ context.Context, t string) (Scope, error) {
 	switch t {
 	case "valid":
-		return Scope{"1", "tenant-a"}, nil
+		return Scope{Subject: "1", PlatformAdmin: true}, nil
 	case "denied":
 		return Scope{}, ErrForbidden
 	case "empty":
@@ -37,7 +37,7 @@ func (f *fixture) AuthorizeHosts(_ context.Context, t string) (Scope, error) {
 }
 func (f *fixture) ListHosts(_ context.Context, s Scope) ([]Host, error) {
 	f.calls++
-	if s != (Scope{"1", "tenant-a"}) {
+	if s != (Scope{Subject: "1", PlatformAdmin: true}) {
 		return nil, errors.New("wrong scope")
 	}
 	return f.hosts, nil
