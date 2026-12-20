@@ -17,6 +17,9 @@
   `TaskController.java` foram removidos. O Manager Go já fornecia esses
   envelopes e estatísticas a partir do PostgreSQL, com limites e autorização
   cobertos por testes.
+- Terceiro lote: `MetricsController.java` foi removido. Era um proxy Spring
+  incompatível com o serviço Go de observabilidade; a coleta local permanece
+  no Engine Rust, sem dependência Java.
 - A matriz completa da retirada Java está em [java-migration.md](java-migration.md).
   DHCP/DNS/NAT/VLAN/bond/VXLAN/OVS/OVN e mutações destrutivas de disco continuam
   explicitamente fora do escopo nativo até haver paridade testada.

@@ -19,6 +19,7 @@ de compatibilidade até que cada rota tenha uma implementação nativa testada.
 | `GET /api/v1/audit` | Store PostgreSQL + API Go | IMPLEMENTED; controller Java removido |
 | `GET /api/v1/events` | Store PostgreSQL + API Go | IMPLEMENTED; controller Java removido |
 | `GET /api/v1/tasks` e `/statistics` | Store PostgreSQL + API Go | IMPLEMENTED; controller Java removido |
+| `/api/v1/metrics` proxy | Engine Rust/serviço Go de observabilidade | Java removido; proxy legado estava incompatível |
 
 ## Fronteira de segurança
 
@@ -58,3 +59,7 @@ Loopback é recusado. O papel SQL aceita apenas os alvos e resultados previstos.
   removidos no lote seguinte. Os contratos de leitura são servidos pelo
   Manager Go com o mesmo envelope `data`, limites de 1–500 e consultas SQL
   parametrizadas.
+- `MetricsController.java` foi removido por ser somente um proxy Spring para
+  observabilidade e por expor uma rota incompatível com o contrato Gin atual.
+  Métricas do host são coletadas nativamente por `openvcp-engine metrics`; as
+  consultas históricas continuam no appliance de observabilidade Go.
