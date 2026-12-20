@@ -145,7 +145,9 @@ func WithFabric(auth Auth, inventory Inventory, nodes Nodes, disks DiskReader, f
 	}
 	protected("GET /api/v1/networks/interfaces", fabric.list("interfaces"))
 	protected("GET /api/v1/networks", fabric.list("networks"))
+	protected("GET /api/v1/networks/{name}", fabric.detail("networks"))
 	protected("GET /api/v1/storage-pools", fabric.list("pools"))
+	protected("GET /api/v1/storage-pools/{name}", fabric.detail("pools"))
 	protected("POST /api/v1/networks", fabric.create("switch"))
 	protected("POST /api/v1/storage-pools", fabric.create("pool"))
 	protected("GET /api/v1/disks", diskHandler(disks))

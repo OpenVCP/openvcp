@@ -165,6 +165,7 @@ su openvcp-agent -s /bin/sh -c '
     grep -q "HTTP 409" /run/cli-test/conflict
     ovc st pool list --output json | grep -q lab
     ovc audit list --output json | grep -q pool.create
+    /session-probe fabric
     echo "Openvcp local pool and audit passed"
     for i in $(seq 1 30); do
         ovc ns list --output json > /run/cli-test/nodes

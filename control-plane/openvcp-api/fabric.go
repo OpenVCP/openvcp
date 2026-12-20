@@ -17,6 +17,11 @@ type Fabric struct {
 
 var localName = regexp.MustCompile("^[a-z][a-z0-9-]{0,9}$")
 
+// fabricReport accepts only the engine inventory envelope {"data":[...]}.
+type fabricReport struct {
+	Data []json.RawMessage `json:"data"`
+}
+
 func (f Fabric) list(kind string) func(http.ResponseWriter, *http.Request, Scope) {
 	return func(w http.ResponseWriter, r *http.Request, _ Scope) {
 		if f.Inventory == nil {
@@ -29,6 +34,44 @@ func (f Fabric) list(kind string) func(http.ResponseWriter, *http.Request, Scope
 			return
 		}
 		reply(w, 200, payload)
+	}
+}
+
+// detail serves one managed resource filtered from the same engine inventory
+// used by list. The client-supplied name never reaches the Engine process.
+func (f Fabric) detail(kind string) func(http.ResponseWriter, *http.Request, Scope) {
+	return func(w http.ResponseWriter, r *http.Request, _ Scope) {
+		name := r.PathValue("name")
+		if !localName.MatchString(name) {
+			reply(w, 400, map[string]string{"detail": "Invalid name"})
+			return
+		}
+		if f.Inventory == nil {
+			unavailable(w)
+			return
+		}
+		payload, err := f.Inventory(r.Context(), kind)
+		if err != nil || !json.Valid(payload) {
+			unavailable(w)
+			return
+		}
+		var report fabricReport
+		if json.Unmarshal(payload, &report) != nil || report.Data == nil {
+			unavailable(w)
+			return
+		}
+		for _, raw := range report.Data {
+			var item struct{ Name string }
+			if json.Unmarshal(raw, &item) == nil && item.Name == name {
+				reply(w, 200, raw)
+				return
+			}
+		}
+		resource := "Network"
+		if kind == "pools" {
+			resource = "Storage pool"
+		}
+		reply(w, 400, map[string]string{"detail": resource + " not found"})
 	}
 }
 func (f Fabric) create(kind string) func(http.ResponseWriter, *http.Request, Scope) {

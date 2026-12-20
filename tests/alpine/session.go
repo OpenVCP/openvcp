@@ -12,6 +12,7 @@ import (
 	"net/http"
 	"os"
 	"os/exec"
+	"strings"
 	"time"
 
 	"golang.org/x/crypto/bcrypt"
@@ -60,6 +61,27 @@ func main() {
 			check(errors.New("invalid disk summary"))
 		}
 		fmt.Println("Openvcp Rust disk inventory passed")
+	case "fabric":
+		token, err := os.ReadFile("/run/cli-test/ovc/session")
+		check(err)
+		client := http.Client{Timeout: 10 * time.Second, Transport: &http.Transport{}, CheckRedirect: func(*http.Request, []*http.Request) error { return http.ErrUseLastResponse }}
+		fetch := func(path string, want int, needle string) {
+			req, err := http.NewRequest(http.MethodGet, "http://127.0.0.1:8082"+path, nil)
+			check(err)
+			req.Header.Set("Authorization", "Bearer "+string(token))
+			res, err := client.Do(req)
+			check(err)
+			defer res.Body.Close()
+			body, err := io.ReadAll(io.LimitReader(res.Body, 1<<20))
+			check(err)
+			if res.StatusCode != want || !strings.Contains(string(body), needle) {
+				check(fmt.Errorf("fabric %s: status %d body %s", path, res.StatusCode, body))
+			}
+		}
+		fetch("/api/v1/storage-pools/lab", 200, `"name":"lab"`)
+		fetch("/api/v1/storage-pools/absent", 400, "not found")
+		fetch("/api/v1/networks/absent", 400, "not found")
+		fmt.Println("Openvcp native fabric detail passed")
 	case "prepare":
 		password := []byte(rand.Text())
 		hash, err := bcrypt.GenerateFromPassword(password, bcrypt.DefaultCost)

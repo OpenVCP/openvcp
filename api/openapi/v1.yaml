@@ -265,6 +265,160 @@ paths:
         '401': {description: Sessão inválida}
         '403': {description: Requer ADMIN}
         '503': {description: Inventário indisponível}
+  /api/v1/networks:
+    get:
+      operationId: listNetworks
+      description: Redes bridge isoladas administradas pelo driver local do Engine. Paridade Incus ainda não aplicada.
+      security: [{bearer: []}]
+      responses:
+        '200':
+          description: Redes gerenciadas no nó
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                properties:
+                  data:
+                    type: array
+                    items: {$ref: '#/components/schemas/Network'}
+        '401': {description: Sessão inválida}
+        '403': {description: Requer ADMIN}
+        '503': {description: Inventário indisponível}
+    post:
+      operationId: createNetwork
+      description: Cria uma bridge isolada ovcp-<name> pelo driver local. Exige confirmação e auditoria dupla.
+      security: [{bearer: []}]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [name, driver, confirm]
+              additionalProperties: false
+              properties:
+                name: {type: string, pattern: '^[a-z][a-z0-9-]{0,9}$'}
+                driver: {type: string, enum: [linux]}
+                confirm: {type: boolean, enum: [true]}
+      responses:
+        '200':
+          description: Recurso criado
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/FabricCreateResult'}
+        '400': {description: Solicitação inválida ou sem confirmação}
+        '401': {description: Sessão inválida}
+        '403': {description: Requer ADMIN}
+        '409': {description: Nome já em uso}
+        '503': {description: Driver ou auditoria indisponível}
+  /api/v1/networks/interfaces:
+    get:
+      operationId: listNetworkInterfaces
+      description: Interfaces do nó lidas pelo Engine, exceto loopback.
+      security: [{bearer: []}]
+      responses:
+        '200':
+          description: Interfaces locais
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                properties:
+                  data:
+                    type: array
+                    items: {$ref: '#/components/schemas/NetworkInterface'}
+        '401': {description: Sessão inválida}
+        '403': {description: Requer ADMIN}
+        '503': {description: Inventário indisponível}
+  /api/v1/networks/{name}:
+    get:
+      operationId: getNetwork
+      description: Detalhe de uma rede gerenciada. O nome do caminho não é repassado ao processo do Engine.
+      security: [{bearer: []}]
+      parameters:
+        - name: name
+          in: path
+          required: true
+          schema: {type: string, pattern: '^[a-z][a-z0-9-]{0,9}$'}
+      responses:
+        '200':
+          description: Rede gerenciada no nó
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/Network'}
+        '400': {description: Nome inválido ou rede inexistente}
+        '401': {description: Sessão inválida}
+        '403': {description: Requer ADMIN}
+        '503': {description: Inventário indisponível}
+  /api/v1/storage-pools:
+    get:
+      operationId: listStoragePools
+      description: Pools de armazenamento local (driver dir) inventariados pelo Engine.
+      security: [{bearer: []}]
+      responses:
+        '200':
+          description: Pools locais
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                properties:
+                  data:
+                    type: array
+                    items: {$ref: '#/components/schemas/StoragePool'}
+        '401': {description: Sessão inválida}
+        '403': {description: Requer ADMIN}
+        '503': {description: Inventário indisponível}
+    post:
+      operationId: createStoragePool
+      description: Cria um pool de diretório local pelo driver. Exige confirmação e auditoria dupla.
+      security: [{bearer: []}]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [name, driver, confirm]
+              additionalProperties: false
+              properties:
+                name: {type: string, pattern: '^[a-z][a-z0-9-]{0,9}$'}
+                driver: {type: string, enum: [dir]}
+                confirm: {type: boolean, enum: [true]}
+      responses:
+        '200':
+          description: Recurso criado
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/FabricCreateResult'}
+        '400': {description: Solicitação inválida ou sem confirmação}
+        '401': {description: Sessão inválida}
+        '403': {description: Requer ADMIN}
+        '409': {description: Nome já em uso}
+        '503': {description: Driver ou auditoria indisponível}
+  /api/v1/storage-pools/{name}:
+    get:
+      operationId: getStoragePool
+      description: Detalhe de um pool local. O nome do caminho não é repassado ao processo do Engine.
+      security: [{bearer: []}]
+      parameters:
+        - name: name
+          in: path
+          required: true
+          schema: {type: string, pattern: '^[a-z][a-z0-9-]{0,9}$'}
+      responses:
+        '200':
+          description: Pool local
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/StoragePool'}
+        '400': {description: Nome inválido ou pool inexistente}
+        '401': {description: Sessão inválida}
+        '403': {description: Requer ADMIN}
+        '503': {description: Inventário indisponível}
 components:
   securitySchemes:
     bearer: {type: http, scheme: bearer, bearerFormat: JWT}
@@ -285,6 +439,62 @@ components:
         uuid: {type: string}
         label: {type: string}
         children: {type: array, items: {$ref: '#/components/schemas/Disk'}}
+    Network:
+      type: object
+      required: [id, name, interface, driver, type, managed, status, usedBy, dhcp, nat]
+      properties:
+        id: {type: string}
+        name: {type: string}
+        interface: {type: string, description: Bridge ovcp-<name> criada pelo driver local}
+        driver: {type: string}
+        type: {type: string}
+        managed: {type: boolean}
+        status: {type: string, enum: [created, degraded]}
+        mtu: {type: integer, nullable: true}
+        usedBy: {type: integer, minimum: 0}
+        dhcp: {type: boolean}
+        nat: {type: boolean}
+    NetworkInterface:
+      type: object
+      required: [name, state, operstate, mac, mtu, master, speed, bondable, addresses]
+      properties:
+        name: {type: string}
+        state: {type: string}
+        operstate: {type: string}
+        mac: {type: string, nullable: true}
+        mtu: {type: integer, nullable: true}
+        master: {type: string}
+        speed: {type: integer, nullable: true}
+        bondable: {type: boolean}
+        addresses: {type: array, items: {type: string}}
+    StoragePool:
+      type: object
+      required: [id, name, driver, type, status, source, capabilities]
+      properties:
+        id: {type: string}
+        name: {type: string}
+        driver: {type: string}
+        type: {type: string}
+        status: {type: string}
+        source: {type: string}
+        capabilities:
+          type: object
+          properties:
+            snapshot: {type: boolean}
+            clone: {type: boolean}
+            resize: {type: boolean}
+            shared: {type: boolean}
+            thin: {type: boolean}
+            migration: {type: boolean}
+            backup: {type: boolean}
+            encryption: {type: boolean}
+    FabricCreateResult:
+      type: object
+      required: [name, status, driver]
+      properties:
+        name: {type: string}
+        status: {type: string, enum: [created, conflict, failed]}
+        driver: {type: string}
     Host:
       type: object
       additionalProperties: false
