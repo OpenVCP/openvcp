@@ -73,8 +73,8 @@ jobs:
             pg_ctl -o "-k $PGHOST -c listen_addresses=" -w start
             trap "pg_ctl -m fast -w stop" EXIT
             psql -v ON_ERROR_STOP=1 -d postgres -f /tmp/schema.sql
-            /tmp/pg-test -test.v -test.run ^TestPostgreSQL$
             psql -v ON_ERROR_STOP=1 -d postgres -f /tmp/manager-role.sql
+            /tmp/pg-test -test.v -test.run ^TestPostgreSQL$
             chmod 711 "$PGHOST"
             trap - EXIT
           '
