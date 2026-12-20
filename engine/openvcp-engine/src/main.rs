@@ -227,6 +227,31 @@ fn main() -> ExitCode {
             Err(_) => ExitCode::FAILURE,
         };
     }
+    if let [cmd, key] = args.as_slice() {
+        if cmd == "sysctl-get" {
+            return match system::sysctl_get(key.to_str().unwrap_or_default()) {
+                Ok(data) => {
+                    println!("{data}");
+                    ExitCode::SUCCESS
+                }
+                Err(_) => ExitCode::FAILURE,
+            };
+        }
+    }
+    if let [cmd, key, value] = args.as_slice() {
+        if cmd == "sysctl-set" {
+            return match system::sysctl_set(
+                key.to_str().unwrap_or_default(),
+                value.to_str().unwrap_or_default(),
+            ) {
+                Ok(data) => {
+                    println!("{data}");
+                    ExitCode::SUCCESS
+                }
+                Err(_) => ExitCode::FAILURE,
+            };
+        }
+    }
     if let [cmd, name] = args.as_slice() {
         if cmd == "package" {
             return match packages::detail(name.to_str().unwrap_or_default()) {
@@ -254,7 +279,7 @@ fn main() -> ExitCode {
     }
     if args != ["preflight"] {
         eprintln!(
-            "usage: openvcp-engine preflight|metrics|metrics-json|system|system-processes|packages|package <name>|package-action <action> <name>|package-update-all|services|service-action <name> <action>|disks|pool-resources <name>|status <machine|container> <name>"
+            "usage: openvcp-engine preflight|metrics|metrics-json|system|system-processes|sysctl-get <key>|sysctl-set <key> <value>|packages|package <name>|package-action <action> <name>|package-update-all|services|service-action <name> <action>|disks|pool-resources <name>|status <machine|container> <name>"
         );
         return ExitCode::from(2);
     }

@@ -76,6 +76,48 @@ pub fn processes() -> io::Result<Value> {
     }
     Ok(json!({"data":rows}))
 }
+fn valid_key(key: &str) -> bool {
+    (1..=128).contains(&key.len())
+        && key
+            .bytes()
+            .all(|b| b.is_ascii_alphanumeric() || b == b'_' || b == b'.')
+}
+fn valid_value(value: &str) -> bool {
+    !value.is_empty()
+        && value.len() <= 256
+        && value
+            .bytes()
+            .all(|b| b.is_ascii_alphanumeric() || b"._:/-".contains(&b))
+}
+pub fn sysctl_get(key: &str) -> io::Result<Value> {
+    if !valid_key(key) {
+        return Err(io::Error::new(
+            io::ErrorKind::InvalidInput,
+            "invalid sysctl key",
+        ));
+    }
+    let path = Path::new("/proc/sys").join(key.replace('.', "/"));
+    let value = fs::read_to_string(path)?.trim().to_owned();
+    Ok(json!({key:value}))
+}
+pub fn sysctl_set(key: &str, value: &str) -> io::Result<Value> {
+    if !valid_key(key) || !valid_value(value) {
+        return Err(io::Error::new(
+            io::ErrorKind::InvalidInput,
+            "invalid sysctl value",
+        ));
+    }
+    let output = Command::new("sysctl")
+        .arg("-w")
+        .arg(format!("{key}={value}"))
+        .output()?;
+    if !output.status.success() {
+        return Err(io::Error::other(
+            String::from_utf8_lossy(&output.stderr).to_string(),
+        ));
+    }
+    Ok(json!({"message":format!("{key} = {value}"),"key":key,"value":value}))
+}
 
 #[cfg(test)]
 mod tests {
@@ -99,5 +141,12 @@ mod tests {
         assert_eq!(value["cpuCores"], 2);
         assert_eq!(value["memTotal"], 8192);
         fs::remove_dir_all(root)
+    }
+    #[test]
+    fn validates_sysctl_without_shell_fragments() {
+        assert!(valid_key("net.ipv4.ip_forward"));
+        assert!(!valid_key("net.ipv4;reboot"));
+        assert!(valid_value("1"));
+        assert!(!valid_value("1;reboot"));
     }
 }

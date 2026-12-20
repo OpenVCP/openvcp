@@ -46,6 +46,9 @@
 - Décimo lote: a listagem de processos foi migrada para `system-processes` no
   Engine Rust e `/api/v1/system/processes` no Manager Go. Sinais e demais
   mutações ainda permanecem no Java até a implementação segura correspondente.
+- Décimo primeiro lote: sysctl nativo foi adicionado ao Engine Rust e à API Go,
+  com validação de chave/valor, confirmação e auditoria. Hostname, timezone e
+  sinais ainda permanecem no `SystemController.java`.
 - A matriz completa da retirada Java está em [java-migration.md](java-migration.md).
   DHCP/DNS/NAT/VLAN/bond/VXLAN/OVS/OVN e mutações destrutivas de disco continuam
   explicitamente fora do escopo nativo até haver paridade testada.

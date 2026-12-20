@@ -22,6 +22,8 @@ type Fabric struct {
 	PackageUpdateAll func(context.Context) (json.RawMessage, error)
 	System           func(context.Context) (json.RawMessage, error)
 	Processes        func(context.Context) (json.RawMessage, error)
+	SysctlGet        func(context.Context, string) (json.RawMessage, error)
+	SysctlSet        func(context.Context, string, string) (json.RawMessage, error)
 	Create           func(context.Context, string, string) string
 	Delete           func(context.Context, string, string) string
 	Update           func(context.Context, string, string, string) string
@@ -52,6 +54,58 @@ func (f Fabric) processList() func(http.ResponseWriter, *http.Request, Scope) {
 		payload, err := f.Processes(r.Context())
 		if err != nil || !json.Valid(payload) {
 			unavailable(w)
+			return
+		}
+		reply(w, 200, payload)
+	}
+}
+
+func (f Fabric) sysctlGet() func(http.ResponseWriter, *http.Request, Scope) {
+	return func(w http.ResponseWriter, r *http.Request, _ Scope) {
+		if f.SysctlGet == nil {
+			unavailable(w)
+			return
+		}
+		payload, err := f.SysctlGet(r.Context(), r.PathValue("key"))
+		if err != nil || !json.Valid(payload) {
+			reply(w, 400, map[string]string{"detail": "invalid or unavailable sysctl"})
+			return
+		}
+		reply(w, 200, payload)
+	}
+}
+func (f Fabric) sysctlSet() func(http.ResponseWriter, *http.Request, Scope) {
+	return func(w http.ResponseWriter, r *http.Request, s Scope) {
+		if f.SysctlSet == nil || f.Audit == nil {
+			unavailable(w)
+			return
+		}
+		var req struct {
+			Key     string `json:"key"`
+			Value   string `json:"value"`
+			Confirm bool   `json:"confirm"`
+		}
+		dec := json.NewDecoder(http.MaxBytesReader(w, r.Body, 2048))
+		dec.DisallowUnknownFields()
+		if dec.Decode(&req) != nil || dec.Decode(new(any)) != io.EOF || !req.Confirm || req.Key == "" || req.Value == "" {
+			reply(w, 400, map[string]string{"detail": "key, value and confirm are required"})
+			return
+		}
+		if err := f.Audit(r.Context(), s, "sysctl.update", req.Key, "requested"); err != nil {
+			unavailable(w)
+			return
+		}
+		payload, err := f.SysctlSet(r.Context(), req.Key, req.Value)
+		result := "updated"
+		if err != nil {
+			result = "failed"
+		}
+		if auditErr := f.Audit(context.WithoutCancel(r.Context()), s, "sysctl.update", req.Key, result); auditErr != nil {
+			reply(w, 503, map[string]string{"detail": "sysctl audit failed"})
+			return
+		}
+		if err != nil {
+			reply(w, 503, map[string]string{"detail": "sysctl update failed"})
 			return
 		}
 		reply(w, 200, payload)

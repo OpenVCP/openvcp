@@ -693,6 +693,38 @@ paths:
         '401': {description: Sessão inválida}
         '403': {description: Requer ADMIN}
         '503': {description: Engine indisponível}
+  /api/v1/system/sysctl/{key}:
+    get:
+      operationId: getSysctl
+      security: [{bearer: []}]
+      parameters: [{name: key, in: path, required: true, schema: {type: string, pattern: '^[A-Za-z0-9_.]+$'}}]
+      responses:
+        '200': {description: Valor sysctl}
+        '400': {description: Chave inválida}
+        '401': {description: Sessão inválida}
+        '403': {description: Requer ADMIN}
+  /api/v1/system/sysctl:
+    put:
+      operationId: setSysctl
+      security: [{bearer: []}]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [key, value, confirm]
+              additionalProperties: false
+              properties:
+                key: {type: string, pattern: '^[A-Za-z0-9_.]+$'}
+                value: {type: string}
+                confirm: {type: boolean, enum: [true]}
+      responses:
+        '200': {description: Sysctl atualizado}
+        '400': {description: Solicitação inválida}
+        '401': {description: Sessão inválida}
+        '403': {description: Requer ADMIN}
+        '503': {description: Engine ou auditoria indisponível}
 components:
   securitySchemes:
     bearer: {type: http, scheme: bearer, bearerFormat: JWT}
