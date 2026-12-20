@@ -88,3 +88,9 @@
 - Seis testes Rust passaram fora do sandbox que bloqueava sockets Unix. Sintaxe dos scripts e YAML verificada. Boot integrado pendente na CI.
 - CI 50570751060 recebeu HTTP 429 do Maven Central. O job de segurança em .github/workflows/ci.yml tenta restaurar o cache do backend antes do Trivy. Sem cache disponível a consulta remota ainda é necessária.
 - CI 50572077892 passou na interface e apontou imports fora de ordem após mudança de módulo. Cinco arquivos Go formatados, go vet e testes com loopback passaram. O workflow native agora identifica os arquivos divergentes.
+
+### Appliance e roadmap da organização
+
+- OpenVCP/.github 578de41 publicou ROADMAP.md e o diagrama abaixo do banner. A ordem das imagens e o link foram verificados no perfil público.
+- tests/alpine/verify_rootfs.py e test_verify_rootfs.py integrados ao workflow native antes do boot. Cinco testes locais passaram. Os três checksums do artefato 50572228660 e seu rootfs foram conferidos. A versão do PostgreSQL distribuída pelo Alpine e o binário GnuTLS exigiram tratamento específico documentado em os/README.md.
+- Próxima verificação é a execução integrada na branch e depois o boot com kernel próprio. Instalação persistente continua pendente.

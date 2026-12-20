@@ -188,6 +188,15 @@ jobs:
           migrate=backend/openvcp-manager/openvcp-database/src/main/resources/db/migration
           cat "$migrate"/V1__*.sql "$migrate"/V4__*.sql "$migrate"/V5__*.sql "$migrate"/V8__*.sql "$migrate"/V10__*.sql tests/alpine/manager-role.sql > stage/schema.sql
           docker build --output type=local,dest=out stage
+      - name: Verify standalone filesystem before boot
+        run: |
+          python3 -B tests/alpine/test_verify_rootfs.py
+          args=()
+          if [ "${{ inputs.custom_kernel }}" = true ]; then
+            args+=(--custom-kernel)
+          fi
+          python3 tests/alpine/verify_rootfs.py out/openvcp-rootfs.tar.gz "${args[@]}"
+        shell: bash
       - name: Boot isolated Openvcp in software emulation
         run: |
           docker run --rm -v "$PWD/out:/out:ro" -v "$PWD/tests/alpine/boot.sh:/boot.sh:ro" alpine:3.23 \
