@@ -9,6 +9,15 @@ out=$(cd "$2" && pwd)
 work=$(mktemp -d)
 trap 'rm -rf "$work"' EXIT
 cd "$work"
+# Kbuild and objtool invoke awk by name. Use the same implementation as aports.
+mkdir tools
+ln -s "$(command -v mawk)" tools/awk
+export PATH="$work/tools:$PATH" AWK=mawk
+if [ "$mode" = build ]; then
+    for tool in openssl pahole bpftool depmod; do
+        command -v "$tool" >/dev/null || { echo "missing build tool $tool" >&2; exit 1; }
+    done
+fi
 fetch() {
     curl -fsSL --proto '=https' --retry 3 -o "$1" "$2"
 }

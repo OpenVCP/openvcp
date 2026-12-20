@@ -19,7 +19,7 @@ jobs:
     container: alpine:3.23
     timeout-minutes: 180
     steps:
-      - run: apk add --no-cache git curl build-base bash bc bison flex perl linux-headers openssl-dev elfutils-dev gmp-dev mpc1-dev mpfr-dev zstd pahole python3 diffutils findutils xz tar patch coreutils sed kmod
+      - run: apk add --no-cache git curl build-base bash bc bison flex perl linux-headers openssl openssl-dev mawk bpftool elfutils-dev gmp-dev mpc1-dev mpfr-dev zstd pahole python3 diffutils findutils xz tar patch coreutils sed kmod
       - uses: actions/checkout@v4
         with:
           persist-credentials: false
