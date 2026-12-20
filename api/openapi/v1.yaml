@@ -725,6 +725,27 @@ paths:
         '401': {description: Sessão inválida}
         '403': {description: Requer ADMIN}
         '503': {description: Engine ou auditoria indisponível}
+  /api/v1/system/hostname:
+    put:
+      operationId: setHostname
+      security: [{bearer: []}]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [hostname, confirm]
+              additionalProperties: false
+              properties:
+                hostname: {type: string, pattern: '^[A-Za-z0-9._-]{1,253}$'}
+                confirm: {type: boolean, enum: [true]}
+      responses:
+        '200': {description: Hostname atualizado}
+        '400': {description: Solicitação inválida}
+        '401': {description: Sessão inválida}
+        '403': {description: Requer ADMIN}
+        '503': {description: Engine ou auditoria indisponível}
 components:
   securitySchemes:
     bearer: {type: http, scheme: bearer, bearerFormat: JWT}

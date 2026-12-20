@@ -58,6 +58,9 @@ func localSysctlGet(parent context.Context, key string) (json.RawMessage, error)
 func localSysctlSet(parent context.Context, key, value string) (json.RawMessage, error) {
 	return localEngineCommand(parent, "sysctl-set", key, value)
 }
+func localHostnameSet(parent context.Context, hostname string) (json.RawMessage, error) {
+	return localEngineCommand(parent, "hostname-set", hostname)
+}
 
 func localService(parent context.Context, name, operation string) (json.RawMessage, error) {
 	return localEngineCommand(parent, "service-action", name, operation)

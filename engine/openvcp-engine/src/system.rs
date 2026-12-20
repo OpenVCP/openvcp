@@ -118,6 +118,26 @@ pub fn sysctl_set(key: &str, value: &str) -> io::Result<Value> {
     }
     Ok(json!({"message":format!("{key} = {value}"),"key":key,"value":value}))
 }
+pub fn set_hostname(hostname: &str) -> io::Result<Value> {
+    if hostname.is_empty()
+        || hostname.len() > 253
+        || !hostname
+            .bytes()
+            .all(|b| b.is_ascii_alphanumeric() || matches!(b, b'.' | b'-' | b'_'))
+    {
+        return Err(io::Error::new(
+            io::ErrorKind::InvalidInput,
+            "invalid hostname",
+        ));
+    }
+    let output = Command::new("hostname").arg(hostname).output()?;
+    if !output.status.success() {
+        return Err(io::Error::other(
+            String::from_utf8_lossy(&output.stderr).to_string(),
+        ));
+    }
+    Ok(json!({"message":"Hostname updated","hostname":hostname}))
+}
 
 #[cfg(test)]
 mod tests {
@@ -148,5 +168,14 @@ mod tests {
         assert!(!valid_key("net.ipv4;reboot"));
         assert!(valid_value("1"));
         assert!(!valid_value("1;reboot"));
+    }
+    #[test]
+    fn validates_hostname() {
+        assert!("node-01.openvcp"
+            .bytes()
+            .all(|b| b.is_ascii_alphanumeric() || matches!(b, b'.' | b'-' | b'_')));
+        assert!(!"node;shutdown"
+            .bytes()
+            .all(|b| b.is_ascii_alphanumeric() || matches!(b, b'.' | b'-' | b'_')));
     }
 }

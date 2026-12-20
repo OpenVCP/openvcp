@@ -49,6 +49,9 @@
 - Décimo primeiro lote: sysctl nativo foi adicionado ao Engine Rust e à API Go,
   com validação de chave/valor, confirmação e auditoria. Hostname, timezone e
   sinais ainda permanecem no `SystemController.java`.
+- Décimo segundo lote: hostname agora é alterado pelo Engine Rust, com
+  confirmação, validação e auditoria na API Go. Timezone e sinais continuam
+  pendentes antes da remoção completa do `SystemController.java`.
 - A matriz completa da retirada Java está em [java-migration.md](java-migration.md).
   DHCP/DNS/NAT/VLAN/bond/VXLAN/OVS/OVN e mutações destrutivas de disco continuam
   explicitamente fora do escopo nativo até haver paridade testada.

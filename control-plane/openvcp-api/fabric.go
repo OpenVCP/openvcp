@@ -24,6 +24,7 @@ type Fabric struct {
 	Processes        func(context.Context) (json.RawMessage, error)
 	SysctlGet        func(context.Context, string) (json.RawMessage, error)
 	SysctlSet        func(context.Context, string, string) (json.RawMessage, error)
+	HostnameSet      func(context.Context, string) (json.RawMessage, error)
 	Create           func(context.Context, string, string) string
 	Delete           func(context.Context, string, string) string
 	Update           func(context.Context, string, string, string) string
@@ -69,6 +70,42 @@ func (f Fabric) sysctlGet() func(http.ResponseWriter, *http.Request, Scope) {
 		payload, err := f.SysctlGet(r.Context(), r.PathValue("key"))
 		if err != nil || !json.Valid(payload) {
 			reply(w, 400, map[string]string{"detail": "invalid or unavailable sysctl"})
+			return
+		}
+		reply(w, 200, payload)
+	}
+}
+func (f Fabric) hostnameSet() func(http.ResponseWriter, *http.Request, Scope) {
+	return func(w http.ResponseWriter, r *http.Request, s Scope) {
+		if f.HostnameSet == nil || f.Audit == nil {
+			unavailable(w)
+			return
+		}
+		var req struct {
+			Hostname string `json:"hostname"`
+			Confirm  bool   `json:"confirm"`
+		}
+		dec := json.NewDecoder(http.MaxBytesReader(w, r.Body, 1024))
+		dec.DisallowUnknownFields()
+		if dec.Decode(&req) != nil || dec.Decode(new(any)) != io.EOF || !req.Confirm || req.Hostname == "" {
+			reply(w, 400, map[string]string{"detail": "hostname and confirm are required"})
+			return
+		}
+		if err := f.Audit(r.Context(), s, "hostname.update", req.Hostname, "requested"); err != nil {
+			unavailable(w)
+			return
+		}
+		payload, err := f.HostnameSet(r.Context(), req.Hostname)
+		result := "updated"
+		if err != nil {
+			result = "failed"
+		}
+		if auditErr := f.Audit(context.WithoutCancel(r.Context()), s, "hostname.update", req.Hostname, result); auditErr != nil {
+			reply(w, 503, map[string]string{"detail": "hostname audit failed"})
+			return
+		}
+		if err != nil {
+			reply(w, 503, map[string]string{"detail": "hostname update failed"})
 			return
 		}
 		reply(w, 200, payload)
