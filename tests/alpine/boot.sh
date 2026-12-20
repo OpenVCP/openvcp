@@ -13,4 +13,5 @@ timeout 240 qemu-system-x86_64 -machine q35,accel=tcg -cpu max -m 2048 -smp 2 \
 tail -30 /tmp/openvcp.log
 grep -Fq "Openvcp runtime checks passed" /tmp/openvcp.log
 grep -Fq "Openvcp authenticated CLI and RBAC passed" /tmp/openvcp.log
+grep -Fq "Openvcp mTLS inventory passed" /tmp/openvcp.log
 grep -Fq 'Openvcp standalone boot passed' /tmp/openvcp.log

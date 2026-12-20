@@ -71,7 +71,30 @@ head -c 48 /dev/urandom | base64 > /run/manager.jwt
 chown openvcp:openvcp /run/manager.jwt
 export OPENVCP_DATABASE_URL="host=/run/postgresql dbname=openvcp user=openvcp"
 export OPENVCP_JWT_SECRET_FILE=/run/manager.jwt
-start-stop-daemon --start --background --chuid openvcp:openvcp --exec /usr/sbin/openvcp-manager
+# Independent, short-lived trust roots for the two sides of loopback gRPC.
+(
+    cd /run
+    issue() {
+        name=$1
+        openssl req -x509 -newkey ec -pkeyopt ec_paramgen_curve:P-256 -nodes -days 1 \
+            -subj "/CN=$name-lab-ca" -addext basicConstraints=critical,CA:TRUE \
+            -keyout "$name-ca.key" -out "$name-ca.pem"
+        openssl req -new -newkey ec -pkeyopt ec_paramgen_curve:P-256 -nodes \
+            -subj "/CN=$name" -keyout "$name.key" -out "$name.csr"
+        printf 'basicConstraints=critical,CA:FALSE\nextendedKeyUsage=%s\nsubjectAltName=%s\n' "$2" "$3" > "$name.ext"
+        openssl x509 -req -days 1 -in "$name.csr" -CA "$name-ca.pem" \
+            -CAkey "$name-ca.key" -CAcreateserial -extfile "$name.ext" -out "$name.pem"
+        rm "$name-ca.key" "$name.csr" "$name.ext"
+    }
+    issue manager serverAuth IP:127.0.0.1
+    issue compute clientAuth URI:spiffe://openvcp.test/node/boot
+    echo '[{"uri":"spiffe://openvcp.test/node/boot","id":"boot-compute"}]' > nodes.json
+    chown openvcp:openvcp manager.key manager.pem compute-ca.pem nodes.json
+    chown openvcp-agent:openvcp-agent compute.key compute.pem manager-ca.pem
+)
+export OPENVCP_CLUSTER_LISTEN=127.0.0.1:9443 OPENVCP_CLUSTER_ENROLLMENT=/run/nodes.json
+export OPENVCP_CLUSTER_CA=/run/compute-ca.pem OPENVCP_CLUSTER_CERT=/run/manager.pem OPENVCP_CLUSTER_KEY=/run/manager.key
+start-stop-daemon --start --background --make-pidfile --pidfile /run/manager.pid --user openvcp:openvcp --exec /usr/sbin/openvcp-manager
 umask 022
 nginx
 for i in $(seq 1 60); do
@@ -79,6 +102,12 @@ for i in $(seq 1 60); do
     sleep 1
 done
 ovc health
+(
+    unset OPENVCP_DATABASE_URL OPENVCP_JWT_SECRET_FILE OPENVCP_CLUSTER_ENROLLMENT OPENVCP_CLUSTER_LISTEN
+    export OPENVCP_MANAGER_ADDRESS=127.0.0.1:9443
+    export OPENVCP_CLUSTER_CA=/run/manager-ca.pem OPENVCP_CLUSTER_CERT=/run/compute.pem OPENVCP_CLUSTER_KEY=/run/compute.key
+    start-stop-daemon --start --background --make-pidfile --pidfile /run/agent.pid --user openvcp-agent:openvcp-agent --exec /usr/sbin/openvcp-agent-native
+)
 # The database and session exist only inside this disposable boot test.
 mkdir -p /dev/pts
 mount -t devpts devpts /dev/pts
@@ -101,6 +130,17 @@ su openvcp-agent -s /bin/sh -c '
     /session-probe login
     test "$(stat -c %a /run/cli-test/ovc/session)" = 600
     ovc hosts >/dev/null
+    for i in $(seq 1 30); do
+        ovc ns list --output json > /run/cli-test/nodes
+        if grep -q ONLINE /run/cli-test/nodes; then break; fi
+        sleep 1
+    done
+    grep -q "\"node\":\"boot-compute\"" /run/cli-test/nodes
+    grep -q "\"status\":\"ONLINE\"" /run/cli-test/nodes
+    grep -Eq "\"visibleCPUs\":[1-9]" /run/cli-test/nodes
+    grep -Eq "\"availableMemoryBytes\":[1-9]" /run/cli-test/nodes
+    grep -q "\"availableDiskBytes\":" /run/cli-test/nodes
+    echo "Openvcp mTLS inventory passed"
     ovc task list --limit 1 --output json > /run/cli-test/tasks
     grep -q latest /run/cli-test/tasks
     if grep -q older /run/cli-test/tasks; then exit 1; fi
@@ -120,6 +160,8 @@ su openvcp-agent -s /bin/sh -c '
 '
 echo "Openvcp authenticated CLI and RBAC passed"
 wget -qO- http://127.0.0.1:8080/ | grep -F '<title>Openvcp</title>'
+start-stop-daemon --stop --retry TERM/10 --pidfile /run/agent.pid
+start-stop-daemon --stop --retry TERM/10 --pidfile /run/manager.pid
 su postgres -s /bin/sh -c 'pg_ctl -m fast -w stop'
 trap - EXIT
 echo "Openvcp standalone boot passed"

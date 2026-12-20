@@ -172,3 +172,9 @@ As VMs 2091, 2092 e 2093 estavam paradas antes e depois. O teste comprova KVM no
 - Boot KVM descartável no ve-one com kernel 6.18.68-openvcp, CLI 6a8f160 e init de teste sobrepostos ao artefato local. PostgreSQL e Manager reais. Passaram login por PTY, sessão 0600, hosts, limite e ordenação de tarefas, estatísticas, eventos YAML, auditoria em tabela, HTTP 403 após revogação de ADMIN e logout. VMs 2091–2093 paradas antes e depois.
 - Passaram go vet do auxiliar, 11 testes Python e conferência do rootfs local. O diagnóstico usa credenciais efêmeras. Nenhum bootstrap de administrador persistente foi instalado. A ISO de laboratório usa o ramdisk de teste. Nenhuma ISO foi gerada localmente.
 - Próxima etapa é validar ns list com agente autenticado por mTLS. O Manager isolado ainda não possui matrícula de compute.
+
+## 2026-12-20 — Inventário mTLS do appliance
+
+- tests/alpine/init-test, tests/alpine/boot.sh e os/README.md agora cobrem matrícula por URI, CAs distintas em RAM, heartbeat gRPC em loopback e consulta da CLI autenticada.
+- No ve-one, boot descartável com KVM e PostgreSQL real. O agente apareceu ONLINE em ns list com CPU, memória e disco. Encerramento do agente e Manager por PID antes do banco. Sem alterações nas VMs 2091–2093.
+- Limites atuais incluem um único agente local, sem reserva de capacidade ou persistência após reboot. Próxima etapa é validar matrículas e serviços OpenRC entre appliances separados.
