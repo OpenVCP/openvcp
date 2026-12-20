@@ -15,4 +15,4 @@ Validar cada tela com dados reais, indisponibilidade, lista vazia e erro de perm
 
 ## Identidade do appliance
 
-A marca exibida é **Openvcp**. Usar **openvcp** em identificadores de sistema e **ovc** como único comando público de administração. Navegação, login, títulos e comandos usam os termos Machine e Container. Não exibir nomes dos drivers como marcas do produto. Preservar os identificadores dos protocolos, nomes de pacotes, atribuições legais e valores recebidos de sistemas reais.
+A marca exibida é **Openvcp**. Usar **openvcp** em identificadores de sistema e **ovc** como comando interno exclusivo dos appliances OpenVCP e OpenVCP Backup. Navegação, login, títulos e comandos usam os termos Machine e Container. Não exibir nomes dos drivers como marcas do produto. Preservar os identificadores dos protocolos, nomes de pacotes, atribuições legais e valores recebidos de sistemas reais.

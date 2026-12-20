@@ -144,3 +144,11 @@ As VMs 2091, 2092 e 2093 estavam paradas antes e depois. O teste comprova KVM no
 - Agente, heartbeat e console em a9f5323. Testes Go, vet, consulta de API KVM, loopback mTLS e CI 50622943653 aprovados. Dez testes Rust, Clippy, onze testes Python e testes da CLI passaram. A capacidade alocável permanece separada do acesso ao dispositivo.
 - ISO de diagnóstico em 74741de. Testes locais com GRUB em BIOS e UEFI concluíram o boot em emulação. Documentação em os/README.md. Produção, persistência após reiniciar o appliance, APIs de mutação com autorização e auditoria, rede por carga e implantação do cluster continuam pendentes.
 - Validação integrada em 20/12/2026. Execução 50623201791 com kernel da 50573997782 passou nos jobs native, ui e standalone, incluindo BIOS e UEFI. Artefato standalone 17364104281 verificado e testado no ve-one com nested_boot.py sem substituição dos programas. Marcadores de KVM nos dois níveis e LXC aprovados. As VMs 2091 a 2093 permaneceram paradas nas verificações. ISO de diagnóstico 17364194400.
+
+### CLI interna dos appliances
+
+- OpenVCP/ovc b5f87f0, appliance 42e267e, Backup d6e3c2b, organização 09e211e. Destino Linux x86_64 exclusivo dos sistemas com ID openvcp e openvcp-backup. Makefile e scripts de distribuição não instalam ovc no host nem geram versões para outros sistemas.
+- OpenVCP usa `ovc mc` e `ovc ct`. Aliases extensos preservados. O comando start de máquina continua em primeiro plano. O perfil Backup oferece `ovc backup storage`, ajuda e versão. A identificação é uma verificação de ambiente, sem substituir permissões ou autenticação.
+- Testes Go e vet passaram, Windows, macOS e FreeBSD foram excluídos. O host recusou executar a CLI. Teste não privilegiado da camada do Backup em chroot mediu o sistema de arquivos real e recusou mc, ct e login. O serviço de recuperação independente ainda está pendente.
+- Laboratório KVM no ve-one com a CLI atualizada no ramdisk da execução 50623201791. Criação, início, pausa, retomada e estados de máquina com mc e ciclo LXC com ct passaram. As três VMs existentes continuaram desligadas. A ISO de diagnóstico permanece distinta de um instalador persistente.
+- CI da CLI 50624966603 e CI do appliance 50624970215 concluídas com sucesso, incluindo BIOS e UEFI. ISO 17365867283 verificada localmente em .projects/artifacts/50624970215.
