@@ -41,6 +41,7 @@ jobs:
           OPENVCP_TEST_LOOPBACK=1 go test ./...
           go build -o /tmp/openvcp-agent-native ./cmd/openvcp-agent
           go build -o /tmp/openvcp-manager ./openvcp-manager
+          CGO_ENABLED=0 go build -o /tmp/openvcp-bootstrap ./cmd/openvcp-bootstrap
           CGO_ENABLED=0 go build -o /tmp/session-probe ../tests/alpine/session.go
       - name: Restore pinned CLI sources offline
         run: sh os/alpine/prepare-ovc.sh
@@ -60,7 +61,7 @@ jobs:
           migrate=backend/openvcp-manager/openvcp-database/src/main/resources/db/migration
           cat "$migrate"/V1__*.sql "$migrate"/V4__*.sql "$migrate"/V5__*.sql "$migrate"/V8__*.sql "$migrate"/V10__*.sql > /tmp/schema.sql
           (cd control-plane && go test -c -o /tmp/pg-test ./internal/postgres)
-          for file in os/alpine/openrc/*.initd os/alpine/openrc/*.confd; do sh -n "$file"; done
+          for file in os/alpine/standalone/init-standalone os/installer/image.sh os/alpine/openrc/*.initd os/alpine/openrc/*.confd; do sh -n "$file"; done
           cp tests/alpine/manager-* /tmp/
           addgroup -S openvcp
           adduser -S -G openvcp -H openvcp
@@ -112,7 +113,7 @@ jobs:
       - name: Stage native programs
         run: |
           mkdir -p /tmp/openvcp-bin
-          cp /tmp/session-probe /tmp/ovc /tmp/openvcp-agent-native /tmp/openvcp-manager target/debug/openvcp-engine /tmp/openvcp-bin/
+          cp /tmp/openvcp-bootstrap /tmp/session-probe /tmp/ovc /tmp/openvcp-agent-native /tmp/openvcp-manager target/debug/openvcp-engine /tmp/openvcp-bin/
           strip /tmp/openvcp-bin/*
       - uses: actions/upload-artifact@v4
         with:
@@ -220,6 +221,16 @@ jobs:
           path: out/
           retention-days: 3
           compression-level: 0
+      - name: Install persistent UEFI image and verify two boots
+        if: inputs.custom_kernel || inputs.kernel_run
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y grub-efi-amd64-bin mtools ovmf qemu-system-x86 qemu-utils gdisk e2fsprogs
+          work=$(mktemp -d)
+          trap 'rm -rf "$work"' EXIT
+          sh os/installer/image.sh out "$work/standalone"
+          if sh os/installer/image.sh out "$work/standalone"; then exit 1; fi
+          python3 -B tests/alpine/installed_boot.py "$work/standalone" /usr/share/OVMF/OVMF_CODE_4M.fd /usr/share/OVMF/OVMF_VARS_4M.fd
       - name: Build and boot diagnostic ISO with BIOS and UEFI
         if: inputs.custom_kernel || inputs.kernel_run
         run: |

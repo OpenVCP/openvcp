@@ -1,0 +1,137 @@
+#!/bin/sh
+# PID 1 of the installed appliance. Never format or repair a device here.
+set -eu
+test "$$" -eq 1 || exit 1
+export HOME=/root PATH=/usr/sbin:/usr/bin:/sbin:/bin
+mount -t devtmpfs devtmpfs /dev
+exec >/dev/console 2>&1 </dev/console
+trap 'echo "OpenVCP startup failed. Preserve the state volume for recovery."; sync; poweroff -f' EXIT
+mount -t proc proc /proc
+mount -t sysfs sysfs /sys
+mount -t tmpfs tmpfs /run
+mkdir -p /sys/fs/cgroup /dev/pts /state /etc/network
+mount -t cgroup2 none /sys/fs/cgroup
+mount -t devpts devpts /dev/pts
+echo "OpenVCP | standalone"
+for i in $(seq 1 20); do test ! -b /dev/vda2 || break; sleep 1; done
+blkid /dev/vda2 | grep -q ' LABEL="OPENVCPDATA"'
+mount -t ext4 -o nodev,nosuid,noexec /dev/vda2 /state
+chown root:root /state
+chmod 0755 /state
+printf 'auto lo\niface lo inet loopback\n' > /etc/network/interfaces
+rc-update add localmount boot
+rc-update add networking boot
+openrc sysinit
+openrc boot
+export PGHOST=/run/postgresql PGDATA=/state/postgres
+cat >>/etc/conf.d/postgresql <<'PGRC'
+data_dir=/state/postgres
+conf_dir=/state/postgres
+auto_setup=no
+start_timeout=60
+PGRC
+install -d -m 0755 -o postgres -g postgres /run/postgresql
+if test -f /state/pending && test ! -e /state/prepared && test ! -e /state/ready; then
+    # A partial installation must never silently replace an existing database.
+    mkdir /state/postgres /state/config /state/runtime
+    chmod 0700 /state/postgres
+    chown postgres:postgres /state/postgres
+    cp -a /var/lib/openvcp/. /state/runtime/
+    cp -a /etc/openvcp/. /state/config/
+    su postgres -s /bin/sh -c 'initdb --auth-local=peer --auth-host=reject -D "$PGDATA"'
+    cat >>"$PGDATA/postgresql.conf" <<'PGCONF'
+listen_addresses = ''
+unix_socket_directories = '/run/postgresql'
+PGCONF
+    rc-service postgresql start
+    su postgres -s /bin/sh -c 'createdb openvcp && psql -1 -v ON_ERROR_STOP=1 -d openvcp -f /usr/share/openvcp/schema.sql'
+    (
+        cd /state/config
+        umask 077
+        openssl rand -base64 48 >manager.jwt
+        id=$(cat /proc/sys/kernel/random/uuid)
+        issue() {
+            name=$1
+            openssl req -x509 -newkey ec -pkeyopt ec_paramgen_curve:P-256 -nodes -days 3650 \
+                -subj "/CN=openvcp-$name-ca" -addext basicConstraints=critical,CA:TRUE \
+                -keyout "$name-ca.key" -out "$name-ca.pem"
+            openssl req -new -newkey ec -pkeyopt ec_paramgen_curve:P-256 -nodes \
+                -subj "/CN=$name" -keyout "$name.key" -out "$name.csr"
+            printf 'basicConstraints=critical,CA:FALSE\nextendedKeyUsage=%s\nsubjectAltName=%s\n' "$2" "$3" > "$name.ext"
+            openssl x509 -req -days 365 -in "$name.csr" -CA "$name-ca.pem" \
+                -CAkey "$name-ca.key" -CAcreateserial -extfile "$name.ext" -out "$name.pem"
+            rm "$name.csr" "$name.ext"
+        }
+        issue manager serverAuth IP:127.0.0.1
+        issue compute clientAuth "URI:spiffe://openvcp.local/node/$id"
+        printf '[{"uri":"spiffe://openvcp.local/node/%s","id":"%s"}]\n' "$id" "$id" >nodes.json
+        chown openvcp:openvcp manager.jwt manager.key manager.pem compute-ca.pem nodes.json
+        chown openvcp-agent:openvcp-agent compute.key compute.pem manager-ca.pem
+    )
+    sync
+    touch /state/prepared
+else
+    test -f /state/prepared
+    rc-service postgresql start
+fi
+mount --bind /state/config /etc/openvcp
+mount --bind /state/runtime /var/lib/openvcp
+if test ! -f /state/ready; then
+    test -f /state/pending
+    # A crash after SQL COMMIT can leave the activation marker pending.
+    # Only resume a fully audited, enabled administrator.
+    complete=$(su postgres -s /bin/sh -c 'psql -XAt -v ON_ERROR_STOP=1 -d openvcp' <<'SQL'
+SELECT count(*) FROM users u
+JOIN user_roles ur ON ur.user_id=u.id JOIN roles r ON r.id=ur.role_id
+JOIN audit_log a ON a.resource=u.id::text AND a.actor=u.username
+WHERE u.enabled AND r.name='ADMIN' AND a.action='bootstrap.admin' AND a.outcome='success';
+SQL
+    )
+    if test "$complete" = 0; then
+        install -m 0400 -o postgres /state/pending /run/openvcp-activation.sha256
+        stty -echo
+        echo "OpenVCP setup | local administrator | input hidden"
+        until su postgres -s /bin/sh -c 'exec /usr/libexec/openvcp/openvcp-bootstrap'; do sleep 3; done
+        stty echo
+        rm /run/openvcp-activation.sha256
+    else
+        test "$complete" = 1
+    fi
+    mv /state/pending /state/ready
+    sync
+fi
+test ! -e /state/pending
+sed -i 's/^OPENVCP_CLUSTER_LISTEN=.*/OPENVCP_CLUSTER_LISTEN="127.0.0.1:9443"/' /etc/conf.d/openvcp-manager
+sed -i 's/^OPENVCP_MANAGER_ADDRESS=.*/OPENVCP_MANAGER_ADDRESS="127.0.0.1:9443"/' /etc/conf.d/openvcp-agent-native
+for service in postgresql nginx openvcp-manager openvcp-agent-native; do rc-update add "$service" default; done
+openrc default
+for i in $(seq 1 60); do if ovc health 2>/dev/null; then break; fi; sleep 1; done
+ovc health
+echo "OpenVCP ready"
+# A restricted console, never a shell. Login is handled by the internal CLI.
+addgroup -S ovc-console
+adduser -S -G ovc-console -H ovc-console
+install -d -m 0700 -o ovc-console /run/ovc-console
+su ovc-console -s /bin/sh -c '
+    export XDG_CONFIG_HOME=/run/ovc-console
+    set -f
+    while :; do
+        printf "ovc> "
+        if ! read -r -t 300 line; then ovc auth logout; continue; fi
+        set -- $line
+        case "$1" in
+            auth) stty -echo || exit 1; ovc "$@"; stty echo || exit 1 ;;
+            ns|sys|hw|task|ev|audit|hosts|help|version) ovc "$@" ;;
+            poweroff) if ovc hosts >/dev/null; then ovc auth logout; exit 0; fi ;;
+            *) echo "auth login USER | ns list | sys health | audit list | auth logout | poweroff" ;;
+        esac
+    done
+'
+rc-service nginx stop
+rc-service openvcp-agent-native stop
+rc-service openvcp-manager stop
+rc-service postgresql stop
+sync
+trap - EXIT
+echo "OpenVCP shutdown complete"
+poweroff -f

@@ -33,7 +33,7 @@ class RootfsTest(unittest.TestCase):
                 self.check(mode=mode)
 
     def test_runtime_state(self):
-        for path in ["init", "session-probe", "run/boot-test.hash", "run/cli-test/password", "etc/openvcp/manager.jwt", "data/PG_VERSION",
+        for path in ["init", "session-probe", "activation-code", "run/openvcp-activation.sha256", "run/boot-test.hash", "run/cli-test/password", "etc/openvcp/manager.jwt", "data/PG_VERSION",
                      "var/lib/openvcp/agent/id", "var/lib/openvcp/lxc/probe/config", "../x"]:
             with self.subTest(path=path), self.assertRaises(ValueError):
                 self.check({path: b"test"})

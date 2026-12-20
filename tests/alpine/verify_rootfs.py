@@ -10,12 +10,13 @@ PROGRAMS = {
     "usr/sbin/openvcp-manager",
     "usr/sbin/openvcp-agent-native",
     "usr/libexec/openvcp/openvcp-engine",
+    "usr/libexec/openvcp/openvcp-bootstrap",
     "etc/init.d/openvcp-manager",
     "etc/init.d/openvcp-agent-native",
 }
 FILES = {"usr/share/openvcp/console/index.html", "usr/share/openvcp/schema.sql",
          "etc/alpine-release", "usr/lib/os-release"}
-FORBIDDEN = {"init", "session-probe", "run/boot-test.hash", "etc/openvcp/manager.jwt", "etc/openvcp/nodes.json",
+FORBIDDEN = {"init", "session-probe", "activation-code", "run/openvcp-activation.sha256", "run/boot-test.hash", "etc/openvcp/manager.jwt", "etc/openvcp/nodes.json",
              "etc/openvcp/compute.key", "etc/openvcp/manager.key", "run/manager.jwt"}
 KEY = re.compile(rb"-----BEGIN (?:[A-Z0-9 ]+ )?PRIVATE KEY-----\r?\n[A-Za-z0-9+/=]{16}")
 

@@ -11,6 +11,7 @@ RUN apk add --no-cache alpine-base openrc ca-certificates iproute2 nftables \
 COPY bin/ovc /usr/bin/ovc
 COPY bin/openvcp-manager bin/openvcp-agent-native /usr/sbin/
 COPY bin/openvcp-engine /usr/libexec/openvcp/
+COPY --chmod=0755 bin/openvcp-bootstrap /usr/libexec/openvcp/openvcp-bootstrap
 COPY console/ /usr/share/openvcp/console/
 COPY schema.sql /usr/share/openvcp/schema.sql
 COPY openrc/ /tmp/services/
@@ -47,12 +48,14 @@ RUN set -eu; \
     fi; \
     test -s /out/vmlinuz-openvcp
 RUN tar -czf /out/openvcp-rootfs.tar.gz .
+COPY --chmod=0755 init-standalone /rootfs/init
+RUN find . -print0 | cpio --null -o -H newc > /tmp/installed.cpio && gzip -1c /tmp/installed.cpio > /out/initramfs-openvcp
 # Only the disposable boot test receives the diagnostic PID 1.
 COPY --chmod=0755 bin/session-probe /rootfs/session-probe
 COPY init-test /rootfs/init
 RUN chmod 0755 init && find . -print0 | cpio --null -o -H newc > /tmp/boot.cpio && \
     gzip -1c /tmp/boot.cpio > /out/initramfs-openvcp-test && \
-    cd /out && sha256sum vmlinuz-openvcp initramfs-openvcp-test openvcp-rootfs.tar.gz > SHA256SUMS
+    cd /out && sha256sum vmlinuz-openvcp initramfs-openvcp initramfs-openvcp-test openvcp-rootfs.tar.gz > SHA256SUMS
 
 FROM scratch
 COPY --from=pack /out/ /

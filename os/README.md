@@ -10,10 +10,15 @@ O workflow native.yml compila os programas e a console no Alpine 3.23. O job sta
 |---|---|
 | openvcp-rootfs.tar.gz | Árvore de arquivos do perfil, sem PID 1 de teste, sem chaves pessoais e sem banco inicializado |
 | vmlinuz-openvcp | Kernel da execução selecionada, de referência ou próprio |
+| initramfs-openvcp | Inicialização do perfil persistente com o [instalador UEFI](installer/README.md) e kernel próprio |
 | initramfs-openvcp-test | Sistema descartável de validação em RAM |
 | SHA256SUMS | Verificação contra corrupção após o download |
 
 O nome do arquivo de boot é independente da versão compilada. O workflow native.yml isolado testa o kernel LTS de referência extraído de APK verificado do Alpine. Em pushes do perfil de kernel, kernel.yml compila a imagem e os módulos antes de chamar native.yml com custom_kernel habilitado. Nessa execução o rootfs contém /etc/openvcp/kernel-release, /boot/config-openvcp e /lib/modules para a versão própria. O teste compara uname com a versão esperada e verifica o suporte KVM e os dois módulos de CPU sem carregá-los. O arquivo SHA256SUMS não constitui uma assinatura de release.
+
+## Instalação persistente
+
+O [instalador offline](installer/README.md) constrói um disco RAW novo para uma VM UEFI. O assistente do primeiro boot exige um código gerado por instalação. O estado reside em ext4. Use o artefato com kernel próprio e mantenha o código fora do repositório.
 
 ## ISO de diagnóstico
 

@@ -1,0 +1,121 @@
+"""Exercise a fresh installation twice in an ephemeral overlay. No host disks."""
+import json
+import os
+from pathlib import Path
+import re
+import secrets
+import select
+import shutil
+import subprocess
+import sys
+import tempfile
+import time
+
+
+def boot(root, firmware, code, password, first):
+    accel = os.environ.get("OPENVCP_TEST_ACCEL", "tcg")
+    if accel not in {"kvm", "tcg"}:
+        raise ValueError("invalid accelerator")
+    deadline = time.monotonic() + 240
+    cmd = ["qemu-system-x86_64", "-machine", "q35,accel=" + accel,
+           "-cpu", "host" if accel == "kvm" else "max", "-m", "2048", "-smp", "1",
+           "-nodefaults", "-no-user-config", "-no-reboot", "-nic", "none",
+           "-display", "none", "-monitor", "none", "-serial", "stdio",
+           "-drive", f"if=pflash,format=raw,readonly=on,file={firmware}",
+           "-drive", "if=pflash,format=raw,file=vars.fd",
+           "-drive", "if=virtio,format=qcow2,file=test.qcow2"]
+    pending = bytearray()
+    with subprocess.Popen(cmd, cwd=root, stdin=subprocess.PIPE, stdout=subprocess.PIPE) as proc:
+        def expect(marker):
+            while marker not in pending:
+                if b"grub> " in pending:
+                    raise RuntimeError("bootloader failure")
+                if b"startup failed" in pending or (not first and b"Activation code:" in pending):
+                    raise RuntimeError("unexpected bootstrap state")
+                if not select.select([proc.stdout], [], [], max(0, deadline-time.monotonic()))[0]:
+                    raise TimeoutError(marker)
+                chunk = os.read(proc.stdout.fileno(), 4096)
+                if not chunk:
+                    raise RuntimeError("guest stopped before " + str(marker))
+                pending.extend(chunk)
+                if code in pending or password in pending:
+                    raise RuntimeError("secret echoed by console")
+            data, _, rest = pending.partition(marker)
+            pending[:] = rest
+            return bytes(data)
+
+        def send(line):
+            proc.stdin.write(line + b"\r")
+            proc.stdin.flush()
+
+        try:
+            if first:
+                expect(b"Activation code: ")
+                send(b"0"*64)
+                expect(b"Activation code: ")
+                send(code)
+                expect(b"first letter): ")
+                send(b"owner")
+                expect(b"max 72 bytes): ")
+                send(password)
+                expect(b"Confirm password: ")
+                send(b"incorrect confirmation")
+                expect(b"Activation code: ")
+                send(code)
+                expect(b"first letter): ")
+                send(b"owner")
+                expect(b"max 72 bytes): ")
+                send(password)
+                expect(b"Confirm password: ")
+                send(password)
+                expect(b"administrator created")
+            expect(b"OpenVCP ready")
+            expect(b"ovc> ")
+            send(b"poweroff")
+            expect(b"ovc> ")
+            send(b"auth login owner")
+            expect(b"Password: ")
+            send(password)
+            expect(b"ovc> ")
+            send(b"audit list --output json")
+            audit = expect(b"ovc> ")
+            if audit.count(b"bootstrap.admin") != 1:
+                raise RuntimeError("expected one bootstrap audit record")
+            for _ in range(35):
+                send(b"ns list --output json")
+                data = expect(b"ovc> ")
+                match = re.search(rb'^\[\{.*\}\]', data, re.M)
+                if match and json.loads(match[0])[0]["status"] == "ONLINE":
+                    node = json.loads(match[0])[0]["node"]
+                    break
+                time.sleep(1)
+            else:
+                raise RuntimeError("node offline")
+            send(b"poweroff")
+            expect(b"OpenVCP shutdown complete")
+            if proc.wait(timeout=30):
+                raise RuntimeError("unclean shutdown")
+            return node
+        finally:
+            if proc.poll() is None:
+                proc.kill()
+
+
+if __name__ == "__main__":
+    if os.geteuid() == 0:
+        sys.exit("use an unprivileged account")
+    image, firmware, variables = map(lambda p: Path(p).resolve(), sys.argv[1:])
+    code = (image / "activation-code").read_bytes().strip()
+    if not re.fullmatch(rb"[0-9a-f]{64}", code):
+        sys.exit("invalid activation file")
+    password = secrets.token_hex(20).encode()
+    with tempfile.TemporaryDirectory() as temp:
+        root = Path(temp)
+        shutil.copyfile(variables, root / "vars.fd")
+        subprocess.run(["qemu-img", "create", "-q", "-f", "qcow2", "-F", "raw",
+                        "-b", image / "openvcp.raw", root / "test.qcow2"], check=True)
+        node = boot(root, firmware, code, password, True)
+        print("OpenVCP activation passed", flush=True)
+        if boot(root, firmware, code, password, False) != node:
+            sys.exit("node identity changed")
+        print("OpenVCP persistent login, audit and node identity passed")
