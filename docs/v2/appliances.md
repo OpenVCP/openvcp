@@ -49,3 +49,11 @@ O Dockerfile nativo não instala uma JVM. O workflow native.yml ainda lê V1, V4
 2. Integrar VCPUI e o controle autorizado de mc e ct. Testar todas as entradas locais e impedir saída para shell. Gerar os três perfis a partir da mesma base mínima com serviços específicos.
 3. Validar o ciclo de recuperação no Backup e a telemetria conjunta em Observability. Homologar os três produtos com persistência e isolamento reais.
 4. Manter o inventário Java por contrato, registrar paridade ou retirada explicitamente aprovada e provar migração dos dados, regressão do frontend, segurança e rollback. Só então emitir o sinal de migração definitiva. Nenhum sinal foi emitido nesta etapa.
+
+## Atualização após a integração HCI
+
+A partir de e1217f9 a CI do appliance lê as cinco versões de SQL em [migrations](../../migrations/README.md) e o papel local em os/alpine/standalone/manager-role.sql. A referência anterior à árvore Java descreve a situação em 85cf59e. O Maven permanece somente no caminho de compatibilidade do backend anterior.
+
+A partir de 12d1be2 o Manager Go entrega `GET /api/v1/disks` e `GET /api/v1/disks/{device}` para ADMIN. A execução local usa o comando fixo `openvcp-engine disks`. O módulo Rust lê a saída JSON do util-linux com argumentos fixos. A API seleciona um nome ou kname na árvore retornada, sem passar a entrada do cliente ao processo. O resumo soma apenas entradas de nível superior, excluindo loop e unidades ópticas. O total não indica espaço livre. Alguns metadados podem estar indisponíveis para o usuário sem privilégios.
+
+A CLI consulta diretamente os metadados locais do sysfs. Seu inventário simples inclui dispositivos virtuais e não equivale à lista filtrada da API. Nenhuma das consultas classifica discos como seguros para uso por OSD. Os métodos de gravação do DiskController local, como formatação e remoção de assinaturas, continuam fora do Engine. O controller está fora do índice Git e foi preservado.
