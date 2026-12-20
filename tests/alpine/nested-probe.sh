@@ -24,7 +24,7 @@ su openvcp-agent -s /bin/sh -c '
     set -eu
     cd /run/l2
     if ovc mc create bad missing 1 960 2>/dev/null; then exit 1; fi
-    ovc mc create nested lab 1 960 16
+    ovc mc create nested --image lab --cpu 1 --memory 960 --disk 16
     if ovc mc create nested lab 1 960 2>/dev/null; then exit 1; fi
     test "$(ovc mc status nested)" = stopped
     ovc mc start nested >serial.log &
@@ -40,6 +40,7 @@ su openvcp-agent -s /bin/sh -c '
         return 1
     }
     wait_state running
+    ovc mc list --output json | grep -F nested
     ovc mc pause nested
     wait_state paused
     if ovc mc start nested 2>/dev/null; then exit 1; fi
@@ -96,6 +97,10 @@ ovc ct shutdown lab
 test "$(ovc ct status lab)" = stopped
 ovc ct start lab
 test "$(ovc ct status lab)" = running
-ovc ct force-stop lab
+if ovc ct force-stop lab 2>/dev/null; then exit 1; fi
+ovc ct list --output yaml | grep -F "name: lab"
+ovc sys uptime
+ovc hw memory info
+ovc ct force-stop lab --yes
 test "$(ovc ct status lab)" = stopped
 echo 'Openvcp unprivileged LXC lifecycle passed'

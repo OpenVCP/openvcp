@@ -152,3 +152,10 @@ As VMs 2091, 2092 e 2093 estavam paradas antes e depois. O teste comprova KVM no
 - Testes Go e vet passaram, Windows, macOS e FreeBSD foram excluídos. O host recusou executar a CLI. Teste não privilegiado da camada do Backup em chroot mediu o sistema de arquivos real e recusou mc, ct e login. O serviço de recuperação independente ainda está pendente.
 - Laboratório KVM no ve-one com a CLI atualizada no ramdisk da execução 50623201791. Criação, início, pausa, retomada e estados de máquina com mc e ciclo LXC com ct passaram. As três VMs existentes continuaram desligadas. A ISO de diagnóstico permanece distinta de um instalador persistente.
 - CI da CLI 50624966603 e CI do appliance 50624970215 concluídas com sucesso, incluindo BIOS e UEFI. ISO 17365867283 verificada localmente em .projects/artifacts/50624970215.
+
+## 2026-12-20 — CLI nativa f1bfd32
+
+- Atualizados cli/openvcp-cli, entradas de reconstrução e sincronização em os/alpine, os/README.md e tests/alpine/nested-probe.sh. A reconstrução inclui os pacotes internal. O perfil Backup usa a mesma revisão.
+- Passaram go vet, go test, build estático, recusa fora do appliance, restrições Windows/macOS e teste de capacidade e bloqueio de computação em chroot do Backup.
+- No ve-one, sobreposição temporária da CLI e Engine no initramfs local, kernel 6.18.68-openvcp. Passaram boot KVM aninhado, criação por flags, listagem de máquinas, pausa e retomada, LXC não privilegiado, listagem YAML e confirmação de force-stop. VMs 2091–2093 desligadas antes e depois. Sem nova ISO.
+- Compatibilidade exige acrescentar --yes nos scripts de parada forçada. Próximo passo é validar ns list e autenticação com Manager e nós reais. Seleção de nó e rede dependem de suporte no Engine e Manager.
