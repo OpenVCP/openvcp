@@ -25,6 +25,8 @@ type Fabric struct {
 	SysctlGet        func(context.Context, string) (json.RawMessage, error)
 	SysctlSet        func(context.Context, string, string) (json.RawMessage, error)
 	HostnameSet      func(context.Context, string) (json.RawMessage, error)
+	TimezoneGet      func(context.Context) (json.RawMessage, error)
+	TimezoneSet      func(context.Context, string) (json.RawMessage, error)
 	Create           func(context.Context, string, string) string
 	Delete           func(context.Context, string, string) string
 	Update           func(context.Context, string, string, string) string
@@ -106,6 +108,56 @@ func (f Fabric) hostnameSet() func(http.ResponseWriter, *http.Request, Scope) {
 		}
 		if err != nil {
 			reply(w, 503, map[string]string{"detail": "hostname update failed"})
+			return
+		}
+		reply(w, 200, payload)
+	}
+}
+func (f Fabric) timezoneGet() func(http.ResponseWriter, *http.Request, Scope) {
+	return func(w http.ResponseWriter, r *http.Request, _ Scope) {
+		if f.TimezoneGet == nil {
+			unavailable(w)
+			return
+		}
+		payload, err := f.TimezoneGet(r.Context())
+		if err != nil || !json.Valid(payload) {
+			unavailable(w)
+			return
+		}
+		reply(w, 200, payload)
+	}
+}
+func (f Fabric) timezoneSet() func(http.ResponseWriter, *http.Request, Scope) {
+	return func(w http.ResponseWriter, r *http.Request, s Scope) {
+		if f.TimezoneSet == nil || f.Audit == nil {
+			unavailable(w)
+			return
+		}
+		var req struct {
+			Timezone string `json:"timezone"`
+			Confirm  bool   `json:"confirm"`
+		}
+		dec := json.NewDecoder(http.MaxBytesReader(w, r.Body, 1024))
+		dec.DisallowUnknownFields()
+		if dec.Decode(&req) != nil || dec.Decode(new(any)) != io.EOF || !req.Confirm || req.Timezone == "" {
+			reply(w, 400, map[string]string{"detail": "timezone and confirm are required"})
+			return
+		}
+		if err := f.Audit(r.Context(), s, "timezone.update", req.Timezone, "requested"); err != nil {
+			unavailable(w)
+			return
+		}
+		payload, err := f.TimezoneSet(r.Context(), req.Timezone)
+		result := "updated"
+		if err != nil {
+			result = "failed"
+		}
+		if auditErr := f.Audit(context.WithoutCancel(r.Context()), s, "timezone.update", req.Timezone, result); auditErr != nil {
+			reply(w, 503, map[string]string{"detail": "timezone audit failed"})
+			return
+		}
+		if err != nil {
+			reply(w, 503, map[string]string{"detail": "timezone update failed"})
 			return
 		}
 		reply(w, 200, payload)

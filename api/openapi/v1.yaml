@@ -746,6 +746,34 @@ paths:
         '401': {description: Sessão inválida}
         '403': {description: Requer ADMIN}
         '503': {description: Engine ou auditoria indisponível}
+  /api/v1/system/timezone:
+    get:
+      operationId: getTimezone
+      security: [{bearer: []}]
+      responses:
+        '200': {description: Fuso horário atual}
+        '401': {description: Sessão inválida}
+        '403': {description: Requer ADMIN}
+    put:
+      operationId: setTimezone
+      security: [{bearer: []}]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [timezone, confirm]
+              additionalProperties: false
+              properties:
+                timezone: {type: string, pattern: '^[A-Za-z0-9_+./-]{1,128}$'}
+                confirm: {type: boolean, enum: [true]}
+      responses:
+        '200': {description: Fuso horário atualizado}
+        '400': {description: Solicitação inválida}
+        '401': {description: Sessão inválida}
+        '403': {description: Requer ADMIN}
+        '503': {description: Engine ou auditoria indisponível}
 components:
   securitySchemes:
     bearer: {type: http, scheme: bearer, bearerFormat: JWT}

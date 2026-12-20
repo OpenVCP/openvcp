@@ -138,6 +138,41 @@ pub fn set_hostname(hostname: &str) -> io::Result<Value> {
     }
     Ok(json!({"message":"Hostname updated","hostname":hostname}))
 }
+pub fn timezone_get() -> io::Result<Value> {
+    let value = fs::read_to_string("/etc/timezone")
+        .unwrap_or_else(|_| "UTC".to_owned())
+        .trim()
+        .to_owned();
+    Ok(json!({"timezone":value}))
+}
+pub fn timezone_set(timezone: &str) -> io::Result<Value> {
+    if timezone.is_empty()
+        || timezone.len() > 128
+        || !timezone
+            .bytes()
+            .all(|b| b.is_ascii_alphanumeric() || matches!(b, b'/' | b'_' | b'+' | b'-' | b'.'))
+        || timezone.contains("..")
+    {
+        return Err(io::Error::new(
+            io::ErrorKind::InvalidInput,
+            "invalid timezone",
+        ));
+    }
+    let zone = Path::new("/usr/share/zoneinfo").join(timezone);
+    if !zone.is_file() {
+        return Err(io::Error::new(
+            io::ErrorKind::NotFound,
+            "timezone unavailable",
+        ));
+    }
+    std::os::unix::fs::symlink(&zone, "/etc/localtime.tmp").or_else(|_| {
+        let _ = fs::remove_file("/etc/localtime.tmp");
+        std::os::unix::fs::symlink(&zone, "/etc/localtime.tmp")
+    })?;
+    fs::rename("/etc/localtime.tmp", "/etc/localtime")?;
+    fs::write("/etc/timezone", format!("{timezone}\n"))?;
+    Ok(json!({"message":"Timezone updated","timezone":timezone}))
+}
 
 #[cfg(test)]
 mod tests {
@@ -177,5 +212,15 @@ mod tests {
         assert!(!"node;shutdown"
             .bytes()
             .all(|b| b.is_ascii_alphanumeric() || matches!(b, b'.' | b'-' | b'_')));
+    }
+    #[test]
+    fn validates_timezone_paths() {
+        assert!(
+            !"../etc/passwd"
+                .bytes()
+                .all(|b| b.is_ascii_alphanumeric() || matches!(b, b'/' | b'_' | b'+' | b'-' | b'.'))
+                || "../etc/passwd".contains("..")
+        );
+        assert!("America/Sao_Paulo".contains('/'));
     }
 }

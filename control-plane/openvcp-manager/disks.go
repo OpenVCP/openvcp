@@ -61,6 +61,12 @@ func localSysctlSet(parent context.Context, key, value string) (json.RawMessage,
 func localHostnameSet(parent context.Context, hostname string) (json.RawMessage, error) {
 	return localEngineCommand(parent, "hostname-set", hostname)
 }
+func localTimezoneGet(parent context.Context) (json.RawMessage, error) {
+	return localEngineCommand(parent, "timezone-get")
+}
+func localTimezoneSet(parent context.Context, timezone string) (json.RawMessage, error) {
+	return localEngineCommand(parent, "timezone-set", timezone)
+}
 
 func localService(parent context.Context, name, operation string) (json.RawMessage, error) {
 	return localEngineCommand(parent, "service-action", name, operation)

@@ -263,6 +263,26 @@ fn main() -> ExitCode {
             };
         }
     }
+    if args == ["timezone-get"] {
+        return match system::timezone_get() {
+            Ok(data) => {
+                println!("{data}");
+                ExitCode::SUCCESS
+            }
+            Err(_) => ExitCode::FAILURE,
+        };
+    }
+    if let [cmd, timezone] = args.as_slice() {
+        if cmd == "timezone-set" {
+            return match system::timezone_set(timezone.to_str().unwrap_or_default()) {
+                Ok(data) => {
+                    println!("{data}");
+                    ExitCode::SUCCESS
+                }
+                Err(_) => ExitCode::FAILURE,
+            };
+        }
+    }
     if let [cmd, name] = args.as_slice() {
         if cmd == "package" {
             return match packages::detail(name.to_str().unwrap_or_default()) {
@@ -290,7 +310,7 @@ fn main() -> ExitCode {
     }
     if args != ["preflight"] {
         eprintln!(
-            "usage: openvcp-engine preflight|metrics|metrics-json|system|system-processes|sysctl-get <key>|sysctl-set <key> <value>|hostname-set <name>|packages|package <name>|package-action <action> <name>|package-update-all|services|service-action <name> <action>|disks|pool-resources <name>|status <machine|container> <name>"
+            "usage: openvcp-engine preflight|metrics|metrics-json|system|system-processes|sysctl-get <key>|sysctl-set <key> <value>|hostname-set <name>|timezone-get|timezone-set <zone>|packages|package <name>|package-action <action> <name>|package-update-all|services|service-action <name> <action>|disks|pool-resources <name>|status <machine|container> <name>"
         );
         return ExitCode::from(2);
     }

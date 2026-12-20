@@ -30,6 +30,7 @@ de compatibilidade até que cada rota tenha uma implementação nativa testada.
 | `GET /api/v1/system/processes` | Engine Rust `ps` + API Go | IMPLEMENTED somente leitura; System Java ainda preservado |
 | `GET/PUT /api/v1/system/sysctl` | Engine Rust procfs/sysctl + API Go | IMPLEMENTED; System Java ainda preservado para demais mutações |
 | `PUT /api/v1/system/hostname` | Engine Rust `hostname` + API Go | IMPLEMENTED; System Java ainda preservado para demais mutações |
+| `GET/PUT /api/v1/system/timezone` | Engine Rust zoneinfo + API Go | IMPLEMENTED; System Java ainda preservado para sinais |
 
 ## Fronteira de segurança
 

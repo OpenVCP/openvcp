@@ -52,6 +52,9 @@
 - Décimo segundo lote: hostname agora é alterado pelo Engine Rust, com
   confirmação, validação e auditoria na API Go. Timezone e sinais continuam
   pendentes antes da remoção completa do `SystemController.java`.
+- Décimo terceiro lote: timezone agora é lido e alterado pelo Engine Rust,
+  usando zoneinfo e auditoria Go. Sinais de processos são o último bloco
+  mutável relevante antes da retirada completa do controller Java de sistema.
 - A matriz completa da retirada Java está em [java-migration.md](java-migration.md).
   DHCP/DNS/NAT/VLAN/bond/VXLAN/OVS/OVN e mutações destrutivas de disco continuam
   explicitamente fora do escopo nativo até haver paridade testada.
