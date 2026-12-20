@@ -10,6 +10,9 @@
   autorização ADMIN, validação estrita e auditoria dupla. `manager-role.sql`
   permite somente os novos eventos `interface-*.update` e resultado
   `updated`. OpenAPI foi atualizado.
+- `NetworkController.java` foi removido do módulo Spring: as rotas cobertas
+  agora têm implementação Go/Rust publicada. Os demais controllers Java e
+  integrações Incus permanecem até cada contrato atingir paridade comprovada.
 - A matriz completa da retirada Java está em [java-migration.md](java-migration.md).
   DHCP/DNS/NAT/VLAN/bond/VXLAN/OVS/OVN e mutações destrutivas de disco continuam
   explicitamente fora do escopo nativo até haver paridade testada.

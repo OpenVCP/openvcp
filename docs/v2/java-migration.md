@@ -8,11 +8,11 @@ de compatibilidade até que cada rota tenha uma implementação nativa testada.
 
 | Contrato legado | Implementação nativa | Estado |
 | --- | --- | --- |
-| `GET /api/v1/networks` | Engine Rust `fabric::inventory("networks")` + API Go | IMPLEMENTED |
+| `GET /api/v1/networks` | Engine Rust `fabric::inventory("networks")` + API Go | IMPLEMENTED; controller Java removido |
 | `GET /api/v1/networks/interfaces` | Engine Rust via `ip -j` + API Go | IMPLEMENTED |
 | `GET /api/v1/networks/routes` | Engine Rust via netlink/`ip -j` + API Go | IMPLEMENTED |
 | `GET /api/v1/networks/{name}` | filtro no inventário nativo | IMPLEMENTED |
-| `POST/DELETE /api/v1/networks` | driver Bridge Rust, confirmação e auditoria | IMPLEMENTED (escopo local) |
+| `POST/DELETE /api/v1/networks` | driver Bridge Rust, confirmação e auditoria | IMPLEMENTED (escopo local); controller Java removido |
 | `GET /api/v1/disks[/{device}]` | inventário `lsblk` no Engine Rust | IMPLEMENTED (somente leitura) |
 | `PUT /api/v1/networks/interfaces/{name}` | `set-mtu` no socket privado do Engine | IMPLEMENTED |
 | `POST /api/v1/networks/interfaces/{name}/state` | `set-state` no socket privado do Engine | IMPLEMENTED |
@@ -43,3 +43,11 @@ Loopback é recusado. O papel SQL aceita apenas os alvos e resultados previstos.
 3. Testes unitários, de autorização e de erro em Alpine/musl.
 4. Evidência de boot do appliance e auditoria persistida.
 5. Remoção do controller somente em um commit separado e reversível.
+
+## Controladores removidos
+
+- `NetworkController.java` foi removido em `refactor/openvcp-v2` após a API Go e
+  o Engine Rust cobrirem o inventário, bridge local, rotas de leitura, MTU,
+  estado de interface e remoção protegida. O restante dos controladores Java
+  ainda não foi removido porque continua dependendo de Incus ou de contratos
+  sem paridade nativa.
