@@ -61,7 +61,7 @@ func run(ctx context.Context) error {
 	if pool.Ping(startup) != nil {
 		return errors.New("PostgreSQL unavailable")
 	}
-	internal, err := configureCluster()
+	internal, err := configureCluster(ctx, store)
 	if err != nil {
 		return err
 	}

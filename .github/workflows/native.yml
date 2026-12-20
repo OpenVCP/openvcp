@@ -59,7 +59,7 @@ jobs:
           export OPENVCP_TEST_SOCKET="$(mktemp -d /tmp/openvcp-pg.XXXXXXXX)"
           chown postgres "$OPENVCP_TEST_SOCKET"
           migrate=migrations
-          cat "$migrate"/V1__*.sql "$migrate"/V4__*.sql "$migrate"/V5__*.sql "$migrate"/V8__*.sql "$migrate"/V10__*.sql > /tmp/schema.sql
+          cat "$migrate"/V1__*.sql "$migrate"/V4__*.sql "$migrate"/V5__*.sql "$migrate"/V8__*.sql "$migrate"/V10__*.sql "$migrate"/V23__*.sql > /tmp/schema.sql
           (cd control-plane && go test -c -o /tmp/pg-test ./internal/postgres)
           for file in os/alpine/standalone/init-standalone os/installer/image.sh os/alpine/openrc/*.initd os/alpine/openrc/*.confd; do sh -n "$file"; done
           cp tests/alpine/manager-smoke.sh os/alpine/standalone/manager-role.sql /tmp/
@@ -199,7 +199,7 @@ jobs:
           fi
           cp -r os/alpine/openrc os/alpine/standalone/* tests/alpine/init-test stage/
           migrate=migrations
-          cat "$migrate"/V1__*.sql "$migrate"/V4__*.sql "$migrate"/V5__*.sql "$migrate"/V8__*.sql "$migrate"/V10__*.sql os/alpine/standalone/manager-role.sql > stage/schema.sql
+          cat "$migrate"/V1__*.sql "$migrate"/V4__*.sql "$migrate"/V5__*.sql "$migrate"/V8__*.sql "$migrate"/V10__*.sql "$migrate"/V23__*.sql os/alpine/standalone/manager-role.sql > stage/schema.sql
           docker build --output type=local,dest=out stage
       - name: Verify standalone filesystem before boot
         run: |

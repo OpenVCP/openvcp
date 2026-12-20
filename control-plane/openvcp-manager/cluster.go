@@ -1,14 +1,18 @@
 package main
 
 import (
+	"context"
 	"encoding/json"
 	"errors"
 	"net"
 	"net/url"
 	"os"
 	"strings"
+	"time"
 
 	"github.com/OpenVCP/openvcp/control-plane/internal/heartbeat"
+	"github.com/OpenVCP/openvcp/control-plane/internal/postgres"
+	cluster "github.com/OpenVCP/openvcp/control-plane/openvcp-cluster"
 	scheduler "github.com/OpenVCP/openvcp/control-plane/openvcp-scheduler"
 	"google.golang.org/grpc"
 )
@@ -35,7 +39,44 @@ func enrollment(data []byte) (map[string]string, error) {
 	return enrolled, nil
 }
 
-func configureCluster() (*clusterListener, error) {
+// reservationStore adapts the durable SQL reservation layer to the planner.
+type reservationStore struct{ store postgres.Store }
+
+func (s reservationStore) Load(ctx context.Context) ([]scheduler.Reservation, error) {
+	rows, err := s.store.ClusterLoad(ctx)
+	if err != nil {
+		return nil, err
+	}
+	out := make([]scheduler.Reservation, 0, len(rows))
+	for _, r := range rows {
+		out = append(out, scheduler.Reservation{
+			Key: r.Key, Node: r.Node, Kind: scheduler.Kind(r.Kind),
+			Need: cluster.Resources{VCPU: r.VCPU, MemoryBytes: r.MemoryBytes, DiskBytes: r.DiskBytes},
+		})
+	}
+	return out, nil
+}
+
+func (s reservationStore) Save(ctx context.Context, r scheduler.Reservation) error {
+	ok, err := s.store.ClusterReserve(ctx, postgres.ClusterReservation{
+		Key: r.Key, Node: r.Node, Kind: string(r.Kind),
+		VCPU: r.Need.VCPU, MemoryBytes: r.Need.MemoryBytes, DiskBytes: r.Need.DiskBytes,
+	})
+	if err != nil {
+		return err
+	}
+	if !ok {
+		return errors.New("reservation conflict")
+	}
+	return nil
+}
+
+func (s reservationStore) Delete(ctx context.Context, key string) error {
+	_, err := s.store.ClusterRelease(ctx, key)
+	return err
+}
+
+func configureCluster(ctx context.Context, store postgres.Store) (*clusterListener, error) {
 	address := os.Getenv("OPENVCP_CLUSTER_LISTEN")
 	if address == "" {
 		return nil, nil
@@ -55,6 +96,12 @@ func configureCluster() (*clusterListener, error) {
 	}
 	planner, err := scheduler.New(nodes, heartbeat.Interval)
 	if err != nil {
+		return nil, err
+	}
+	planner.UseStore(reservationStore{store: store})
+	startup, cancel := context.WithTimeout(ctx, 5*time.Second)
+	defer cancel()
+	if err := planner.Restore(startup); err != nil {
 		return nil, err
 	}
 	cert, ca, err := heartbeat.LoadCredentials()

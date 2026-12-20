@@ -1,14 +1,19 @@
 package main
 
-import "testing"
+import (
+	"context"
+	"testing"
+
+	"github.com/OpenVCP/openvcp/control-plane/internal/postgres"
+)
 
 func TestConfiguration(t *testing.T) {
 	t.Setenv("OPENVCP_CLUSTER_LISTEN", "")
-	if l, err := configureCluster(); l != nil || err != nil {
+	if l, err := configureCluster(context.Background(), postgres.Store{}); l != nil || err != nil {
 		t.Fatal("unexpected activation")
 	}
 	t.Setenv("OPENVCP_CLUSTER_LISTEN", "0.0.0.0:9443")
-	if _, err := configureCluster(); err == nil {
+	if _, err := configureCluster(context.Background(), postgres.Store{}); err == nil {
 		t.Fatal("wildcard listener allowed")
 	}
 	for _, invalid := range []string{`[]`, `[{"uri":"node","id":"x"}]`, `[{"uri":"spiffe://example/a","id":"a"},{"uri":"spiffe://example/a","id":"b"}]`} {

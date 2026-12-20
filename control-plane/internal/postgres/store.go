@@ -4,6 +4,7 @@ package postgres
 import (
 	"context"
 	"errors"
+	"math"
 	"time"
 
 	api "github.com/OpenVCP/openvcp/control-plane/openvcp-api"
@@ -154,8 +155,8 @@ func (s Store) TaskStatistics(ctx context.Context, scope api.Scope) (map[string]
 // Ready verifies table privileges and essential columns without loading rows.
 func (s Store) Ready(ctx context.Context) error {
 	_, err := s.Pool.Exec(ctx, `SELECT u.password_hash,u.enabled,r.name,ur.user_id,h.auth_secret,
- t.progress,e.severity,a.actor
- FROM users u,roles r,user_roles ur,host h,task t,event e,audit_log a
+ t.progress,e.severity,a.actor,cr.reservation_key
+ FROM users u,roles r,user_roles ur,host h,task t,event e,audit_log a,cluster_reservation cr
  WHERE false`)
 	return err
 }
@@ -172,4 +173,57 @@ func (s Store) DriverEvent(ctx context.Context, scope api.Scope, action, name, o
 		return api.ErrForbidden
 	}
 	return nil
+}
+
+// ClusterReservation is one durable pending placement. Writes go through the
+// SECURITY DEFINER functions in manager-role.sql, which re-enforce the limits.
+type ClusterReservation struct {
+	Key         string
+	Node        string
+	Kind        string
+	VCPU        uint32
+	MemoryBytes uint64
+	DiskBytes   uint64
+}
+
+// ClusterLoad is process-internal: the Manager restores pending placements at
+// startup, before any request scope exists.
+func (s Store) ClusterLoad(ctx context.Context) ([]ClusterReservation, error) {
+	rows, err := s.Pool.Query(ctx, `SELECT reservation_key,node,kind,vcpu,memory_bytes,disk_bytes
+  FROM cluster_reservation ORDER BY created_at,reservation_key`)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var out []ClusterReservation
+	for rows.Next() {
+		var r ClusterReservation
+		var vcpu, mem, disk int64
+		if err := rows.Scan(&r.Key, &r.Node, &r.Kind, &vcpu, &mem, &disk); err != nil {
+			return nil, err
+		}
+		if vcpu <= 0 || vcpu > math.MaxUint32 || mem <= 0 || disk <= 0 {
+			return nil, errors.New("reservation out of range")
+		}
+		r.VCPU, r.MemoryBytes, r.DiskBytes = uint32(vcpu), uint64(mem), uint64(disk)
+		out = append(out, r)
+	}
+	return out, rows.Err()
+}
+
+// ClusterReserve writes one placement. false means the key already exists
+// with a different node, kind or resource request.
+func (s Store) ClusterReserve(ctx context.Context, r ClusterReservation) (bool, error) {
+	var ok bool
+	err := s.Pool.QueryRow(ctx, `SELECT public.openvcp_cluster_reserve($1,$2,$3,$4,$5,$6)`,
+		r.Key, r.Node, r.Kind, int64(r.VCPU), int64(r.MemoryBytes), int64(r.DiskBytes)).Scan(&ok)
+	return ok, err
+}
+
+// ClusterRelease removes one placement. false means the key was absent,
+// which is an idempotent success.
+func (s Store) ClusterRelease(ctx context.Context, key string) (bool, error) {
+	var ok bool
+	err := s.Pool.QueryRow(ctx, `SELECT public.openvcp_cluster_release($1)`, key).Scan(&ok)
+	return ok, err
 }

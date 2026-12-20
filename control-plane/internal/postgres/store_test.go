@@ -104,6 +104,35 @@ func TestPostgreSQL(t *testing.T) {
 			t.Fatal(stats)
 		}
 	}
+	// Durable cluster reservations through the audited SQL functions. The CI
+	// database is disposable; the functions write the real V23 table.
+	exec("TRUNCATE public.cluster_reservation")
+	res := ClusterReservation{Key: "wk-1", Node: "compute", Kind: "qemu", VCPU: 2, MemoryBytes: 1 << 30, DiskBytes: 1 << 30}
+	if ok, err := store.ClusterReserve(ctx, res); err != nil || !ok {
+		t.Fatal(ok, err)
+	}
+	if ok, err := store.ClusterReserve(ctx, res); err != nil || !ok {
+		t.Fatal("idempotent replay", ok, err)
+	}
+	if ok, err := store.ClusterReserve(ctx, ClusterReservation{Key: "wk-1", Node: "other", Kind: "qemu", VCPU: 2, MemoryBytes: 1 << 30, DiskBytes: 1 << 30}); err != nil || ok {
+		t.Fatal("conflicting placement", ok, err)
+	}
+	if ok, err := store.ClusterReserve(ctx, ClusterReservation{Key: "wk-1", Node: "compute", Kind: "kvm", VCPU: 2, MemoryBytes: 1, DiskBytes: 1}); err != nil || ok {
+		t.Fatal("invalid kind", ok, err)
+	}
+	rows, err := store.ClusterLoad(ctx)
+	if err != nil || len(rows) != 1 || rows[0] != res {
+		t.Fatal(rows, err)
+	}
+	if ok, err := store.ClusterRelease(ctx, "wk-1"); err != nil || !ok {
+		t.Fatal(ok, err)
+	}
+	if ok, err := store.ClusterRelease(ctx, "wk-1"); err != nil || ok {
+		t.Fatal("absent release", ok, err)
+	}
+	if rows, err = store.ClusterLoad(ctx); err != nil || len(rows) != 0 {
+		t.Fatal(rows, err)
+	}
 	exec("DELETE FROM pg_temp.user_roles")
 	call("GET", "audit", "", 403)
 	call("GET", "hosts", "", 403)

@@ -66,7 +66,7 @@ func TestHeartbeatMTLS(t *testing.T) {
 	if first.State != cluster.Online || first.Observed.VisibleCPUs != 4 || !first.LastHeartbeat.Equal(*planner.Snapshot()[0].LastHeartbeat) {
 		t.Fatal("invalid view or duplicate refreshed lease")
 	}
-	id, err := planner.Reserve("one", scheduler.Container, cluster.Resources{VCPU: 1, MemoryBytes: 1, DiskBytes: 1})
+	id, err := planner.Reserve(context.Background(), "one", scheduler.Container, cluster.Resources{VCPU: 1, MemoryBytes: 1, DiskBytes: 1})
 	if err != nil || id != "compute-a" {
 		t.Fatal(id, err)
 	}
