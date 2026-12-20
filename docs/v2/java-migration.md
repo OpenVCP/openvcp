@@ -21,6 +21,8 @@ de compatibilidade até que cada rota tenha uma implementação nativa testada.
 | `GET /api/v1/tasks` e `/statistics` | Store PostgreSQL + API Go | IMPLEMENTED; controller Java removido |
 | `/api/v1/metrics` proxy | Engine Rust/serviço Go de observabilidade | Java removido; proxy legado estava incompatível |
 | Tenants, VDCs, recursos de projeto e quotas | OpenCCP Go | Controllers Java removidos do OpenVCP por separação de domínio |
+| `GET /api/v1/memory` | Engine Rust `metrics-json` + API Go | IMPLEMENTED; controller Java removido |
+| `GET /api/v1/compute` | Engine Rust `metrics-json` + API Go | IMPLEMENTED; controller Java removido |
 
 ## Fronteira de segurança
 
@@ -70,3 +72,8 @@ Loopback é recusado. O papel SQL aceita apenas os alvos e resultados previstos.
   pela infraestrutura e pelos workloads do cluster. O esqueleto Go do OpenCCP
   mantém os contratos correspondentes como `NOT_IMPLEMENTED`, sem inventar
   dados ou executar cargas de clientes.
+- `MemoryController.java` e `ComputeController.java` só agregavam valores do
+  serviço Java e não eram uma fonte confiável do host. O Engine Rust agora
+  produz uma amostra estruturada única de `/proc` (`metrics-json`), consumida
+  pelos endpoints Go `/memory` e `/compute`; ambos os controllers Java foram
+  removidos somente depois dos testes desse contrato.

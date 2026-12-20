@@ -265,6 +265,34 @@ paths:
         '401': {description: Sessão inválida}
         '403': {description: Requer ADMIN}
         '503': {description: Inventário indisponível}
+  /api/v1/memory:
+    get:
+      operationId: getNativeMemory
+      description: Amostra estruturada de memória e carga produzida pelo Engine Rust a partir de procfs.
+      security: [{bearer: []}]
+      responses:
+        '200':
+          description: Métricas nativas do host
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/NativeHostMetrics'}
+        '401': {description: Sessão inválida}
+        '403': {description: Requer ADMIN}
+        '503': {description: Engine indisponível}
+  /api/v1/compute:
+    get:
+      operationId: getNativeCompute
+      description: Amostra estruturada de CPU, memória e carga produzida pelo Engine Rust a partir de procfs.
+      security: [{bearer: []}]
+      responses:
+        '200':
+          description: Métricas nativas do host
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/NativeHostMetrics'}
+        '401': {description: Sessão inválida}
+        '403': {description: Requer ADMIN}
+        '503': {description: Engine indisponível}
   /api/v1/networks:
     get:
       operationId: listNetworks
@@ -571,6 +599,16 @@ components:
         uuid: {type: string}
         label: {type: string}
         children: {type: array, items: {$ref: '#/components/schemas/Disk'}}
+    NativeHostMetrics:
+      type: object
+      required: [host, cpuCores, memoryTotalBytes, memoryAvailableBytes, memoryUsedBytes, load1]
+      properties:
+        host: {type: string}
+        cpuCores: {type: integer, minimum: 1}
+        memoryTotalBytes: {type: integer, minimum: 1, format: int64}
+        memoryAvailableBytes: {type: integer, minimum: 0, format: int64}
+        memoryUsedBytes: {type: integer, minimum: 0, format: int64}
+        load1: {type: number, minimum: 0}
     Network:
       type: object
       required: [id, name, interface, driver, type, managed, status, usedBy, dhcp, nat]

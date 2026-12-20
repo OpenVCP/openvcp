@@ -145,9 +145,18 @@ fn main() -> ExitCode {
             }
         };
     }
+    if args == ["metrics-json"] {
+        return match metrics::collect_json(Path::new("/proc")) {
+            Ok(data) => {
+                println!("{data}");
+                ExitCode::SUCCESS
+            }
+            Err(_) => ExitCode::FAILURE,
+        };
+    }
     if args != ["preflight"] {
         eprintln!(
-            "usage: openvcp-engine preflight|metrics|disks|status <machine|container> <name>"
+            "usage: openvcp-engine preflight|metrics|metrics-json|disks|status <machine|container> <name>"
         );
         return ExitCode::from(2);
     }

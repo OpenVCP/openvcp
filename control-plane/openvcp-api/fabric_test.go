@@ -225,3 +225,21 @@ func TestFabricInterfaceUpdateGate(t *testing.T) {
 		}
 	}
 }
+
+func TestNativeMetricsGate(t *testing.T) {
+	f := new(fixture)
+	handler := WithFabric(f, f, nil, nil, Fabric{
+		Metrics: func(context.Context) (json.RawMessage, error) {
+			return json.RawMessage(`{"host":"node-a","cpuCores":2,"memoryTotalBytes":8192}`), nil
+		},
+	})
+	for _, path := range []string{"/api/v1/memory", "/api/v1/compute"} {
+		req := httptest.NewRequest("GET", path, nil)
+		req.Header.Set("Authorization", "Bearer valid")
+		w := httptest.NewRecorder()
+		handler.ServeHTTP(w, req)
+		if w.Code != 200 || !strings.Contains(w.Body.String(), `"cpuCores":2`) {
+			t.Fatalf("%s: %d %s", path, w.Code, w.Body.String())
+		}
+	}
+}

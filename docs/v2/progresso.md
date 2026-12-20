@@ -25,6 +25,10 @@
   foram removidos do OpenVCP. Multi-tenancy, VDC e quotas passam a ser
   responsabilidade exclusiva do OpenCCP Go; o OpenVCP não cria dados fictícios
   nem executa isolamento de tenants.
+- Quinto lote: o Engine Rust passou a emitir `metrics-json` a partir de uma
+  única leitura de `/proc`; o Manager Go expõe `/api/v1/memory` e
+  `/api/v1/compute`. Só depois dessa implementação e dos testes foram
+  removidos `MemoryController.java` e `ComputeController.java`.
 - A matriz completa da retirada Java está em [java-migration.md](java-migration.md).
   DHCP/DNS/NAT/VLAN/bond/VXLAN/OVS/OVN e mutações destrutivas de disco continuam
   explicitamente fora do escopo nativo até haver paridade testada.

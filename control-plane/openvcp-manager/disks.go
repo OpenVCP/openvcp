@@ -18,9 +18,13 @@ func localDisks(parent context.Context) (json.RawMessage, error) {
 	return localInventory(parent, "disks")
 }
 
+func localMetrics(parent context.Context) (json.RawMessage, error) {
+	return localInventory(parent, "metrics-json")
+}
+
 func localInventory(parent context.Context, kind string) (json.RawMessage, error) {
 	switch kind {
-	case "disks", "networks", "interfaces", "pools", "routes":
+	case "disks", "networks", "interfaces", "pools", "routes", "metrics-json":
 	default:
 		return nil, errors.New("invalid inventory")
 	}

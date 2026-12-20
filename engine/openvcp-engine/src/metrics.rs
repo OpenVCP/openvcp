@@ -1,4 +1,5 @@
 //! Local host gauges in Prometheus text format, without an Incus connection.
+use serde_json::json;
 use std::{fs, io, path::Path};
 
 fn invalid() -> io::Error {
@@ -63,6 +64,48 @@ fn render(host: &str, mem: &str, stat: &str, load: &str) -> io::Result<String> {
     Ok(output)
 }
 
+/// Structured host sample consumed by the Go Manager. This is intentionally
+/// derived from the same procfs sample as the Prometheus renderer so the two
+/// APIs cannot report different CPU or memory values.
+pub fn collect_json(root: &Path) -> io::Result<serde_json::Value> {
+    let read = |path: &str| fs::read_to_string(root.join(path));
+    let host = read("sys/kernel/hostname")?;
+    let host = host.trim();
+    if host.is_empty() || host.chars().any(char::is_control) {
+        return Err(invalid());
+    }
+    let mem = read("meminfo")?;
+    let total = memory(&mem, "MemTotal:")?;
+    let available = memory(&mem, "MemAvailable:")?;
+    let used = total.checked_sub(available).ok_or_else(invalid)?;
+    let cpus = read("stat")?
+        .lines()
+        .filter_map(|line| {
+            line.split_whitespace()
+                .next()?
+                .strip_prefix("cpu")?
+                .parse::<u32>()
+                .ok()
+        })
+        .count();
+    let load = read("loadavg")?
+        .split_whitespace()
+        .next()
+        .and_then(|value| value.parse::<f64>().ok())
+        .ok_or_else(invalid)?;
+    if cpus == 0 || total == 0 || !load.is_finite() || load < 0.0 {
+        return Err(invalid());
+    }
+    Ok(json!({
+        "host": host,
+        "cpuCores": cpus,
+        "memoryTotalBytes": total,
+        "memoryAvailableBytes": available,
+        "memoryUsedBytes": used,
+        "load1": load
+    }))
+}
+
 pub fn collect(root: &Path) -> io::Result<String> {
     let read = |path: &str| fs::read_to_string(root.join(path));
     render(
@@ -98,5 +141,21 @@ mod tests {
         }
         assert!(render("a", MEM, "cpu0 1", "NaN").is_err());
         assert!(render("a", MEM, "cpu 1", "0").is_err());
+    }
+
+    #[test]
+    fn structured_sample_uses_the_same_procfs_values() -> io::Result<()> {
+        let root = std::env::temp_dir().join(format!("openvcp-metrics-{}", std::process::id()));
+        fs::create_dir_all(root.join("sys/kernel"))?;
+        fs::write(root.join("sys/kernel/hostname"), "node-a\n")?;
+        fs::write(root.join("meminfo"), MEM)?;
+        fs::write(root.join("stat"), "cpu 1\ncpu0 2\ncpu1 3\n")?;
+        fs::write(root.join("loadavg"), "0.25 0 0\n")?;
+        let value = collect_json(&root)?;
+        assert_eq!(value["host"], "node-a");
+        assert_eq!(value["cpuCores"], 2);
+        assert_eq!(value["memoryTotalBytes"], 8192);
+        assert_eq!(value["memoryUsedBytes"], 5120);
+        fs::remove_dir_all(root)
     }
 }

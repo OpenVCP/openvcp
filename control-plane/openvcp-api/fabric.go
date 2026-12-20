@@ -12,10 +12,26 @@ import (
 
 type Fabric struct {
 	Inventory func(context.Context, string) (json.RawMessage, error)
+	Metrics   func(context.Context) (json.RawMessage, error)
 	Create    func(context.Context, string, string) string
 	Delete    func(context.Context, string, string) string
 	Update    func(context.Context, string, string, string) string
 	Audit     func(context.Context, Scope, string, string, string) error
+}
+
+func (f Fabric) metrics() func(http.ResponseWriter, *http.Request, Scope) {
+	return func(w http.ResponseWriter, r *http.Request, _ Scope) {
+		if f.Metrics == nil {
+			unavailable(w)
+			return
+		}
+		payload, err := f.Metrics(r.Context())
+		if err != nil || !json.Valid(payload) {
+			unavailable(w)
+			return
+		}
+		reply(w, 200, payload)
+	}
 }
 
 // update applies only Engine-owned link mutations. The operation and value
