@@ -6,10 +6,10 @@ import (
 	"errors"
 	"time"
 
-	"github.com/jackc/pgx/v5"
-	"github.com/jackc/pgx/v5/pgxpool"
 	api "github.com/OpenVCP/opevcp/control-plane/openvcp-api"
 	auth "github.com/OpenVCP/opevcp/control-plane/openvcp-auth"
+	"github.com/jackc/pgx/v5"
+	"github.com/jackc/pgx/v5/pgxpool"
 )
 
 type Store struct{ Pool *pgxpool.Pool }

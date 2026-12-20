@@ -87,3 +87,4 @@
 - tests/alpine/init-test e boot.sh agora verificam cgroups v2, consulta QMP sem root e estado LXC via CLI. Documentado em os/README.md.
 - Seis testes Rust passaram fora do sandbox que bloqueava sockets Unix. Sintaxe dos scripts e YAML verificada. Boot integrado pendente na CI.
 - CI 50570751060 recebeu HTTP 429 do Maven Central. O job de segurança em .github/workflows/ci.yml tenta restaurar o cache do backend antes do Trivy. Sem cache disponível a consulta remota ainda é necessária.
+- CI 50572077892 passou na interface e apontou imports fora de ordem após mudança de módulo. Cinco arquivos Go formatados, go vet e testes com loopback passaram. O workflow native agora identifica os arquivos divergentes.

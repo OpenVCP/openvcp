@@ -30,7 +30,8 @@ jobs:
         working-directory: control-plane
         run: |
           git config --global --add safe.directory "$GITHUB_WORKSPACE"
-          test -z "$(gofmt -l .)"
+          files=$(gofmt -l .)
+          test -z "$files" || { echo "$files"; exit 1; }
           go vet ./...
           OPENVCP_TEST_LOOPBACK=1 go test ./...
           go build -o /tmp/openvcp-agent-native ./cmd/openvcp-agent
@@ -58,7 +59,8 @@ jobs:
       - name: Openvcp CLI
         working-directory: cli/openvcp-cli
         run: |
-          test -z "$(gofmt -l .)"
+          files=$(gofmt -l .)
+          test -z "$files" || { echo "$files"; exit 1; }
           go vet ./...
           go test ./...
           go build -o /tmp/ovc ./cmd/ovc
