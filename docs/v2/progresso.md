@@ -159,3 +159,9 @@ As VMs 2091, 2092 e 2093 estavam paradas antes e depois. O teste comprova KVM no
 - Passaram go vet, go test, build estático, recusa fora do appliance, restrições Windows/macOS e teste de capacidade e bloqueio de computação em chroot do Backup.
 - No ve-one, sobreposição temporária da CLI e Engine no initramfs local, kernel 6.18.68-openvcp. Passaram boot KVM aninhado, criação por flags, listagem de máquinas, pausa e retomada, LXC não privilegiado, listagem YAML e confirmação de force-stop. VMs 2091–2093 desligadas antes e depois. Sem nova ISO.
 - Compatibilidade exige acrescentar --yes nos scripts de parada forçada. Próximo passo é validar ns list e autenticação com Manager e nós reais. Seleção de nó e rede dependem de suporte no Engine e Manager.
+
+## 2026-12-20 — Histórico administrativo da ovc 6a8f160
+
+- Atualizados cli/openvcp-cli, os/alpine/sync-ovc.sh, revisão, patch e hashes. A reconstrução inclui o README da CLI usado pelo teste de sessão documentada. Backup acompanha a revisão.
+- Passaram verificação de módulos, vet, testes da CLI e openvcp-api, compilação estática e consulta de capacidade do Backup em chroot.
+- task list, ev list e audit list preservam o envelope padrão e aceitam --limit e --output. A sessão do README usa transporte HTTP de teste. Próxima validação pendente com Manager e PostgreSQL reais.

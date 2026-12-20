@@ -1,6 +1,6 @@
 diff --git a/cmd/ovc/commands.go b/cmd/ovc/commands.go
 new file mode 100644
-index 0000000..2510a7b
+index 0000000..8162745
 --- /dev/null
 +++ b/cmd/ovc/commands.go
 @@ -0,0 +1,146 @@
@@ -41,7 +41,7 @@ index 0000000..2510a7b
 +  ovc <namespace> --help
 +  ovc --version
 +  ovc hosts | metrics
-+  --output table | json | yaml  (mc list, ct list, ns list, hw, uptime, hostname)
++  --output table | json | yaml  (mc list, ct list, ns list, task list, ev list, audit list, hw, uptime, hostname)
 +
 +OpenVCP | 100% Brasileiro`
 +
@@ -51,9 +51,9 @@ index 0000000..2510a7b
 +	"sys":   "ovc sys version\novc sys health\novc sys preflight\novc sys uptime\novc sys hostname get",
 +	"hw":    "ovc hw cpu info\novc hw memory info",
 +	"auth":  "ovc auth login USUÁRIO\novc auth logout",
-+	"task":  "ovc task list\novc task statistics",
-+	"ev":    "ovc ev list",
-+	"audit": "ovc audit list",
++	"task":  "ovc task list [--limit 1..500] [--output table|json|yaml]\novc task statistics",
++	"ev":    "ovc ev list [--limit 1..500] [--output table|json|yaml]",
++	"audit": "ovc audit list [--limit 1..500] [--output table|json|yaml]",
 +}
 +
 +func canonical(a []string) []string {
@@ -152,10 +152,10 @@ index 0000000..2510a7b
 +}
 diff --git a/cmd/ovc/dispatch.go b/cmd/ovc/dispatch.go
 new file mode 100644
-index 0000000..c4a6474
+index 0000000..b7d73fe
 --- /dev/null
 +++ b/cmd/ovc/dispatch.go
-@@ -0,0 +1,112 @@
+@@ -0,0 +1,119 @@
 +//go:build linux && amd64 && !android
 +
 +package main
@@ -168,6 +168,7 @@ index 0000000..c4a6474
 +	"fmt"
 +	"github.com/OpenVCP/ovc/internal/client"
 +	"github.com/OpenVCP/ovc/internal/commands/ct"
++	"github.com/OpenVCP/ovc/internal/commands/history"
 +	"github.com/OpenVCP/ovc/internal/commands/local"
 +	"github.com/OpenVCP/ovc/internal/commands/mc"
 +	"io"
@@ -201,6 +202,12 @@ index 0000000..c4a6474
 +	}
 +	if len(args) > 0 && (args[0] == "hw" || args[0] == "sys" || args[0] == "ns" || len(args) > 1 && args[1] == "list" && (args[0] == "machine" || args[0] == "container")) {
 +		return c.query(ctx, args)
++	}
++	if len(args) >= 3 && args[1] == "list" {
++		switch args[0] {
++		case "task", "ev", "audit":
++			return history.List(ctx, c.out, c, map[string]string{"task": "tasks", "ev": "events", "audit": "audit"}[args[0]], args[2:])
++		}
 +	}
 +	if len(args) == 1 {
 +		switch args[0] {
@@ -524,7 +531,7 @@ index eccf7c1..bb093cf 100644
 -	return data, nil
 -}
 diff --git a/cmd/ovc/main_test.go b/cmd/ovc/main_test.go
-index 1846d98..7e9d199 100644
+index 1846d98..1d69105 100644
 --- a/cmd/ovc/main_test.go
 +++ b/cmd/ovc/main_test.go
 @@ -0,0 +1,2 @@
@@ -533,7 +540,7 @@ index 1846d98..7e9d199 100644
 @@ -5,0 +8,2 @@ import (
 +	"github.com/OpenVCP/ovc/internal/appliance"
 +	"github.com/OpenVCP/ovc/internal/commands/bk"
-@@ -80,0 +85,76 @@ func TestLocalCommands(t *testing.T) {
+@@ -80,0 +85,118 @@ func TestLocalCommands(t *testing.T) {
 +
 +func TestWorkloads(t *testing.T) {
 +	var got string
@@ -610,6 +617,48 @@ index 1846d98..7e9d199 100644
 +		}
 +	}
 +}
++
++func TestHistoryOptions(t *testing.T) {
++	var out bytes.Buffer
++	dir := filepath.Join(t.TempDir(), "ovc")
++	c := cli{out: &out, session: filepath.Join(dir, "session")}
++	if err := c.privateDir(); err != nil {
++		t.Fatal(err)
++	}
++	if err := os.WriteFile(c.session, []byte("test-only"), 0600); err != nil {
++		t.Fatal(err)
++	}
++	var calls int
++	var path string
++	c.http = &http.Client{Transport: transport(func(r *http.Request) (*http.Response, error) {
++		calls++
++		path = r.URL.RequestURI()
++		if r.Method != "GET" || r.Header.Get("Authorization") != "Bearer test-only" {
++			t.Fatal("missing authenticated GET")
++		}
++		return &http.Response{StatusCode: 200, Body: io.NopCloser(strings.NewReader(`{"data":[{"id":"abc"}]}`))}, nil
++	})}
++	for _, line := range []string{"task list --limit 0", "ev list --limit 501", "audit list --limit 1 --limit 2", "ev list --output xml", "task list --limit", "task list --output json --output table"} {
++		if c.run(context.Background(), strings.Fields(line)) == nil {
++			t.Fatal(line)
++		}
++	}
++	if calls != 0 {
++		t.Fatal("invalid arguments reached Manager")
++	}
++	for _, tc := range []struct{ line, url, contains string }{
++		{"task list --limit 1 --output table", "tasks?limit=1", "progress"},
++		{"ev list --output yaml --limit 500", "events?limit=500", "id: abc"},
++		{"audit list --output json", "audit", `[{"id":"abc"}]`},
++		{"ev list --limit 2", "events?limit=2", `"data"`},
++		{"task list", "tasks", `"data"`},
++	} {
++		out.Reset()
++		if err := c.run(context.Background(), strings.Fields(tc.line)); err != nil || path != "/api/v1/"+tc.url || !strings.Contains(out.String(), tc.contains) {
++			t.Fatal(tc.line, err, path, out.String())
++		}
++	}
++}
 diff --git a/cmd/ovc/native_test.go b/cmd/ovc/native_test.go
 new file mode 100644
 index 0000000..3c70bd5
@@ -670,6 +719,69 @@ index 0000000..3c70bd5
 +		if yaml.Unmarshal(out.Bytes(), &rows) != nil || len(rows) != 1 || rows[0]["hostname"] == nil {
 +			t.Fatal(out.String())
 +		}
++	}
++}
+diff --git a/cmd/ovc/readme_test.go b/cmd/ovc/readme_test.go
+new file mode 100644
+index 0000000..8ee76d2
+--- /dev/null
++++ b/cmd/ovc/readme_test.go
+@@ -0,0 +1,57 @@
++//go:build linux && amd64 && !android
++
++package main
++
++import (
++	"context"
++	"io"
++	"net/http"
++	"os"
++	"path/filepath"
++	"strings"
++	"testing"
++)
++
++// Execute the documented session in order without contacting a live Manager.
++func TestReadmeManagerSession(t *testing.T) {
++	doc, err := os.ReadFile("../../README.md")
++	if err != nil {
++		t.Fatal(err)
++	}
++	_, section, found := strings.Cut(string(doc), "## Manager e histórico")
++	if !found {
++		t.Fatal("missing Manager example")
++	}
++	_, section, _ = strings.Cut(section, "```sh\n")
++	script, _, ok := strings.Cut(section, "\n```")
++	if !ok {
++		t.Fatal("missing shell block")
++	}
++	var requests []string
++	c := cli{out: io.Discard, session: filepath.Join(t.TempDir(), "ovc", "session"), password: func() ([]byte, error) { return []byte("fixture"), nil }}
++	c.http = &http.Client{Transport: transport(func(r *http.Request) (*http.Response, error) {
++		requests = append(requests, strings.TrimPrefix(r.URL.RequestURI(), "/api/v1/"))
++		body := `{"data":[]}`
++		if r.URL.Path == "/api/v1/auth/login" {
++			body = `{"token":"test-only"}`
++		} else if r.Header.Get("Authorization") != "Bearer test-only" {
++			t.Fatal("missing session")
++		}
++		return &http.Response{StatusCode: 200, Body: io.NopCloser(strings.NewReader(body))}, nil
++	})}
++	for _, line := range strings.Split(script, "\n") {
++		args := strings.Fields(line)
++		if len(args) < 2 || args[0] != "ovc" {
++			t.Fatal(line)
++		}
++		if err := c.run(context.Background(), args[1:]); err != nil {
++			t.Fatal(line, err)
++		}
++	}
++	if strings.Join(requests, " ") != "auth/login cluster/nodes hosts tasks?limit=10 tasks/statistics events?limit=25 audit?limit=50" {
++		t.Fatal(requests)
++	}
++	if _, err := os.Stat(c.session); !os.IsNotExist(err) {
++		t.Fatal("expected local logout")
 +	}
 +}
 diff --git a/cmd/ovc/session.go b/cmd/ovc/session.go
@@ -960,6 +1072,84 @@ index 0000000..9a19be1
 +		}
 +	}
 +	return errors.New("use ovc ct --help")
++}
+diff --git a/internal/commands/history/list.go b/internal/commands/history/list.go
+new file mode 100644
+index 0000000..4ccc109
+--- /dev/null
++++ b/internal/commands/history/list.go
+@@ -0,0 +1,72 @@
++package history
++
++import (
++	"context"
++	"encoding/json"
++	"errors"
++	"io"
++	"strconv"
++
++	"github.com/OpenVCP/ovc/internal/client"
++	"github.com/OpenVCP/ovc/internal/output"
++)
++
++var columns = map[string][]string{
++	"tasks":  {"id", "type", "status", "progress", "targetName", "targetType", "error", "createdAt"},
++	"events": {"id", "type", "severity", "source", "message", "targetName", "createdAt"},
++	"audit":  {"id", "actor", "action", "resource", "outcome", "timestamp"},
++}
++
++// List preserves the v1 envelope unless a presentation format is requested.
++func List(ctx context.Context, w io.Writer, m client.Inventory, resource string, args []string) error {
++	cols, ok := columns[resource]
++	if !ok {
++		return errors.New("histórico desconhecido")
++	}
++	format, limit := "", ""
++	for len(args) > 0 {
++		if len(args) < 2 {
++			return errors.New("opção sem valor")
++		}
++		switch args[0] {
++		case "--limit":
++			n, err := strconv.Atoi(args[1])
++			if limit != "" || err != nil || n < 1 || n > 500 {
++				return errors.New("use --limit de 1 a 500 uma única vez")
++			}
++			limit = strconv.Itoa(n)
++		case "--output":
++			if format != "" || (args[1] != "table" && args[1] != "json" && args[1] != "yaml") {
++				return errors.New("use --output table, json ou yaml uma única vez")
++			}
++			format = args[1]
++		default:
++			return errors.New("opção de histórico desconhecida")
++		}
++		args = args[2:]
++	}
++	if limit != "" {
++		resource += "?limit=" + limit
++	}
++	data, err := m.Fetch(ctx, resource)
++	if err != nil {
++		return err
++	}
++	var result struct {
++		Data []output.Row `json:"data"`
++	}
++	if json.Unmarshal(data, &result) != nil || result.Data == nil {
++		return errors.New("histórico inválido")
++	}
++	for _, row := range result.Data {
++		if row == nil {
++			return errors.New("registro inválido")
++		}
++	}
++	if format == "" {
++		enc := json.NewEncoder(w)
++		enc.SetIndent("", "  ")
++		return enc.Encode(json.RawMessage(data))
++	}
++	return output.Write(w, format, cols, result.Data)
 +}
 diff --git a/internal/commands/hw/hw.go b/internal/commands/hw/hw.go
 new file mode 100644
@@ -1373,3 +1563,140 @@ index 0000000..01d59c2
 +var name = regexp.MustCompile("^[a-zA-Z0-9][a-zA-Z0-9_-]{0,62}$")
 +
 +func Name(s string) bool { return name.MatchString(s) }
+diff --git a/README.md b/README.md
+new file mode 100644
+index 0000000..7409ec6
+--- /dev/null
++++ b/README.md
+@@ -0,0 +1,131 @@
++# ovc · CLI interna do OpenVCP
++
++[![Testes da CLI](https://github.com/OpenVCP/ovc/actions/workflows/ci.yml/badge.svg)](https://github.com/OpenVCP/ovc/actions/workflows/ci.yml)
++[Appliance](https://github.com/OpenVCP/openvcp) · [Backup](https://github.com/OpenVCP/openvcp-backup) · [Compatibilidade](docs/compatibilidade.md) · [Roadmap](ROADMAP.md)
++
++A **ovc** é o terminal de administração do OpenVCP e do OpenVCP Backup. O binário Go fica em `/usr/bin/ovc` no appliance Alpine Linux x86_64. Execute os comandos dentro do appliance que deseja consultar. A CLI não oferece cliente remoto para estações de trabalho.
++
++## Primeira consulta
++
++Estes comandos funcionam nos dois perfis e não alteram a configuração.
++
++```sh
++ovc --help
++ovc sys version
++ovc sys hostname get
++ovc sys uptime
++ovc hw cpu info
++ovc hw memory info --output json
++```
++
++A versão é a da CLI. A consulta de CPU mostra a arquitetura e as CPUs visíveis ao processo. A memória total e disponível é expressa em bytes e o tempo de atividade em segundos.
++
++| O que você quer fazer | Comando de entrada | Perfil |
++|---|---|---|
++| Consultar o sistema e o hardware | `ovc sys --help`, `ovc hw --help` | Ambos |
++| Administrar máquinas locais | `ovc mc --help` | OpenVCP |
++| Administrar contêineres locais | `ovc ct --help` | OpenVCP |
++| Ver nós, hosts e histórico | `ovc auth --help`, `ovc ns --help` | OpenVCP com Manager |
++| Consultar espaço para cópias | `ovc bk storage` | OpenVCP Backup |
++
++## Máquinas locais
++
++Use a conta dedicada com acesso a KVM e ao diretório de definições. O administrador precisa instalar a imagem de boot em `/usr/share/openvcp/images/IMAGEM`. O exemplo pressupõe uma imagem chamada `alpine`.
++
++```sh
++ovc sys preflight
++ovc mc create servidor01 --image alpine --cpu 2 --memory 2048 --disk 20G
++ovc mc list
++ovc mc start servidor01
++```
++
++A criação grava a definição. O início mantém a console em primeiro plano. Em outro terminal, consulte ou controle a máquina.
++
++```sh
++ovc mc status servidor01
++ovc mc pause servidor01
++ovc mc resume servidor01
++ovc mc shutdown servidor01
++```
++
++O desligamento solicita ACPI ao convidado. Confira o resultado com `ovc mc status servidor01`.
++
++| Parâmetro de criação | Valores aceitos |
++|---|---|
++| Nome e imagem | 1 a 63 caracteres ASCII, primeiro alfanumérico, demais alfanuméricos, hífen ou sublinhado |
++| `--cpu` | 1 a 16 vCPUs |
++| `--memory` | 256 a 32768 MiB |
++| `--disk` | Opcional, 16 a 1048576 MiB ou inteiro de 1G a 1024G. 20G equivale a 20480 MiB |
++
++O boot é direto em memória. O disco opcional é um arquivo RAW esparso para dados, apresentado sem formatação. A capacidade lógica não reserva espaço físico. A criação local recusa `--network` e `--node`.
++
++A forma posicional equivalente é `ovc mc create servidor01 alpine 2 2048 20480`. Escolha uma das duas formas. O alias `machine` equivale a `mc`.
++
++## Contêineres locais
++
++Prepare antes o sistema de arquivos raiz com os IDs mapeados para o perfil LXC sem privilégios. O comando de criação registra a definição do contêiner.
++
++```sh
++ovc ct create web01
++ovc ct start web01
++ovc ct list --output yaml
++ovc ct status web01
++ovc ct shutdown web01
++```
++
++**Risco de perda de dados.** Se o desligamento normal falhar, `ovc ct force-stop web01 --yes` interrompe a carga imediatamente. A confirmação também é obrigatória com o alias `container`.
++
++## Manager e histórico
++
++O Manager precisa responder em `127.0.0.1:8082`. Use `ovc sys health` para verificar vida e prontidão. O comando `ovc metrics` lê métricas locais do Engine em formato Prometheus.
++
++Para consultas administrativas, substitua USUARIO pela sua conta com papel ADMIN. A senha é solicitada sem eco no terminal.
++
++```sh
++ovc auth login USUARIO
++ovc ns list
++ovc hosts
++ovc task list --limit 10 --output table
++ovc task statistics
++ovc ev list --limit 25 --output yaml
++ovc audit list --limit 50 --output json
++ovc auth logout
++```
++
++- `ns list` resume os nós cadastrados. As métricas aparecem apenas quando observadas em nós ONLINE. Use `ovc nodes` para obter a resposta original.
++- `hosts` consulta o inventário persistido. `task statistics` retorna o resumo de tarefas do Manager.
++- `task list`, `ev list` e `audit list` aceitam `--limit` de 1 a 500, com os registros mais recentes primeiro. Os limites padrão são 50 tarefas, 100 eventos e 100 registros de auditoria.
++- A sessão fica em `$XDG_CONFIG_HOME/ovc/session` ou `$HOME/.config/ovc/session`, com modo 0600. O logout remove a sessão local. Cópias do token continuam sujeitas à validade no servidor.
++
++## Formatos para automação
++
++Use `--output table`, `--output json` ou `--output yaml` após o comando nas consultas indicadas abaixo.
++
++| Consultas | Sem `--output` | Com JSON ou YAML explícito |
++|---|---|---|
++| `mc list`, `ct list`, `ns list` | Tabela | Lista de registros |
++| `sys uptime`, `sys hostname get`, `hw cpu info`, `hw memory info` | Tabela | Lista com um registro |
++| `task list`, `ev list`, `audit list` | Objeto JSON com campo `data` | Lista de registros sem o envelope |
++
++A opção `--limit` sozinha preserva o envelope do histórico. Os aliases antigos `tasks`, `events` e `audit` continuam disponíveis sem opções. Em scripts, verifique o código de saída antes de consumir os dados. Erros são enviados para stderr.
++
++## OpenVCP Backup
++
++```sh
++ovc bk storage
++```
++
++O alias `ovc backup storage` produz o mesmo JSON com `path`, `availableBytes` e `totalBytes` para o sistema de arquivos de `/var/lib/openvcp-backup`. Essa consulta mede capacidade. A integridade das cópias precisa ser verificada separadamente. O perfil Backup bloqueia o Engine de computação e as sessões do Manager.
++
++## Desenvolvimento
++
++Faça alterações neste repositório. A compilação é restrita a Linux amd64. A execução verifica o ID `openvcp` ou `openvcp-backup` em `/etc/os-release`. As permissões do sistema continuam obrigatórias. A CLI chama `/usr/libexec/openvcp/openvcp-engine` diretamente, sem shell ou elevação de privilégios.
++
++```sh
++go mod verify
++go vet ./...
++go test ./...
++CGO_ENABLED=0 go build -trimpath -o bin/ovc ./cmd/ovc
++```
++
++Após validar a revisão, atualize a referência fixada nos repositórios dos appliances. Consulte a [matriz de comandos anteriores](docs/compatibilidade.md) antes de migrar scripts.
