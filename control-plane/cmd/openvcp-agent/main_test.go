@@ -35,3 +35,27 @@ func TestMeasurementsAndSequence(t *testing.T) {
 		t.Fatal("missing storage accepted")
 	}
 }
+
+func TestRejectInvalidKVMDevices(t *testing.T) {
+	path := filepath.Join(t.TempDir(), "ordinary")
+	if err := os.WriteFile(path, []byte(""), 0700); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.Symlink("/dev/null", path+".link"); err != nil {
+		t.Fatal(err)
+	}
+	for _, dev := range []string{path, path + ".link", "/dev/null", path + ".missing"} {
+		if kvmAvailable(dev, path) {
+			t.Fatal(dev)
+		}
+	}
+}
+
+func TestHardwareAccess(t *testing.T) {
+	if os.Getenv("OPENVCP_TEST_KVM") != "1" {
+		t.Skip("requires authorized KVM access")
+	}
+	if !machineAccess() {
+		t.Fatal("KVM system API unavailable")
+	}
+}

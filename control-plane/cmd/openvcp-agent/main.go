@@ -75,6 +75,7 @@ func run(ctx context.Context) error {
 			return err
 		}
 		report := sample(seq, "/proc/meminfo", volume)
+		report.Kvm = report.Healthy && machineAccess()
 		if !report.Healthy {
 			slog.Warn("host measurements unavailable")
 		}

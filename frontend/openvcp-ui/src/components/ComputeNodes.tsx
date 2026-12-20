@@ -17,6 +17,7 @@ export const inventory = z.object({
     state: z.enum(['ONLINE', 'OFFLINE', 'DEGRADED', 'MAINTENANCE']),
     lastHeartbeat: z.string().datetime({ offset: true }).optional(),
     observed: observed.optional(),
+    kvm: z.boolean().optional(),
   })),
 })
 
@@ -38,6 +39,11 @@ export function NodeMeasurements({ node }: { node: ComputeNode }) {
   if (node.state !== 'ONLINE' || !node.observed) return <>Unavailable</>
   const { visibleCPUs, availableMemoryBytes, availableDiskBytes } = node.observed
   return <>{visibleCPUs} CPUs · {gib(availableMemoryBytes)} memory · {gib(availableDiskBytes)} disk</>
+}
+
+export function MachineAccess({ node }: { node: ComputeNode }) {
+  if (node.state !== 'ONLINE' || node.kvm === undefined) return <>Unavailable</>
+  return node.kvm ? <Tag color="success">Confirmed</Tag> : <Tag>Unconfirmed</Tag>
 }
 
 export function ComputeNodes() {
@@ -75,6 +81,7 @@ export function ComputeNodes() {
           columns={[
             { title: 'Node', dataIndex: 'id' },
             { title: 'State', render: (_, node) => <Tag color={stateColors[node.state]}>{node.state}</Tag> },
+            { title: 'Hardware acceleration access', render: (_, node) => <MachineAccess node={node} /> },
             { title: 'Last heartbeat', render: (_, node) => node.lastHeartbeat
               ? <time dateTime={node.lastHeartbeat}>{new Date(node.lastHeartbeat).toLocaleString()}</time>
               : 'Not received' },

@@ -72,7 +72,7 @@ func TestLoopback(t *testing.T) {
 			if err := <-stopped; err != nil {
 				t.Fatal(err)
 			}
-			if view.Observed == nil || view.Observed.VisibleCPUs == 0 || view.KVM || view.LXC {
+			if view.Observed == nil || view.Observed.VisibleCPUs == 0 || view.KVM != machineAccess() || view.LXC {
 				t.Fatal(view)
 			}
 			return
