@@ -23,6 +23,7 @@ mv /nested/kernel /nested/initrd /usr/share/openvcp/images/lab/
 su openvcp-agent -s /bin/sh -c '
     set -eu
     cd /run/l2
+    if ovc machine create bad missing 1 960 2>/dev/null; then exit 1; fi
     ovc machine create nested lab 1 960 16
     if ovc machine create nested lab 1 960 2>/dev/null; then exit 1; fi
     test "$(ovc machine status nested)" = stopped
@@ -65,14 +66,19 @@ cp -L /lib/ld-musl-x86_64.so.1 "$root/lib/"
 ln -s busybox "$root/bin/sh"
 cat > "$root/init" <<'INIT'
 #!/bin/sh
+trap 'exit 0' PWR TERM
 echo ready >/ready
-exec /bin/busybox sleep 120
+while :; do /bin/busybox sleep 1; done
 INIT
 chmod 0755 "$root/init"
 chown -R 100000:100000 "$root"
 ovc container create lab
 if ovc container create lab 2>/dev/null; then exit 1; fi
 test "$(ovc container status lab)" = stopped
+cp "$dir/config" "$dir/expected"
+echo "# changed" >> "$dir/config"
+if ovc container start lab 2>/dev/null; then exit 1; fi
+mv "$dir/expected" "$dir/config"
 ovc container start lab
 for i in 1 2 3 4 5; do
     test -f "$root/ready" && break
@@ -86,6 +92,10 @@ cg=/sys/fs/cgroup$(cut -d: -f3 /proc/"$pid"/cgroup)
 test "$(cat "$cg/memory.max")" = 67108864
 test "$(cat "$cg/pids.max")" = 32
 test "$(cat "$cg/cpu.max")" = '50000 100000'
+ovc container shutdown lab
+test "$(ovc container status lab)" = stopped
+ovc container start lab
+test "$(ovc container status lab)" = running
 ovc container force-stop lab
 test "$(ovc container status lab)" = stopped
 echo 'Openvcp unprivileged LXC lifecycle passed'
