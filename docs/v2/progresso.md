@@ -110,3 +110,22 @@ Repositório OpenVCP/openvcp (ID 1503893069). Caminho dos módulos, Protobuf, li
 - Diagnóstico somente leitura no ve-one em 20/12/2026. /dev/kvm disponível para root e grupo kvm, nested=Y, 14 GiB disponíveis na amostra. VMs 2091 a 2093 paradas, CPU host. Acesso ao dispositivo dentro dos nós ainda não verificado.
 - tests/alpine/kvm_boot.py exige KVM ativo confirmado via QMP antes de iniciar a vCPU e valida o boot pelo console serial. os/README.md documenta o procedimento. .github/workflows/native.yml executa somente os testes unitários de test_kvm_boot.py.
 - Dez testes Python passaram. Verificados SHA256SUMS, kernel, initramfs e rootfs da execução 50567029809. Pendente autorização específica para o teste em hardware. Boot emulado não comprova KVM.
+
+### Boot com aceleração KVM no ve-one — 20/12/2026
+
+Teste autorizado do artefato 50567029809 com tests/alpine/kvm_boot.py da revisão c70b477. Processo sem root (nobody, grupo kvm, no-new-privs), 1 vCPU host, 2048 MiB, sem discos ou rede. SHA256SUMS passou para os três arquivos. O monitor confirmou aceleração antes de liberar a vCPU. O processo terminou com código zero.
+
+```text
+QMP query-kvm: present=true enabled=true
+Kernel 6.18.68-openvcp
+Openvcp KVM boot passed
+```
+
+SHA-256 da imagem de kernel e do initramfs usados no boot
+
+```text
+a7b71c5fddd233ad0576ca7200d280ac97173e0c8c7ae004953348063bafc684  vmlinuz-openvcp
+6b327c7e98a882d29351d872c350763ceedde21caeeaa33b5a97d49d779c3904  initramfs-openvcp-test
+```
+
+As VMs 2091, 2092 e 2093 estavam paradas antes e depois. O teste comprova KVM no host. A próxima validação é iniciar uma carga com KVM dentro do appliance. ROADMAP.md e profile/README.md da organização distinguem os dois marcos.
