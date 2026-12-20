@@ -263,7 +263,7 @@ openvcp/
 # Prerequisites: Rocky Linux 10+ / Ubuntu 24.04+ / Debian 12+,
 # Git, Java 21+, Node.js 22+, Go 1.22+, PostgreSQL, Incus on target hosts
 
-git clone --recurse-submodules https://github.com/OpenVCP/opevcp.git openvcp
+git clone --recurse-submodules https://github.com/OpenVCP/openvcp.git openvcp
 cd openvcp
 
 make build          # Build all components

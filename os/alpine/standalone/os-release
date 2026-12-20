@@ -3,4 +3,4 @@ ID=openvcp
 ID_LIKE=alpine
 PRETTY_NAME="Openvcp 2.0 (development)"
 VERSION_ID=2.0
-HOME_URL="https://github.com/OpenVCP/opevcp"
+HOME_URL="https://github.com/OpenVCP/openvcp"

@@ -10,10 +10,10 @@ import (
 	"testing"
 	"time"
 
-	"github.com/OpenVCP/opevcp/control-plane/internal/heartbeat"
-	"github.com/OpenVCP/opevcp/control-plane/internal/testpki"
-	cluster "github.com/OpenVCP/opevcp/control-plane/openvcp-cluster"
-	scheduler "github.com/OpenVCP/opevcp/control-plane/openvcp-scheduler"
+	"github.com/OpenVCP/openvcp/control-plane/internal/heartbeat"
+	"github.com/OpenVCP/openvcp/control-plane/internal/testpki"
+	cluster "github.com/OpenVCP/openvcp/control-plane/openvcp-cluster"
+	scheduler "github.com/OpenVCP/openvcp/control-plane/openvcp-scheduler"
 )
 
 func TestLoopback(t *testing.T) {

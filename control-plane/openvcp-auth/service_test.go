@@ -7,7 +7,7 @@ import (
 	"testing"
 	"time"
 
-	api "github.com/OpenVCP/opevcp/control-plane/openvcp-api"
+	api "github.com/OpenVCP/openvcp/control-plane/openvcp-api"
 	"github.com/golang-jwt/jwt/v5"
 	"golang.org/x/crypto/bcrypt"
 )

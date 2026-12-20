@@ -6,8 +6,8 @@ import (
 	"errors"
 	"time"
 
-	api "github.com/OpenVCP/opevcp/control-plane/openvcp-api"
-	auth "github.com/OpenVCP/opevcp/control-plane/openvcp-auth"
+	api "github.com/OpenVCP/openvcp/control-plane/openvcp-api"
+	auth "github.com/OpenVCP/openvcp/control-plane/openvcp-auth"
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgxpool"
 )

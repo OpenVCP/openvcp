@@ -10,7 +10,7 @@ syntax = "proto3";
 
 package openvcp.agent.v1;
 
-option go_package = "github.com/OpenVCP/opevcp/agent/openvcp-agent/pkg/proto";
+option go_package = "github.com/OpenVCP/openvcp/agent/openvcp-agent/pkg/proto";
 
 service AgentService {
   // Instance lifecycle

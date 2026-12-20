@@ -10,7 +10,7 @@ import (
 	"strconv"
 	"strings"
 
-	scheduler "github.com/OpenVCP/opevcp/control-plane/openvcp-scheduler"
+	scheduler "github.com/OpenVCP/openvcp/control-plane/openvcp-scheduler"
 )
 
 var (

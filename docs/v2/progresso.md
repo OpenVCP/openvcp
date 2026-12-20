@@ -78,7 +78,7 @@
 ### Organização OpenVCP e separação dos projetos
 
 - Perfil público em OpenVCP/.github, profile/README.md e profile/assets/openvcp.svg. Título verificado na organização. Pioneirismo tratado como objetivo.
-- OpenVCP/opevcp é o destino do appliance. Módulos Go, protobuf, Makefile, scripts, workflows, os/ e referências de documentação ajustados. A CLI é um submódulo fixado em e9f8d6e. Provider e materiais de proteção de dados passaram aos projetos próprios. Integrações legadas permanecem até a paridade.
+- OpenVCP/openvcp é o destino do appliance. Módulos Go, protobuf, Makefile, scripts, workflows, os/ e referências de documentação ajustados. A CLI é um submódulo fixado em e9f8d6e. Provider e materiais de proteção de dados passaram aos projetos próprios. Integrações legadas permanecem até a paridade.
 - Passaram go test e go vet no control-plane e na CLI, inclusive loopback do agente, comparação SHA-256 da CLI, bash -n e make -n build.
 - Próxima etapa é validar a CI da organização e o boot com kernel próprio. Configurar leitura privada da CLI antes de atualizar a revisão. Repositório anterior preservado para histórico de PRs, release e artefatos.
 
@@ -94,3 +94,7 @@
 - OpenVCP/.github 578de41 publicou ROADMAP.md e o diagrama abaixo do banner. A ordem das imagens e o link foram verificados no perfil público.
 - tests/alpine/verify_rootfs.py e test_verify_rootfs.py integrados ao workflow native antes do boot. Cinco testes locais passaram. Os três checksums do artefato 50572228660 e seu rootfs foram conferidos. A versão do PostgreSQL distribuída pelo Alpine e o binário GnuTLS exigiram tratamento específico documentado em os/README.md.
 - Próxima verificação é a execução integrada na branch e depois o boot com kernel próprio. Instalação persistente continua pendente.
+
+### Correção do endereço oficial
+
+Repositório OpenVCP/openvcp (ID 1503893069). Caminho dos módulos, Protobuf, links e os-release atualizados. Testes e vet do plano de controle passaram. Agente legado compilado sem testes próprios.

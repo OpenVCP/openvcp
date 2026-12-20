@@ -17,8 +17,8 @@ import (
 	"syscall"
 	"time"
 
-	pb "github.com/OpenVCP/opevcp/control-plane/internal/clusterpb"
-	"github.com/OpenVCP/opevcp/control-plane/internal/heartbeat"
+	pb "github.com/OpenVCP/openvcp/control-plane/internal/clusterpb"
+	"github.com/OpenVCP/openvcp/control-plane/internal/heartbeat"
 	"google.golang.org/grpc"
 	"google.golang.org/grpc/credentials"
 	"google.golang.org/grpc/status"

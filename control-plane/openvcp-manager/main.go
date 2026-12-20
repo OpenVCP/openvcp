@@ -12,9 +12,9 @@ import (
 	"syscall"
 	"time"
 
-	"github.com/OpenVCP/opevcp/control-plane/internal/postgres"
-	api "github.com/OpenVCP/opevcp/control-plane/openvcp-api"
-	auth "github.com/OpenVCP/opevcp/control-plane/openvcp-auth"
+	"github.com/OpenVCP/openvcp/control-plane/internal/postgres"
+	api "github.com/OpenVCP/openvcp/control-plane/openvcp-api"
+	auth "github.com/OpenVCP/openvcp/control-plane/openvcp-auth"
 	"github.com/jackc/pgx/v5/pgxpool"
 )
 

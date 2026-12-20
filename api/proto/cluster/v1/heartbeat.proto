@@ -1,6 +1,6 @@
 syntax = "proto3";
 package openvcp.cluster.v1;
-option go_package = "github.com/OpenVCP/opevcp/control-plane/internal/clusterpb";
+option go_package = "github.com/OpenVCP/openvcp/control-plane/internal/clusterpb";
 
 // Identity comes exclusively from the verified client certificate.
 service Cluster {
