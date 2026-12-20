@@ -675,6 +675,24 @@ paths:
         '401': {description: Sessão inválida}
         '403': {description: Requer ADMIN}
         '503': {description: Engine indisponível}
+  /api/v1/system/processes:
+    get:
+      operationId: listNativeProcesses
+      description: Processos do appliance lidos pelo Engine Rust.
+      security: [{bearer: []}]
+      responses:
+        '200':
+          description: Processos locais
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                properties:
+                  data: {type: array, items: {$ref: '#/components/schemas/Process'}}
+        '401': {description: Sessão inválida}
+        '403': {description: Requer ADMIN}
+        '503': {description: Engine indisponível}
 components:
   securitySchemes:
     bearer: {type: http, scheme: bearer, bearerFormat: JWT}
@@ -793,6 +811,18 @@ components:
         memUsed: {type: integer, minimum: 0, format: int64}
         memFree: {type: integer, minimum: 0, format: int64}
         uptimeSeconds: {type: number, nullable: true}
+    Process:
+      type: object
+      required: [pid, ppid, user, cpu, mem, stat, etime, cmd]
+      properties:
+        pid: {type: string}
+        ppid: {type: string}
+        user: {type: string}
+        cpu: {type: string}
+        mem: {type: string}
+        stat: {type: string}
+        etime: {type: string}
+        cmd: {type: string}
     FabricCreateResult:
       type: object
       required: [name, status, driver]

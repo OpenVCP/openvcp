@@ -55,6 +55,27 @@ pub fn collect(root: &Path) -> io::Result<Value> {
         json!({"hostname":hostname,"kernel":kernel,"machine":"x86_64","cpuCores":cpu_cores,"load1":load1,"memTotal":total,"memUsed":total.saturating_sub(available),"memFree":available,"uptimeSeconds":read(root,"proc/uptime").ok().and_then(|v| v.split_whitespace().next().and_then(|x| x.parse::<f64>().ok()))}),
     )
 }
+pub fn processes() -> io::Result<Value> {
+    let output = Command::new("ps")
+        .args([
+            "-eo",
+            "pid,ppid,user,%cpu,%mem,stat,etime,comm",
+            "--no-headers",
+        ])
+        .output()?;
+    if !output.status.success() {
+        return Err(io::Error::other("ps failed"));
+    }
+    let mut rows = Vec::new();
+    for line in String::from_utf8_lossy(&output.stdout).lines() {
+        let fields = line.split_whitespace().collect::<Vec<_>>();
+        if fields.len() < 8 {
+            continue;
+        }
+        rows.push(json!({"pid":fields[0],"ppid":fields[1],"user":fields[2],"cpu":fields[3],"mem":fields[4],"stat":fields[5],"etime":fields[6],"cmd":fields[7..].join(" ")}));
+    }
+    Ok(json!({"data":rows}))
+}
 
 #[cfg(test)]
 mod tests {

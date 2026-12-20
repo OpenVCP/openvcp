@@ -27,6 +27,7 @@ de compatibilidade até que cada rota tenha uma implementação nativa testada.
 | `GET/POST /api/v1/services` | Engine Rust OpenRC + API Go | IMPLEMENTED; controller Java removido |
 | `GET/POST/DELETE /api/v1/packages[/{name}]` | Engine Rust APK + API Go | IMPLEMENTED; controller Java removido |
 | `GET /api/v1/system` | Engine Rust procfs + API Go | IMPLEMENTED somente leitura; System Java ainda preservado |
+| `GET /api/v1/system/processes` | Engine Rust `ps` + API Go | IMPLEMENTED somente leitura; System Java ainda preservado |
 
 ## Fronteira de segurança
 

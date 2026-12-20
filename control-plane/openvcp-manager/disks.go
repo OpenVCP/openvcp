@@ -49,6 +49,9 @@ func localPackageUpdateAll(parent context.Context) (json.RawMessage, error) {
 func localSystem(parent context.Context) (json.RawMessage, error) {
 	return localEngineCommand(parent, "system")
 }
+func localProcesses(parent context.Context) (json.RawMessage, error) {
+	return localEngineCommand(parent, "system-processes")
+}
 
 func localService(parent context.Context, name, operation string) (json.RawMessage, error) {
 	return localEngineCommand(parent, "service-action", name, operation)

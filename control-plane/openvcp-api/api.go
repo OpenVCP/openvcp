@@ -169,6 +169,7 @@ func WithFabric(auth Auth, inventory Inventory, nodes Nodes, disks DiskReader, f
 	protected("POST /api/v1/packages/{name}/update", fabric.packageMutation("update"))
 	protected("POST /api/v1/packages/update", fabric.packageUpdateAll())
 	protected("GET /api/v1/system", fabric.systemInfo())
+	protected("GET /api/v1/system/processes", fabric.processList())
 	protected("GET /api/v1/hosts", func(w http.ResponseWriter, r *http.Request, scope Scope) {
 		hosts, err := inventory.ListHosts(r.Context(), scope)
 		if err != nil {
