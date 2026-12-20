@@ -23,7 +23,7 @@ mv /nested/kernel /nested/initrd /usr/share/openvcp/images/lab/
 su openvcp-agent -s /bin/sh -c '
     set -eu
     cd /run/l2
-    ovc machine create nested lab 1 960
+    ovc machine create nested lab 1 960 16
     if ovc machine create nested lab 1 960 2>/dev/null; then exit 1; fi
     test "$(ovc machine status nested)" = stopped
     ovc machine start nested >serial.log &
@@ -46,6 +46,7 @@ su openvcp-agent -s /bin/sh -c '
     wait_state running
     wait "$pid"
     wait_state stopped
+    test "$(stat -c %s /var/lib/openvcp/machines/nested.raw)" = 16777216
     grep -F "Kernel $(cat /etc/openvcp/kernel-release)" serial.log
     grep -F "Openvcp standalone boot passed" serial.log
 '

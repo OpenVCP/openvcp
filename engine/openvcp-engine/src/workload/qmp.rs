@@ -48,6 +48,14 @@ fn connect(socket: UnixStream) -> io::Result<BufReader<UnixStream>> {
 }
 
 pub(super) fn control(socket: UnixStream, op: &str) -> io::Result<()> {
+    control_with_disk(socket, op, None)
+}
+
+pub(super) fn control_with_disk(
+    socket: UnixStream,
+    op: &str,
+    disk_mib: Option<u64>,
+) -> io::Result<()> {
     let cmd = match op {
         "start" | "resume" => "cont",
         "pause" => "stop",
@@ -64,7 +72,18 @@ pub(super) fn control(socket: UnixStream, op: &str) -> io::Result<()> {
     if kvm["enabled"] != true || kvm["present"] != true {
         return Err(io::Error::other("KVM not active"));
     }
-    command(&mut reader, cmd, 3)?;
+    if let Some(mib) = disk_mib {
+        let devices = command(&mut reader, "query-block", 3)?;
+        if !devices.as_array().ok_or_else(invalid)?.iter().any(|dev| {
+            let image = &dev["inserted"]["image"];
+            dev["device"] == "data0"
+                && image["format"] == "raw"
+                && image["virtual-size"] == mib << 20
+        }) {
+            return Err(io::Error::other("configured data disk missing"));
+        }
+    }
+    command(&mut reader, cmd, if disk_mib.is_some() { 4 } else { 3 })?;
     Ok(())
 }
 

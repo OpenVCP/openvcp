@@ -16,6 +16,7 @@ struct Spec<'a> {
     image: Name<'a>,
     cpus: u64,
     memory: u64,
+    disk_mib: Option<u64>,
 }
 
 fn invalid() -> io::Error {
@@ -31,7 +32,16 @@ impl<'a> Spec<'a> {
             image: Name::parse(image)?,
             cpus,
             memory,
+            disk_mib: None,
         })
+    }
+
+    fn with_disk(mut self, size: Option<u64>) -> io::Result<Self> {
+        if size.is_some_and(|n| !(16..=1048576).contains(&n)) {
+            return Err(invalid());
+        }
+        self.disk_mib = size;
+        Ok(self)
     }
 
     fn validate_image(&self, base: &Path) -> io::Result<PathBuf> {
@@ -59,8 +69,31 @@ impl<'a> Spec<'a> {
             .create_new(true)
             .mode(0o600)
             .open(path)?;
-        let record = json!({"image":self.image.0, "cpus":self.cpus, "memory_mib":self.memory});
+        let disk = path.with_extension("raw");
+        if let Some(mib) = self.disk_mib {
+            let volume = OpenOptions::new()
+                .write(true)
+                .create_new(true)
+                .mode(0o600)
+                .open(&disk);
+            let volume = match volume {
+                Ok(v) => v,
+                Err(e) => {
+                    let _ = fs::remove_file(path);
+                    return Err(e);
+                }
+            };
+            if let Err(e) = volume.set_len(mib << 20).and_then(|_| volume.sync_all()) {
+                let _ = fs::remove_file(&disk);
+                let _ = fs::remove_file(path);
+                return Err(e);
+            }
+        }
+        let record = json!({"image":self.image.0, "cpus":self.cpus, "memory_mib":self.memory,"disk_mib":self.disk_mib});
         if let Err(e) = writeln!(file, "{record}").and_then(|_| file.sync_all()) {
+            if self.disk_mib.is_some() {
+                let _ = fs::remove_file(&disk);
+            }
             let _ = fs::remove_file(path);
             return Err(e);
         }
@@ -68,7 +101,7 @@ impl<'a> Spec<'a> {
     }
 }
 
-fn start(spec: &Spec<'_>, socket: &Path) -> io::Result<()> {
+fn start(spec: &Spec<'_>, socket: &Path, disk: &Path) -> io::Result<()> {
     let dir = spec.validate_image(Path::new(IMAGES))?;
     if socket.try_exists()? {
         return Err(io::Error::new(
@@ -76,7 +109,25 @@ fn start(spec: &Spec<'_>, socket: &Path) -> io::Result<()> {
             "machine socket in use",
         ));
     }
-    let mut child = Command::new("/usr/bin/qemu-system-x86_64")
+    let mut cmd = Command::new("/usr/bin/qemu-system-x86_64");
+    if let Some(mib) = spec.disk_mib {
+        let meta = fs::symlink_metadata(disk)?;
+        if !meta.is_file()
+            || meta.len() != mib << 20
+            || meta.nlink() != 1
+            || meta.mode() & 0o077 != 0
+            || meta.uid() != fs::metadata("/proc/self")?.uid()
+        {
+            return Err(invalid());
+        }
+        cmd.args([
+            "-drive",
+            &format!("file={},format=raw,if=none,id=data0", disk.display()),
+            "-device",
+            "virtio-blk-pci,drive=data0",
+        ]);
+    }
+    let mut child = cmd
         .env_clear()
         .args([
             "-machine",
@@ -115,7 +166,7 @@ fn start(spec: &Spec<'_>, socket: &Path) -> io::Result<()> {
                 return Err(io::Error::other("machine exited during launch"));
             }
             match UnixStream::connect(socket) {
-                Ok(stream) => return qmp::control(stream, "start"),
+                Ok(stream) => return qmp::control_with_disk(stream, "start", spec.disk_mib),
                 Err(e)
                     if matches!(
                         e.kind(),
@@ -169,12 +220,17 @@ pub(crate) fn manage(args: &[String]) -> io::Result<()> {
     let socket = super::socket_path(&name);
     let lock = File::open(store)?;
     lock.lock()?;
-    if let ("create", [image, cpus, memory]) = (op.as_str(), rest) {
+    if let ("create", [image, cpus, memory, extra @ ..]) = (op.as_str(), rest) {
         let spec = Spec::new(
             image,
             cpus.parse().map_err(|_| invalid())?,
             memory.parse().map_err(|_| invalid())?,
         )?;
+        let spec = spec.with_disk(match extra {
+            [] => None,
+            [n] => Some(n.parse().map_err(|_| invalid())?),
+            _ => return Err(invalid()),
+        })?;
         spec.validate_image(Path::new(IMAGES))?;
         return spec.save(&path);
     }
@@ -190,8 +246,12 @@ pub(crate) fn manage(args: &[String]) -> io::Result<()> {
             data["cpus"].as_u64().ok_or_else(invalid)?,
             data["memory_mib"].as_u64().ok_or_else(invalid)?,
         )?;
+        let spec = spec.with_disk(match data.get("disk_mib") {
+            Some(v) if !v.is_null() => Some(v.as_u64().ok_or_else(invalid)?),
+            _ => None,
+        })?;
         drop(lock);
-        return start(&spec, &socket);
+        return start(&spec, &socket, &path.with_extension("raw"));
     }
     qmp::control(UnixStream::connect(socket)?, op)
 }
@@ -223,5 +283,30 @@ mod tests {
             io::ErrorKind::AlreadyExists
         );
         fs::remove_file(path).unwrap();
+    }
+    #[test]
+    fn exclusive_sparse_volume() {
+        let dir = std::env::temp_dir().join(format!("ovcp-disk-{}", std::process::id()));
+        fs::create_dir(&dir).unwrap();
+        let path = dir.join("lab.json");
+        let disk = dir.join("lab.raw");
+        let spec = Spec::new("test", 1, 512)
+            .unwrap()
+            .with_disk(Some(16))
+            .unwrap();
+        fs::write(&disk, b"existing").unwrap();
+        assert!(spec.save(&path).is_err());
+        assert_eq!(fs::read(&disk).unwrap(), b"existing");
+        assert!(!path.exists());
+        fs::remove_file(&disk).unwrap();
+        spec.save(&path).unwrap();
+        let meta = fs::metadata(&disk).unwrap();
+        assert_eq!(meta.len(), 16 << 20);
+        assert_eq!(meta.mode() & 0o777, 0o600);
+        assert!(Spec::new("test", 1, 512)
+            .unwrap()
+            .with_disk(Some(u64::MAX))
+            .is_err());
+        fs::remove_dir_all(dir).unwrap();
     }
 }
