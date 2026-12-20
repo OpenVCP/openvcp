@@ -54,3 +54,15 @@ O boot de laboratório monta cgroups v2 e exige cpu, memory e pids. Dentro do ra
 Antes do boot, a CI executa `python3 tests/alpine/verify_rootfs.py out/openvcp-rootfs.tar.gz`. Para o kernel próprio acrescente `--custom-kernel`. A leitura em fluxo verifica programas, permissões, arquivos essenciais e indícios de estado persistido ou chaves PEM. A exceção para blocos PEM embutidos no GnuTLS exige caminho e SHA-256 exatos do binário Alpine da execução 50572228660. Revise o pacote de origem se mudar. Essa checagem parcial complementa a varredura de segredos e não autentica o artefato.
 
 Para conferir o pacote de kernel antes da montagem, execute `sh tests/alpine/kernel-modules.sh /caminho/do/artefato` com kmod e gzip instalados. O teste resolve os módulos pelo índice do pacote e compara nome e versão de compilação. Não carrega módulos nem comprova aceleração física.
+
+## Boot com aceleração KVM
+
+Use apenas um host Linux x86_64 autorizado para testes, com Python 3.11+, acesso a /dev/kvm e qemu-system-x86_64. Execute como conta de teste sem root em um diretório de artefato confiável, sem permissão de escrita para terceiros. Selecione o artefato de laboratório da execução com kernel próprio. Confira a origem antes do uso, pois SHA256SUMS só detecta corrupção.
+
+```sh
+python3 tests/alpine/kvm_boot.py /caminho/do/artefato
+```
+
+O processo usa uma vCPU e 2048 MiB, sem discos ou rede. A máquina começa pausada. O teste exige KVM ativo via QMP antes de liberar a CPU e aguarda o marcador de boot do kernel OpenVCP. O prazo de execução é de 180 segundos. Nenhuma VM do gerenciador é cadastrada ou iniciada. Essa evidência vale para o host que executou o teste. A capacidade de iniciar cargas dentro do appliance requer validação separada de virtualização aninhada.
+
+A CI comum executa somente testes do protocolo e dos critérios de sucesso. Ela não recebe acesso a /dev/kvm.

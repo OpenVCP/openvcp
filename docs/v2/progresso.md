@@ -104,3 +104,9 @@ Repositório OpenVCP/openvcp (ID 1503893069). Caminho dos módulos, Protobuf, li
 - Execução 50567029809 no repositório anterior concluída em emulação, com marcador de sucesso no job 156051276148. É uma revisão anterior à separação dos repositórios.
 - tests/alpine/kernel-modules.sh validou nove módulos do pacote dessa execução e rejeitou uma cópia de teste com o módulo AMD no lugar do Intel. Verificação incluída em .github/workflows/native.yml antes de montar o perfil próprio. Procedimento em os/README.md.
 - A CI geral da main 50573711459 continua bloqueada por HTTP 429 do Maven Central no Trivy. Pendente repetir o ciclo de kernel na organização e testar aceleração em infraestrutura autorizada.
+
+### Preparação da validação KVM
+
+- Diagnóstico somente leitura no ve-one em 20/12/2026. /dev/kvm disponível para root e grupo kvm, nested=Y, 14 GiB disponíveis na amostra. VMs 2091 a 2093 paradas, CPU host. Acesso ao dispositivo dentro dos nós ainda não verificado.
+- tests/alpine/kvm_boot.py exige KVM ativo confirmado via QMP antes de iniciar a vCPU e valida o boot pelo console serial. os/README.md documenta o procedimento. .github/workflows/native.yml executa somente os testes unitários de test_kvm_boot.py.
+- Dez testes Python passaram. Verificados SHA256SUMS, kernel, initramfs e rootfs da execução 50567029809. Pendente autorização específica para o teste em hardware. Boot emulado não comprova KVM.

@@ -192,6 +192,7 @@ jobs:
       - name: Verify standalone filesystem before boot
         run: |
           python3 -B tests/alpine/test_verify_rootfs.py
+          python3 -B tests/alpine/test_kvm_boot.py
           args=()
           if [ "${{ inputs.custom_kernel }}" = true ]; then
             args+=(--custom-kernel)
