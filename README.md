@@ -7,7 +7,7 @@ Openvcp 2.0 is an Alpine Linux x86_64 appliance in development. The standalone p
 - [Manager setup and node enrollment](control-plane/README.md)
 - [Migration status and tests](docs/v2/progresso.md)
 
-The lab image is for isolated testing. Production cutover, persistent installation and hardware acceleration still require validation.
+The lab image is for isolated testing. Hardware-accelerated boot and nested KVM have been tested in an isolated lab. Persistent installation and production cutover remain pending.
 
 ## Legacy architecture reference
 

@@ -15,6 +15,19 @@ O workflow native.yml compila os programas e a console no Alpine 3.23. O job sta
 
 O nome do arquivo de boot é independente da versão compilada. O workflow native.yml isolado testa o kernel LTS de referência extraído de APK verificado do Alpine. Em pushes do perfil de kernel, kernel.yml compila a imagem e os módulos antes de chamar native.yml com custom_kernel habilitado. Nessa execução o rootfs contém /etc/openvcp/kernel-release, /boot/config-openvcp e /lib/modules para a versão própria. O teste compara uname com a versão esperada e verifica o suporte KVM e os dois módulos de CPU sem carregá-los. O arquivo SHA256SUMS não constitui uma assinatura de release.
 
+## ISO de diagnóstico
+
+A imagem óptica `openvcp-lab-x86_64.iso` carrega o sistema em RAM e desliga após as verificações. Não contém instalador, login persistente ou mecanismo de atualização. Não grave a imagem em um disco de dados.
+
+Para montar a ISO no Ubuntu x86_64, use os pacotes grub-pc-bin, grub-efi-amd64-bin, xorriso e mtools em um ambiente de build. Extraia o artefato de laboratório de origem confiável em `out/`. O diretório de saída deve ser novo. Os testes requerem qemu-system-x86, seabios e ovmf. Passe o caminho absoluto do firmware para incluir o boot UEFI.
+
+```sh
+sh os/iso/build.sh out iso
+sh tests/alpine/iso-boot.sh iso /usr/share/OVMF/OVMF_CODE_4M.fd
+```
+
+Na CI, execute `kernel.yml` com `compile=true` ou invoque `native.yml` com `kernel_run` apontando para uma execução bem-sucedida do kernel na mesma organização e repositório. Antes de reutilizar o kernel, confira se a revisão de os/kernel é a pretendida. A CI valida origem, branch, tipo de evento e resultado do workflow. A imagem só é enviada ao Actions após boot por BIOS e UEFI em emulação. O artefato `openvcp-lab-iso-x86_64` expira após três dias. O teste não cobre Secure Boot.
+
 ## Reproduzir o boot de laboratório
 
 Em máquina de teste x86_64 com Docker, extraia o artefato em out/ na raiz do checkout e execute o comando abaixo. A instalação de pacotes ocorre dentro do contêiner de teste. O guest não recebe discos, placas de rede, acesso ao armazenamento do host ou /dev/kvm.
@@ -75,6 +88,36 @@ Em um host de laboratório autorizado com virtualização aninhada habilitada, s
 python3 tests/alpine/nested_boot.py /caminho/do/artefato
 ```
 
-O script confere os hashes e acrescenta um arquivo CPIO a uma cópia temporária do initramfs. A primeira VM recebe 2048 MiB e uma vCPU. Somente nela o teste carrega o módulo do fabricante e concede o dispositivo ao usuário de teste openvcp-agent. Esse usuário inicia a segunda VM com 960 MiB da memória da primeira, usando o kernel e o initramfs originais. Ambos os níveis exigem KVM ativo pelo QMP e conclusão do boot pelo console serial. A CLI consulta o estado da segunda VM por um socket independente.
+O script confere os hashes e acrescenta um arquivo CPIO a uma cópia temporária do initramfs. A primeira VM recebe 2048 MiB e uma vCPU. Somente nela o teste carrega o módulo do fabricante e concede o dispositivo ao usuário de teste openvcp-agent. Esse usuário inicia a segunda VM com 960 MiB da memória da primeira, usando o kernel e o initramfs originais. Ambos os níveis exigem KVM ativo pelo QMP e conclusão do boot pelo console serial. A CLI cria a definição, inicia a VM pelo Engine, pausa e retoma a execução. O Engine confere o tamanho do disco de dados pelo QMP antes de liberar a vCPU. Use uma imagem compilada com a CLI 099d81e ou posterior e o Engine correspondente.
 
-Após o desligamento da segunda VM, o teste cria em RAM um rootfs mínimo com BusyBox, configura um namespace de usuários e inicia a carga com lxc-start. Verifica execução do processo como UID 100000 no appliance, memória de 64 MiB, 32 processos e meia CPU. A CLI deve observar stopped, running e stopped. O encerramento via lxc-stop -k é forçado e restrito à carga temporária. Não há discos persistentes nem interfaces externas. Os comandos de criação e controle ainda precisam de integração ao Engine e ao Manager.
+Após o desligamento da segunda VM, o teste cria em RAM um rootfs mínimo com BusyBox e usa a CLI local e o Engine com liblxc. Verifica execução com UID 100000 no appliance, memória de 64 MiB, 32 processos e meia CPU. Nenhuma interface externa ou disco do host é conectado.
+
+## Administração local em laboratório
+
+### Máquinas
+
+O administrador provisiona um diretório por imagem em `/usr/share/openvcp/images/IMAGEM` com arquivos regulares `kernel` e `initrd`. O diretório de imagens, o diretório da imagem e os dois arquivos devem pertencer ao root e não admitir escrita por grupo ou outros. Use somente imagens de origem e integridade verificadas. O perfil aceita boot direto com `rdinit=/init` e console serial. O Engine não importa imagens de terceiros.
+
+A conta de execução deve ser não privilegiada, ter acesso ao KVM e possuir os diretórios privados `/run/openvcp/qmp` e `/var/lib/openvcp/machines` com modo 0700. O laboratório prepara esses diretórios dentro do ramdisk. Antes de utilizar fora do laboratório é necessário provisionar a conta e recriar o diretório volátil no boot.
+
+```sh
+ovc machine create demo alpine 1 960 64
+ovc machine start demo
+```
+
+A execução é em primeiro plano. Use outro terminal da mesma conta para `ovc machine status demo`, `pause`, `resume` ou `shutdown`. O desligamento solicita ACPI e depende do convidado. O Engine recusa nova definição com o mesmo nome e usa bloqueio de arquivo para evitar duas inicializações simultâneas.
+
+O último argumento de criação é opcional. Neste exemplo são 64 MiB em um arquivo RAW esparso, apresentado por VirtIO. O tamanho não reserva espaço físico. Os arquivos JSON e RAW ficam no diretório de máquinas. No ramdisk, desaparecem quando o appliance desliga. Não há snapshots, migração nem criptografia desse volume.
+
+### Contêineres
+
+O perfil local exige um administrador dentro do appliance. Prepare previamente `/var/lib/openvcp/lxc/NOME/rootfs` com um executável `/init`. O diretório do contêiner e seus ancestrais pertencem ao root, sem escrita para grupo ou outros. O rootfs usa UID e GID iniciais 100000 e faixa de 65536 IDs. Reserve essa faixa em um ambiente isolado. O mapeamento é fixo e não oferece isolamento entre locatários distintos.
+
+```sh
+ovc container create lab
+ovc container start lab
+ovc container status lab
+ovc container shutdown lab
+```
+
+A criação registra uma definição para o rootfs preparado. O Engine recusa configurações divergentes do perfil restrito. O desligamento normal espera até 20 segundos. A operação explícita `ovc container force-stop lab` interrompe a carga imediatamente e pode causar perda de dados. Nenhuma destas operações está exposta pela API pública.

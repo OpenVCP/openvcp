@@ -1,4 +1,6 @@
-# Installation Guide
+# Legacy Installation Guide
+
+For OpenVCP 2.0 on Alpine Linux, see the [diagnostic ISO and RAM boot procedure](../../os/README.md). The installer below is a legacy design proposal. It is unavailable on the diagnostic image.
 
 ## Prerequisites
 
