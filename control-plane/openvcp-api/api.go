@@ -93,6 +93,10 @@ func WithNodes(auth Auth, inventory Inventory, nodes Nodes) http.Handler {
 }
 
 func WithDisks(auth Auth, inventory Inventory, nodes Nodes, disks DiskReader) http.Handler {
+	return WithFabric(auth, inventory, nodes, disks, Fabric{})
+}
+
+func WithFabric(auth Auth, inventory Inventory, nodes Nodes, disks DiskReader, fabric Fabric) http.Handler {
 	mux := http.NewServeMux()
 	mux.HandleFunc("POST /api/v1/auth/login", func(w http.ResponseWriter, r *http.Request) {
 		var req struct{ Username, Password string }
@@ -139,6 +143,11 @@ func WithDisks(auth Auth, inventory Inventory, nodes Nodes, disks DiskReader) ht
 			handle(w, r, scope)
 		})
 	}
+	protected("GET /api/v1/networks/interfaces", fabric.list("interfaces"))
+	protected("GET /api/v1/networks", fabric.list("networks"))
+	protected("GET /api/v1/storage-pools", fabric.list("pools"))
+	protected("POST /api/v1/networks", fabric.create("switch"))
+	protected("POST /api/v1/storage-pools", fabric.create("pool"))
 	protected("GET /api/v1/disks", diskHandler(disks))
 	protected("GET /api/v1/disks/{device}", diskHandler(disks))
 	protected("GET /api/v1/hosts", func(w http.ResponseWriter, r *http.Request, scope Scope) {

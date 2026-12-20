@@ -3,6 +3,9 @@ package main
 import (
 	"context"
 	"encoding/json"
+	"errors"
+	"io"
+	"net"
 	"os/exec"
 	"time"
 )
@@ -12,6 +15,15 @@ import (
 var diskSlot = make(chan struct{}, 1)
 
 func localDisks(parent context.Context) (json.RawMessage, error) {
+	return localInventory(parent, "disks")
+}
+
+func localInventory(parent context.Context, kind string) (json.RawMessage, error) {
+	switch kind {
+	case "disks", "networks", "interfaces", "pools":
+	default:
+		return nil, errors.New("invalid inventory")
+	}
 	ctx, cancel := context.WithTimeout(parent, 5*time.Second)
 	defer cancel()
 	select {
@@ -20,8 +32,31 @@ func localDisks(parent context.Context) (json.RawMessage, error) {
 	case <-ctx.Done():
 		return nil, ctx.Err()
 	}
-	cmd := exec.CommandContext(ctx, "/usr/libexec/openvcp/openvcp-engine", "disks")
+	cmd := exec.CommandContext(ctx, "/usr/libexec/openvcp/openvcp-engine", kind)
 	cmd.Env = []string{"LC_ALL=C"}
 	cmd.WaitDelay = time.Second
 	return cmd.Output()
+}
+
+func createLocal(ctx context.Context, kind, name string) string {
+	deadline := time.Now().Add(4 * time.Second)
+	conn, err := (&net.Dialer{Deadline: deadline}).DialContext(ctx, "unix", "/run/openvcp-driver/control.sock")
+	if err != nil {
+		return "failed"
+	}
+	defer conn.Close()
+	if conn.SetDeadline(deadline) != nil {
+		return "failed"
+	}
+	if _, err = io.WriteString(conn, kind+" "+name); err != nil {
+		return "unknown"
+	}
+	if conn.(*net.UnixConn).CloseWrite() != nil {
+		return "unknown"
+	}
+	data, err := io.ReadAll(io.LimitReader(conn, 32))
+	if err != nil {
+		return "unknown"
+	}
+	return string(data)
 }

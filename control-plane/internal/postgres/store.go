@@ -159,3 +159,17 @@ func (s Store) Ready(ctx context.Context) error {
  WHERE false`)
 	return err
 }
+
+func (s Store) DriverEvent(ctx context.Context, scope api.Scope, action, name, outcome string) error {
+	if !scope.PlatformAdmin || scope.Subject == "" {
+		return api.ErrForbidden
+	}
+	var ok bool
+	if err := s.Pool.QueryRow(ctx, "SELECT public.openvcp_driver_event($1::uuid,$2,$3,$4)", scope.Subject, action, name, outcome).Scan(&ok); err != nil {
+		return err
+	}
+	if !ok {
+		return api.ErrForbidden
+	}
+	return nil
+}

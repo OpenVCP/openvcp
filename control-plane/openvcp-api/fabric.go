@@ -1,0 +1,76 @@
+package api
+
+import (
+	"context"
+	"encoding/json"
+	"io"
+	"net/http"
+	"regexp"
+	"time"
+)
+
+type Fabric struct {
+	Inventory func(context.Context, string) (json.RawMessage, error)
+	Create    func(context.Context, string, string) string
+	Audit     func(context.Context, Scope, string, string, string) error
+}
+
+var localName = regexp.MustCompile("^[a-z][a-z0-9-]{0,9}$")
+
+func (f Fabric) list(kind string) func(http.ResponseWriter, *http.Request, Scope) {
+	return func(w http.ResponseWriter, r *http.Request, _ Scope) {
+		if f.Inventory == nil {
+			unavailable(w)
+			return
+		}
+		payload, err := f.Inventory(r.Context(), kind)
+		if err != nil || !json.Valid(payload) {
+			unavailable(w)
+			return
+		}
+		reply(w, 200, payload)
+	}
+}
+func (f Fabric) create(kind string) func(http.ResponseWriter, *http.Request, Scope) {
+	return func(w http.ResponseWriter, r *http.Request, s Scope) {
+		if f.Create == nil || f.Audit == nil {
+			unavailable(w)
+			return
+		}
+		var req struct {
+			Name    string `json:"name"`
+			Driver  string `json:"driver"`
+			Confirm bool   `json:"confirm"`
+		}
+		d := json.NewDecoder(http.MaxBytesReader(w, r.Body, 1024))
+		d.DisallowUnknownFields()
+		driver := map[string]string{"pool": "dir", "switch": "linux"}[kind]
+		if d.Decode(&req) != nil || d.Decode(new(any)) != io.EOF || !localName.MatchString(req.Name) || !req.Confirm || req.Driver != driver {
+			reply(w, 400, map[string]string{"detail": "invalid local driver request or missing confirmation"})
+			return
+		}
+		action := kind + ".create"
+		if err := f.Audit(r.Context(), s, action, req.Name, "requested"); err != nil {
+			unavailable(w)
+			return
+		}
+		result := f.Create(r.Context(), kind, req.Name)
+		code := http.StatusServiceUnavailable
+		switch result {
+		case "created":
+			code = 200
+		case "conflict":
+			code = 409
+		case "failed":
+		default:
+			result = "unknown"
+		}
+		ctx, cancel := context.WithTimeout(context.WithoutCancel(r.Context()), 2*time.Second)
+		defer cancel()
+		if err := f.Audit(ctx, s, action, req.Name, result); err != nil {
+			reply(w, 503, map[string]string{"detail": "check resource and audit before retrying"})
+			return
+		}
+		reply(w, code, map[string]string{"name": req.Name, "status": result, "driver": driver})
+	}
+}
