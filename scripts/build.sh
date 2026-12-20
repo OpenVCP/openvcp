@@ -33,11 +33,7 @@ build_agent() {
 build_cli() {
     echo "Building CLI..."
     cd "$REPO_ROOT/cli/openvcp-cli"
-    CGO_ENABLED=0 GOOS=linux GOARCH=amd64 go build -ldflags="-s -w" -o bin/ovc-linux-amd64 ./cmd/ovc
-    CGO_ENABLED=0 GOOS=linux GOARCH=arm64 go build -ldflags="-s -w" -o bin/ovc-linux-arm64 ./cmd/ovc
-    CGO_ENABLED=0 GOOS=windows GOARCH=amd64 go build -ldflags="-s -w" -o bin/ovc-windows-amd64.exe ./cmd/ovc
-    CGO_ENABLED=0 GOOS=darwin GOARCH=amd64 go build -ldflags="-s -w" -o bin/ovc-darwin-amd64 ./cmd/ovc
-    CGO_ENABLED=0 GOOS=darwin GOARCH=arm64 go build -ldflags="-s -w" -o bin/ovc-darwin-arm64 ./cmd/ovc
+    CGO_ENABLED=0 GOOS=linux GOARCH=amd64 go build -ldflags="-s -w" -o bin/ovc ./cmd/ovc
 }
 
 

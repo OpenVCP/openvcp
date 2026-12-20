@@ -23,15 +23,15 @@ mv /nested/kernel /nested/initrd /usr/share/openvcp/images/lab/
 su openvcp-agent -s /bin/sh -c '
     set -eu
     cd /run/l2
-    if ovc machine create bad missing 1 960 2>/dev/null; then exit 1; fi
-    ovc machine create nested lab 1 960 16
-    if ovc machine create nested lab 1 960 2>/dev/null; then exit 1; fi
-    test "$(ovc machine status nested)" = stopped
-    ovc machine start nested >serial.log &
+    if ovc mc create bad missing 1 960 2>/dev/null; then exit 1; fi
+    ovc mc create nested lab 1 960 16
+    if ovc mc create nested lab 1 960 2>/dev/null; then exit 1; fi
+    test "$(ovc mc status nested)" = stopped
+    ovc mc start nested >serial.log &
     pid=$!
     wait_state() {
         for i in $(seq 1 80); do
-            if [ "$(ovc machine status nested 2>/dev/null || true)" = "$1" ]; then
+            if [ "$(ovc mc status nested 2>/dev/null || true)" = "$1" ]; then
                 echo "Engine state $1"
                 return 0
             fi
@@ -40,10 +40,10 @@ su openvcp-agent -s /bin/sh -c '
         return 1
     }
     wait_state running
-    ovc machine pause nested
+    ovc mc pause nested
     wait_state paused
-    if ovc machine start nested 2>/dev/null; then exit 1; fi
-    ovc machine resume nested
+    if ovc mc start nested 2>/dev/null; then exit 1; fi
+    ovc mc resume nested
     wait_state running
     wait "$pid"
     wait_state stopped
@@ -72,30 +72,30 @@ while :; do /bin/busybox sleep 1; done
 INIT
 chmod 0755 "$root/init"
 chown -R 100000:100000 "$root"
-ovc container create lab
-if ovc container create lab 2>/dev/null; then exit 1; fi
-test "$(ovc container status lab)" = stopped
+ovc ct create lab
+if ovc ct create lab 2>/dev/null; then exit 1; fi
+test "$(ovc ct status lab)" = stopped
 cp "$dir/config" "$dir/expected"
 echo "# changed" >> "$dir/config"
-if ovc container start lab 2>/dev/null; then exit 1; fi
+if ovc ct start lab 2>/dev/null; then exit 1; fi
 mv "$dir/expected" "$dir/config"
-ovc container start lab
+ovc ct start lab
 for i in 1 2 3 4 5; do
     test -f "$root/ready" && break
     sleep 1
 done
 test "$(cat "$root/ready")" = ready
-test "$(ovc container status lab)" = running
+test "$(ovc ct status lab)" = running
 pid=$(lxc-info -P "$base" -n lab -pH)
 test "$(awk '/^Uid:/ {print $2}' /proc/"$pid"/status)" = 100000
 cg=/sys/fs/cgroup$(cut -d: -f3 /proc/"$pid"/cgroup)
 test "$(cat "$cg/memory.max")" = 67108864
 test "$(cat "$cg/pids.max")" = 32
 test "$(cat "$cg/cpu.max")" = '50000 100000'
-ovc container shutdown lab
-test "$(ovc container status lab)" = stopped
-ovc container start lab
-test "$(ovc container status lab)" = running
-ovc container force-stop lab
-test "$(ovc container status lab)" = stopped
+ovc ct shutdown lab
+test "$(ovc ct status lab)" = stopped
+ovc ct start lab
+test "$(ovc ct status lab)" = running
+ovc ct force-stop lab
+test "$(ovc ct status lab)" = stopped
 echo 'Openvcp unprivileged LXC lifecycle passed'

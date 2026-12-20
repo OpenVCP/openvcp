@@ -31,7 +31,7 @@ help:
 	@echo "  build-backend      - Build Spring Boot backend"
 	@echo "  build-frontend     - Build React frontend"
 	@echo "  build-agent        - Build Go agent"
-	@echo "  build-cli          - Build Go CLI"
+	@echo "  build-cli          - Build internal appliance CLI"
 	@echo ""
 	@echo "  test-backend       - Test backend"
 	@echo "  test-frontend      - Test frontend"
@@ -78,11 +78,7 @@ build-agent:
 build-cli:
 	@echo "Building CLI..."
 	@cd cli/openvcp-cli && \
-	CGO_ENABLED=0 GOOS=linux GOARCH=amd64 go build -ldflags="-s -w -X main.version=$(VERSION)" -o bin/ovc-linux-amd64 ./cmd/ovc && \
-	CGO_ENABLED=0 GOOS=linux GOARCH=arm64 go build -ldflags="-s -w -X main.version=$(VERSION)" -o bin/ovc-linux-arm64 ./cmd/ovc && \
-	CGO_ENABLED=0 GOOS=windows GOARCH=amd64 go build -ldflags="-s -w -X main.version=$(VERSION)" -o bin/ovc-windows-amd64.exe ./cmd/ovc && \
-	CGO_ENABLED=0 GOOS=darwin GOARCH=amd64 go build -ldflags="-s -w -X main.version=$(VERSION)" -o bin/ovc-darwin-amd64 ./cmd/ovc && \
-	CGO_ENABLED=0 GOOS=darwin GOARCH=arm64 go build -ldflags="-s -w -X main.version=$(VERSION)" -o bin/ovc-darwin-arm64 ./cmd/ovc
+	CGO_ENABLED=0 GOOS=linux GOARCH=amd64 go build -ldflags="-s -w -X main.version=$(VERSION)" -o bin/ovc ./cmd/ovc
 
 # Test all components
 test: test-backend test-frontend test-agent test-cli
@@ -134,7 +130,6 @@ clean:
 install:
 	@echo "Installing binaries..."
 	@sudo install -m 755 agent/openvcp-agent/bin/openvcp-agent-linux-amd64 /usr/local/bin/openvcp-agent
-	@sudo install -m 755 cli/openvcp-cli/bin/ovc-linux-amd64 /usr/local/bin/ovc
 	@sudo install -m 644 agent/openvcp-agent/scripts/openvcp-agent.service /etc/systemd/system/
 	@sudo install -m 644 agent/openvcp-agent/scripts/logrotate /etc/logrotate.d/openvcp-agent
 	@sudo systemctl daemon-reload
@@ -147,7 +142,6 @@ package: build
 		backend/openvcp-manager/openvcp-api-gateway/target/*.jar \
 		frontend/openvcp-ui/dist \
 		agent/openvcp-agent/bin/openvcp-agent-linux-amd64 \
-		cli/openvcp-cli/bin/ovc-linux-amd64 \
 		scripts/ \
 		README.md LICENSE
 	@sha256sum dist/openvcp-$(VERSION)-linux-amd64.tar.gz > dist/openvcp-$(VERSION)-linux-amd64.tar.gz.sha256

@@ -1,9 +1,9 @@
 # Openvcp
 
-Openvcp 2.0 is an Alpine Linux x86_64 appliance in development. The standalone profile brings the Manager, native compute agent, Engine, PostgreSQL, console and **ovc** command line together on one system.
+Openvcp 2.0 is an Alpine Linux x86_64 appliance in development. The standalone profile brings the Manager, native compute agent, Engine, PostgreSQL, console and **ovc** internal command line together on one system.
 
 - [Standalone build, kernel and boot validation](os/README.md)
-- [ovc command reference](https://github.com/OpenVCP/ovc) · [Terraform provider](https://github.com/OpenVCP/provider-openvcp) · [Data protection](https://github.com/OpenVCP/openvcp-backup)
+- [ovc mc and ovc ct inside the appliance](https://github.com/OpenVCP/ovc) · [Terraform provider](https://github.com/OpenVCP/provider-openvcp) · [Data protection](https://github.com/OpenVCP/openvcp-backup)
 - [Manager setup and node enrollment](control-plane/README.md)
 - [Migration status and tests](docs/v2/progresso.md)
 

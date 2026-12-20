@@ -26,6 +26,9 @@ if [ -s /etc/openvcp/kernel-release ]; then
     modinfo -n kvm_amd
 fi
 ovc version
+test "$(command -v ovc)" = /usr/bin/ovc
+ovc mc --help | grep -F "ovc mc create"
+ovc ct --help | grep -F "ovc ct create"
 ovc metrics | grep -F openvcp_host_memory_bytes
 test -x /sbin/openrc
 test -x /usr/bin/qemu-system-x86_64
@@ -46,13 +49,13 @@ su openvcp-agent -s /bin/sh -c '
         kill -0 "$pid"
         sleep 1
     done
-    state=$(ovc machine status probe)
+    state=$(ovc mc status probe)
     case "$state" in prelaunch|paused) echo "Openvcp machine $state" ;; *) exit 1 ;; esac
 '
 # A definition only. Never start a container or map host IDs.
 mkdir /var/lib/openvcp/lxc/probe
 echo "lxc.uts.name = probe" > /var/lib/openvcp/lxc/probe/config
-test "$(ovc container status probe)" = stopped
+test "$(ovc ct status probe)" = stopped
 echo "Openvcp runtime checks passed"
 install -d -o postgres -g postgres -m 0755 /run/postgresql
 export PGHOST=/run/postgresql PGDATA=/run/postgresql/data

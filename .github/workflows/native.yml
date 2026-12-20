@@ -103,8 +103,8 @@ jobs:
           done
           mkdir -p /usr/libexec/openvcp
           install -m755 ./target/debug/openvcp-engine /usr/libexec/openvcp/openvcp-engine
-          /tmp/ovc metrics | grep -F openvcp_host_memory_bytes
-          /tmp/ovc machine status ci | grep -Ex 'prelaunch|paused'
+          ./target/debug/openvcp-engine metrics | grep -F openvcp_host_memory_bytes
+          ./target/debug/openvcp-engine status machine ci | grep -Ex 'prelaunch|paused'
           if ./target/debug/openvcp-engine status lxc absent 2> /tmp/lxc-error; then exit 1; fi
           grep -F 'container not defined or inaccessible' /tmp/lxc-error
 
