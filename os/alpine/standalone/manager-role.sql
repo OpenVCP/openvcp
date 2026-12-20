@@ -12,9 +12,13 @@ RETURNS boolean LANGUAGE sql SECURITY DEFINER SET search_path = pg_catalog, pg_t
     JOIN public.user_roles ur ON ur.user_id=u.id
     JOIN public.roles r ON r.id=ur.role_id
     WHERE u.id=subject AND u.enabled AND r.name='ADMIN'
-      AND operation IN ('pool.create','switch.create','pool.delete','switch.delete')
-      AND target ~ '^[a-z][a-z0-9-]{0,9}$'
-      AND result IN ('requested','created','conflict','failed','deleted','unknown')
+      AND operation IN ('pool.create','switch.create','pool.delete','switch.delete',
+                        'interface-state.update','interface-mtu.update')
+      AND ((operation IN ('pool.create','switch.create','pool.delete','switch.delete')
+            AND target ~ '^[a-z][a-z0-9-]{0,9}$')
+        OR (operation IN ('interface-state.update','interface-mtu.update')
+            AND target ~ '^[A-Za-z0-9_.-]{1,15}$' AND target <> 'lo'))
+      AND result IN ('requested','created','conflict','failed','deleted','updated','unknown')
     RETURNING id
   ) SELECT EXISTS (SELECT FROM logged)
 $$;

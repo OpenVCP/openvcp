@@ -6,6 +6,7 @@ import (
 	"io"
 	"net/http"
 	"regexp"
+	"strconv"
 	"time"
 )
 
@@ -13,10 +14,71 @@ type Fabric struct {
 	Inventory func(context.Context, string) (json.RawMessage, error)
 	Create    func(context.Context, string, string) string
 	Delete    func(context.Context, string, string) string
+	Update    func(context.Context, string, string, string) string
 	Audit     func(context.Context, Scope, string, string, string) error
 }
 
+// update applies only Engine-owned link mutations. The operation and value
+// are validated by the API before reaching the private Engine socket.
+func (f Fabric) update(operation string) func(http.ResponseWriter, *http.Request, Scope) {
+	return func(w http.ResponseWriter, r *http.Request, s Scope) {
+		if f.Update == nil || f.Audit == nil {
+			unavailable(w)
+			return
+		}
+		name := r.PathValue("name")
+		if (operation == "interface-state" || operation == "interface-mtu") && (!interfaceName.MatchString(name) || name == "lo") {
+			reply(w, 400, map[string]string{"detail": "invalid interface name"})
+			return
+		}
+		if operation != "interface-state" && operation != "interface-mtu" && !localName.MatchString(name) {
+			reply(w, 400, map[string]string{"detail": "invalid local name"})
+			return
+		}
+		var req struct {
+			State string `json:"state"`
+			MTU   int    `json:"mtu"`
+		}
+		d := json.NewDecoder(http.MaxBytesReader(w, r.Body, 1024))
+		d.DisallowUnknownFields()
+		if d.Decode(&req) != nil || d.Decode(new(any)) != io.EOF {
+			reply(w, 400, map[string]string{"detail": "invalid interface update"})
+			return
+		}
+		value := req.State
+		if operation == "interface-state" && value != "up" && value != "down" {
+			reply(w, 400, map[string]string{"detail": "state must be 'up' or 'down'"})
+			return
+		}
+		if operation == "interface-mtu" {
+			if req.MTU < 576 || req.MTU > 65535 {
+				reply(w, 400, map[string]string{"detail": "mtu must be between 576 and 65535"})
+				return
+			}
+			value = strconv.Itoa(req.MTU)
+		}
+		action := operation + ".update"
+		if err := f.Audit(r.Context(), s, action, name, "requested"); err != nil {
+			unavailable(w)
+			return
+		}
+		result := f.Update(r.Context(), operation, name, value)
+		code := http.StatusServiceUnavailable
+		if result == "updated" {
+			code = http.StatusOK
+		}
+		ctx, cancel := context.WithTimeout(context.WithoutCancel(r.Context()), 2*time.Second)
+		defer cancel()
+		if err := f.Audit(ctx, s, action, name, result); err != nil {
+			reply(w, 503, map[string]string{"detail": "check interface and audit before retrying"})
+			return
+		}
+		reply(w, code, map[string]string{"name": name, "status": result})
+	}
+}
+
 var localName = regexp.MustCompile("^[a-z][a-z0-9-]{0,9}$")
+var interfaceName = regexp.MustCompile("^[A-Za-z0-9_.-]{1,15}$")
 
 // fabricReport accepts only the engine inventory envelope {"data":[...]}.
 type fabricReport struct {

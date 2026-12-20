@@ -189,3 +189,39 @@ func TestFabricInterfacesRouteWins(t *testing.T) {
 		t.Fatal(w.Code, w.Body.String(), kinds)
 	}
 }
+
+func TestFabricInterfaceUpdateGate(t *testing.T) {
+	for _, tc := range []struct {
+		path, method, body, result string
+		code                       int
+	}{
+		{"/api/v1/networks/interfaces/eth0/state", "POST", `{"state":"up"}`, "updated", 200},
+		{"/api/v1/networks/interfaces/eth0/state", "POST", `{"state":"bad"}`, "updated", 400},
+		{"/api/v1/networks/interfaces/lo/state", "POST", `{"state":"up"}`, "updated", 400},
+		{"/api/v1/networks/interfaces/eth0", "PUT", `{"mtu":1500}`, "updated", 200},
+		{"/api/v1/networks/interfaces/eth0", "PUT", `{"mtu":575}`, "updated", 400},
+	} {
+		f := new(fixture)
+		var events []string
+		handler := WithFabric(f, f, nil, nil, Fabric{
+			Update: func(_ context.Context, operation, name, value string) string {
+				events = append(events, operation+" "+name+" "+value)
+				return tc.result
+			},
+			Audit: func(_ context.Context, _ Scope, _, _, result string) error {
+				events = append(events, result)
+				return nil
+			},
+		})
+		req := httptest.NewRequest(tc.method, tc.path, strings.NewReader(tc.body))
+		req.Header.Set("Authorization", "Bearer valid")
+		w := httptest.NewRecorder()
+		handler.ServeHTTP(w, req)
+		if w.Code != tc.code {
+			t.Fatalf("%s %s: code=%d body=%s events=%v", tc.method, tc.path, w.Code, w.Body.String(), events)
+		}
+		if tc.code == 200 && len(events) != 3 {
+			t.Fatalf("%s: expected audit/update/audit, got %v", tc.path, events)
+		}
+	}
+}

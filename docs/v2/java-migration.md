@@ -1,0 +1,45 @@
+# Migração incremental do Java
+
+Este documento registra a retirada progressiva do backend Spring Boot sem
+quebrar os contratos consumidos pelo frontend. O Java permanece como caminho
+de compatibilidade até que cada rota tenha uma implementação nativa testada.
+
+## Inventário de controladores já cobertos
+
+| Contrato legado | Implementação nativa | Estado |
+| --- | --- | --- |
+| `GET /api/v1/networks` | Engine Rust `fabric::inventory("networks")` + API Go | IMPLEMENTED |
+| `GET /api/v1/networks/interfaces` | Engine Rust via `ip -j` + API Go | IMPLEMENTED |
+| `GET /api/v1/networks/routes` | Engine Rust via netlink/`ip -j` + API Go | IMPLEMENTED |
+| `GET /api/v1/networks/{name}` | filtro no inventário nativo | IMPLEMENTED |
+| `POST/DELETE /api/v1/networks` | driver Bridge Rust, confirmação e auditoria | IMPLEMENTED (escopo local) |
+| `GET /api/v1/disks[/{device}]` | inventário `lsblk` no Engine Rust | IMPLEMENTED (somente leitura) |
+| `PUT /api/v1/networks/interfaces/{name}` | `set-mtu` no socket privado do Engine | IMPLEMENTED |
+| `POST /api/v1/networks/interfaces/{name}/state` | `set-state` no socket privado do Engine | IMPLEMENTED |
+
+## Fronteira de segurança
+
+O Manager Go valida nome, estado, faixa de MTU, confirmação e autorização
+`ADMIN`. O Engine Rust recebe somente comandos de vocabulário fixo pelo socket
+Unix privado; não recebe comandos shell, caminhos, uplinks ou rotas fornecidos
+por clientes. Cada mutação gera eventos de auditoria `requested` e `updated`.
+Loopback é recusado. O papel SQL aceita apenas os alvos e resultados previstos.
+
+## O que ainda não foi migrado
+
+- DHCP, DNS, NAT, VLAN, bond, VXLAN, OVS/OVN e rotas mutáveis continuam
+  `NOT_IMPLEMENTED` no driver nativo. O antigo controlador Java/Incus não deve
+  ser tratado como evidência de suporte Alpine.
+- Mutação de discos, RAID, ZFS e formatação permanece deliberadamente fora da
+  API nativa até existir paridade de proteção de disco e testes destrutivos
+  isolados.
+- Os demais controllers Spring Boot precisam de uma matriz de contrato e
+  implementação Go/Rust própria antes de serem removidos do reator Maven.
+
+## Critério para remover um controlador Java
+
+1. Contrato OpenAPI atualizado e teste de compatibilidade.
+2. Implementação nativa sem dependência de Incus.
+3. Testes unitários, de autorização e de erro em Alpine/musl.
+4. Evidência de boot do appliance e auditoria persistida.
+5. Remoção do controller somente em um commit separado e reversível.

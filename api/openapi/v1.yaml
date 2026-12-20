@@ -332,6 +332,58 @@ paths:
         '401': {description: Sessão inválida}
         '403': {description: Requer ADMIN}
         '503': {description: Inventário indisponível}
+  /api/v1/networks/interfaces/{name}:
+    put:
+      operationId: updateNetworkInterfaceMtu
+      description: Altera somente o MTU de uma interface por meio do Engine Rust. Não altera bridges, uplinks ou rotas.
+      security: [{bearer: []}]
+      parameters:
+        - name: name
+          in: path
+          required: true
+          schema: {type: string, pattern: '^[A-Za-z0-9_.-]{1,15}$'}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [mtu]
+              additionalProperties: false
+              properties:
+                mtu: {type: integer, minimum: 576, maximum: 65535}
+      responses:
+        '200': {description: MTU atualizado}
+        '400': {description: Interface ou MTU inválido}
+        '401': {description: Sessão inválida}
+        '403': {description: Requer ADMIN}
+        '503': {description: Engine ou auditoria indisponível}
+  /api/v1/networks/interfaces/{name}/state:
+    post:
+      operationId: updateNetworkInterfaceState
+      description: Altera o estado administrativo de uma interface por meio do Engine Rust. Loopback é sempre recusado.
+      security: [{bearer: []}]
+      parameters:
+        - name: name
+          in: path
+          required: true
+          schema: {type: string, pattern: '^[A-Za-z0-9_.-]{1,15}$'}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [state]
+              additionalProperties: false
+              properties:
+                state: {type: string, enum: [up, down]}
+      responses:
+        '200': {description: Estado atualizado}
+        '400': {description: Interface ou estado inválido}
+        '401': {description: Sessão inválida}
+        '403': {description: Requer ADMIN}
+        '503': {description: Engine ou auditoria indisponível}
   /api/v1/networks/routes:
     get:
       operationId: listNetworkRoutes

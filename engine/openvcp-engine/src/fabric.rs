@@ -26,6 +26,13 @@ fn valid(name: &str) -> bool {
             .bytes()
             .all(|b| b.is_ascii_lowercase() || b.is_ascii_digit() || b == b'-')
 }
+fn valid_interface(name: &str) -> bool {
+    (1..=15).contains(&name.len())
+        && name
+            .bytes()
+            .all(|b| b.is_ascii_alphanumeric() || matches!(b, b'_' | b'-' | b'.'))
+        && !matches!(name, "lo" | "." | "..")
+}
 fn ip(args: &[&str]) -> io::Result<Vec<u8>> {
     let binary = ["/sbin/ip", "/usr/sbin/ip", "/bin/ip", "/usr/bin/ip"]
         .into_iter()
@@ -93,8 +100,42 @@ fn bridge(name: &str) -> io::Result<()> {
     }
     let interface = format!("ovcp-{name}");
     // Never reuse an existing interface, attach uplinks, add IPs or modify routes.
-    ip(&["link", "add", "name", &interface, "type", "bridge"])?;
+    // Restoring an already-created bridge after an Engine restart is
+    // idempotent. We only create the link when it is absent and never reuse a
+    // non-bridge interface with the same name.
+    let existing = ip(&["-j", "-d", "address", "show", "dev", &interface])
+        .ok()
+        .and_then(|raw| serde_json::from_slice::<Value>(&raw).ok())
+        .and_then(|rows| rows.as_array().and_then(|items| items.first().cloned()));
+    if let Some(link) = existing {
+        if link["linkinfo"]["info_kind"] != "bridge" {
+            return Err(invalid());
+        }
+    } else {
+        ip(&["link", "add", "name", &interface, "type", "bridge"])?;
+    }
     ip(&["link", "set", "dev", &interface, "up"])?;
+    Ok(())
+}
+
+fn set_interface_state(name: &str, state: &str) -> io::Result<()> {
+    if !valid_interface(name) || !matches!(state, "up" | "down") {
+        return Err(invalid());
+    }
+    ip(&["link", "set", "dev", name, state])?;
+    Ok(())
+}
+
+fn set_interface_mtu(name: &str, mtu: &str) -> io::Result<()> {
+    if !valid_interface(name) {
+        return Err(invalid());
+    }
+    let value = mtu
+        .parse::<u32>()
+        .ok()
+        .filter(|value| (576..=65535).contains(value))
+        .ok_or_else(invalid)?;
+    ip(&["link", "set", "dev", name, "mtu", &value.to_string()])?;
     Ok(())
 }
 fn create_switch(name: &str) -> io::Result<()> {
@@ -214,13 +255,18 @@ fn request(stream: &mut UnixStream) -> &'static str {
         stream.set_read_timeout(Some(Duration::from_secs(2)))?;
         let mut buf = String::new();
         stream.take(64).read_to_string(&mut buf)?;
-        let (verb, rest) = buf.split_once(' ').ok_or_else(invalid)?;
-        let (kind, name) = rest.split_once(' ').ok_or_else(invalid)?;
+        let parts = buf.split_whitespace().collect::<Vec<_>>();
+        if parts.len() < 3 || parts.len() > 4 {
+            return Err(invalid());
+        }
+        let (verb, kind, name) = (parts[0], parts[1], parts[2]);
         match (verb, kind) {
             ("create", "pool") => create_pool(Path::new(POOLS), name)?,
             ("create", "switch") => create_switch(name)?,
             ("delete", "pool") => return Ok(delete_record(Path::new(POOLS), name)),
             ("delete", "switch") => return Ok(delete_switch(name)),
+            ("set-state", "interface") if parts.len() == 4 => set_interface_state(name, parts[3])?,
+            ("set-mtu", "interface") if parts.len() == 4 => set_interface_mtu(name, parts[3])?,
             _ => return Err(invalid()),
         }
         Ok("created")
@@ -322,5 +368,16 @@ mod tests {
         client.write_all(b"format disk /dev/vda").unwrap();
         client.shutdown(std::net::Shutdown::Write).unwrap();
         assert_eq!(request(&mut server), "failed");
+    }
+
+    #[test]
+    fn interface_mutations_validate_names_and_ranges_before_ip() {
+        assert!(valid_interface("eth0"));
+        assert!(!valid_interface("lo"));
+        assert!(!valid_interface("eth0;shutdown"));
+        assert!(set_interface_state("eth0", "invalid").is_err());
+        assert!(set_interface_mtu("eth0", "575").is_err());
+        assert!(set_interface_mtu("eth0", "65536").is_err());
+        assert!(set_interface_mtu("eth0;rm", "1500").is_err());
     }
 }

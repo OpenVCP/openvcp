@@ -144,6 +144,8 @@ func WithFabric(auth Auth, inventory Inventory, nodes Nodes, disks DiskReader, f
 		})
 	}
 	protected("GET /api/v1/networks/interfaces", fabric.list("interfaces"))
+	protected("POST /api/v1/networks/interfaces/{name}/state", fabric.update("interface-state"))
+	protected("PUT /api/v1/networks/interfaces/{name}", fabric.update("interface-mtu"))
 	protected("GET /api/v1/networks/routes", fabric.list("routes"))
 	protected("GET /api/v1/networks", fabric.list("networks"))
 	protected("GET /api/v1/networks/{name}", fabric.detail("networks"))

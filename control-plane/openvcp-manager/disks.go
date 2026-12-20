@@ -46,6 +46,17 @@ func deleteLocal(ctx context.Context, kind, name string) string {
 	return fabricAction(ctx, "delete", kind, name)
 }
 
+func updateLocal(ctx context.Context, operation, name, value string) string {
+	if operation != "interface-state" && operation != "interface-mtu" {
+		return "failed"
+	}
+	verb := "set-state"
+	if operation == "interface-mtu" {
+		verb = "set-mtu"
+	}
+	return fabricAction(ctx, verb, "interface", name+" "+value)
+}
+
 // fabricAction carries "<verb> <kind> <name>" over the private socket only.
 func fabricAction(ctx context.Context, action, kind, name string) string {
 	deadline := time.Now().Add(4 * time.Second)

@@ -1,5 +1,22 @@
 # Checkpoint de 19/12/2026
 
+## 2026-12-20: primeira mutação de rede migrada para Rust
+
+- `engine/openvcp-engine/src/fabric.rs` agora restaura bridges de forma
+  idempotente e executa somente `set-state` (`up`/`down`) e `set-mtu` (576–65535)
+  para interfaces não-loopback. O protocolo do socket continua fechado e sem
+  shell/path fornecido pelo cliente.
+- `control-plane/openvcp-api` expõe os contratos nativos de estado e MTU com
+  autorização ADMIN, validação estrita e auditoria dupla. `manager-role.sql`
+  permite somente os novos eventos `interface-*.update` e resultado
+  `updated`. OpenAPI foi atualizado.
+- A matriz completa da retirada Java está em [java-migration.md](java-migration.md).
+  DHCP/DNS/NAT/VLAN/bond/VXLAN/OVS/OVN e mutações destrutivas de disco continuam
+  explicitamente fora do escopo nativo até haver paridade testada.
+- Validações: 19 testes Rust, clippy com warnings como erro, `go test ./...`,
+  `go vet ./...`, OpenAPI carregado com PyYAML e `git diff --check` passaram.
+  Os sockets Unix exigiram execução autorizada fora do sandbox.
+
 - Fase 0 registrada em [auditoria.md](auditoria.md) e [inventario.md](inventario.md). Alterações desta etapa restritas a esses dois arquivos e progresso.md.
 - Verificações de leitura do Git, PVE, imagens e identificação offline dos três sistemas. Conferência de controllers, pares REST únicos e sequência Flyway contra os fontes. Sem build, testes de aplicação, alteração de infraestrutura ou validação do banco.
 - Pendências de evidência incluem a conversa externa, conteúdo e backups dos discos, divergência RAW, memória disponível, SSH e KVM nos guests. Rocky 10.2 nas três VMs. Nenhuma autorização de instalação presumida.
