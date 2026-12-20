@@ -26,7 +26,7 @@
         <lombok.version>1.18.30</lombok.version>
         <testcontainers.version>1.19.7</testcontainers.version>
         <jacoco.version>0.8.11</jacoco.version>
-        <spotbugs.version>4.8.3</spotbugs.version>
+        <spotbugs.version>4.10.5.0</spotbugs.version>
         <checkstyle.version>3.3.1</checkstyle.version>
         <pmd.version>3.20.0</pmd.version>
         <jackson.version>2.16.1</jackson.version>
