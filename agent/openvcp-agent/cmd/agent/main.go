@@ -16,8 +16,8 @@ import (
 	"github.com/prometheus/client_golang/prometheus/promhttp"
 	"github.com/spf13/cobra"
 
-	"github.com/OpenVCP/opevcp/agent/openvcp-agent/pkg/collector"
-	"github.com/OpenVCP/opevcp/agent/openvcp-agent/pkg/otel"
+	"github.com/OpenVCP/openvcp/agent/openvcp-agent/pkg/collector"
+	"github.com/OpenVCP/openvcp/agent/openvcp-agent/pkg/otel"
 )
 
 var (

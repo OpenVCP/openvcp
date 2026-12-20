@@ -38,7 +38,7 @@ O agente informa CPUs visíveis, MemAvailable e espaço disponível ao usuário 
 O contrato está em api/proto/cluster/v1/heartbeat.proto. A partir da raiz, com protoc, protoc-gen-go v1.36.12 e protoc-gen-go-grpc v1.6.2 no PATH, regenerar e testar com os comandos abaixo.
 
 ```sh
-module=github.com/OpenVCP/opevcp/control-plane
+module=github.com/OpenVCP/openvcp/control-plane
 protoc -Iapi/proto --go_out=control-plane --go_opt=module=$module \
   --go-grpc_out=control-plane --go-grpc_opt=module=$module cluster/v1/heartbeat.proto
 cd control-plane

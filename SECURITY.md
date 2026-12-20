@@ -12,7 +12,7 @@
 **Do not report security vulnerabilities through public GitHub issues.**
 
 Instead, please report them via:
-- GitHub Security Advisories (private): [Report a vulnerability](https://github.com/OpenVCP/opevcp/security/advisories/new)
+- GitHub Security Advisories (private): [Report a vulnerability](https://github.com/OpenVCP/openvcp/security/advisories/new)
 - Email: security@openvcp.org (if available)
 
 We will acknowledge receipt within 48 hours and provide a timeline for assessment.

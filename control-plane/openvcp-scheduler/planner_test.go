@@ -9,7 +9,7 @@ import (
 	"testing"
 	"time"
 
-	cluster "github.com/OpenVCP/opevcp/control-plane/openvcp-cluster"
+	cluster "github.com/OpenVCP/openvcp/control-plane/openvcp-cluster"
 )
 
 func TestHeartbeatAndConcurrentReservations(t *testing.T) {

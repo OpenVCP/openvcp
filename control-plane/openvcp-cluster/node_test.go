@@ -7,7 +7,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/OpenVCP/opevcp/control-plane/internal/testpki"
+	"github.com/OpenVCP/openvcp/control-plane/internal/testpki"
 )
 
 func TestState(t *testing.T) {

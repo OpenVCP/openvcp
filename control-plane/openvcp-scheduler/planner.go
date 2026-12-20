@@ -8,7 +8,7 @@ import (
 	"sync"
 	"time"
 
-	cluster "github.com/OpenVCP/opevcp/control-plane/openvcp-cluster"
+	cluster "github.com/OpenVCP/openvcp/control-plane/openvcp-cluster"
 )
 
 var (

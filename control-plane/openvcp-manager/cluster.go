@@ -8,8 +8,8 @@ import (
 	"os"
 	"strings"
 
-	"github.com/OpenVCP/opevcp/control-plane/internal/heartbeat"
-	scheduler "github.com/OpenVCP/opevcp/control-plane/openvcp-scheduler"
+	"github.com/OpenVCP/openvcp/control-plane/internal/heartbeat"
+	scheduler "github.com/OpenVCP/openvcp/control-plane/openvcp-scheduler"
 	"google.golang.org/grpc"
 )
 
