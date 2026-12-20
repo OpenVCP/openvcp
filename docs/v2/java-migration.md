@@ -104,3 +104,6 @@ Loopback é recusado. O papel SQL aceita apenas os alvos e resultados previstos.
 - `ProfileController.java` foi removido: era exclusivamente um catálogo de
   perfis Incus. O Engine nativo não repassa esse conceito nem mantém uma
   dependência Incus.
+- `DatacenterController.java` e `ZoneController.java` foram removidos do
+  OpenVCP. Regiões e zonas de disponibilidade pertencem à hierarquia OpenCCP;
+  o OpenVCP mantém apenas inventário de hosts e clusters de virtualização.
