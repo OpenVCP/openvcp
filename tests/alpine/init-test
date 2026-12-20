@@ -1,6 +1,7 @@
 #!/bin/sh
 # Disposable ramdisk only. No block devices or external networking. Test data lives only in RAM.
 set -eu
+test "$$" -eq 1 || { echo "Disposable initramfs PID 1 only" >&2; exit 1; }
 export PATH=/usr/sbin:/usr/bin:/sbin:/bin
 mount -t devtmpfs devtmpfs /dev
 exec >/dev/console 2>&1 </dev/console
@@ -57,20 +58,39 @@ mkdir /var/lib/openvcp/lxc/probe
 echo "lxc.uts.name = probe" > /var/lib/openvcp/lxc/probe/config
 test "$(ovc ct status probe)" = stopped
 echo "Openvcp runtime checks passed"
+mkdir -p /etc/network
+printf 'auto lo\niface lo inet loopback\n' > /etc/network/interfaces
+rc-update add localmount boot
+rc-update add networking boot
+rc-update add postgresql default
+rc-update add nginx default
+openrc sysinit
+openrc boot
 install -d -o postgres -g postgres -m 0755 /run/postgresql
 export PGHOST=/run/postgresql PGDATA=/run/postgresql/data
 su postgres -s /bin/sh -c '
     set -eu
     initdb --no-sync --auth-local=peer --auth-host=reject -D "$PGDATA"
-    pg_ctl -o "-k $PGHOST -c listen_addresses=" -w start
+'
+cat >> /etc/conf.d/postgresql <<'PGRC'
+auto_setup=no
+data_dir=/run/postgresql/data
+conf_dir=/run/postgresql/data
+start_timeout=30
+PGRC
+cat >> "$PGDATA/postgresql.conf" <<'PGCONF'
+listen_addresses = ''
+unix_socket_directories = '/run/postgresql'
+PGCONF
+rc-service postgresql start
+su postgres -s /bin/sh -c '
+    set -eu
     createdb openvcp
     psql -v ON_ERROR_STOP=1 -d openvcp -f /usr/share/openvcp/schema.sql
 '
 umask 077
 head -c 48 /dev/urandom | base64 > /run/manager.jwt
 chown openvcp:openvcp /run/manager.jwt
-export OPENVCP_DATABASE_URL="host=/run/postgresql dbname=openvcp user=openvcp"
-export OPENVCP_JWT_SECRET_FILE=/run/manager.jwt
 # Independent, short-lived trust roots for the two sides of loopback gRPC.
 (
     cd /run
@@ -92,22 +112,24 @@ export OPENVCP_JWT_SECRET_FILE=/run/manager.jwt
     chown openvcp:openvcp manager.key manager.pem compute-ca.pem nodes.json
     chown openvcp-agent:openvcp-agent compute.key compute.pem manager-ca.pem
 )
-export OPENVCP_CLUSTER_LISTEN=127.0.0.1:9443 OPENVCP_CLUSTER_ENROLLMENT=/run/nodes.json
-export OPENVCP_CLUSTER_CA=/run/compute-ca.pem OPENVCP_CLUSTER_CERT=/run/manager.pem OPENVCP_CLUSTER_KEY=/run/manager.key
-start-stop-daemon --start --background --make-pidfile --pidfile /run/manager.pid --user openvcp:openvcp --exec /usr/sbin/openvcp-manager
+# Exercise the packaged OpenRC configuration inside the RAM-only guest.
+mv /run/manager.jwt /run/nodes.json /run/manager.key /run/manager.pem /run/manager-ca.pem \
+    /run/compute.key /run/compute.pem /run/compute-ca.pem /etc/openvcp/
+sed -i 's/^OPENVCP_CLUSTER_LISTEN=.*/OPENVCP_CLUSTER_LISTEN="127.0.0.1:9443"/' /etc/conf.d/openvcp-manager
+sed -i 's/^OPENVCP_MANAGER_ADDRESS=.*/OPENVCP_MANAGER_ADDRESS="127.0.0.1:9443"/' /etc/conf.d/openvcp-agent-native
 umask 022
-nginx
+rc-update add openvcp-manager default
+rc-update add openvcp-agent-native default
+openrc default
+rc-service postgresql status
+rc-service nginx status
+rc-service openvcp-manager status
+rc-service openvcp-agent-native status
 for i in $(seq 1 60); do
     if ovc health; then break; fi
     sleep 1
 done
 ovc health
-(
-    unset OPENVCP_DATABASE_URL OPENVCP_JWT_SECRET_FILE OPENVCP_CLUSTER_ENROLLMENT OPENVCP_CLUSTER_LISTEN
-    export OPENVCP_MANAGER_ADDRESS=127.0.0.1:9443
-    export OPENVCP_CLUSTER_CA=/run/manager-ca.pem OPENVCP_CLUSTER_CERT=/run/compute.pem OPENVCP_CLUSTER_KEY=/run/compute.key
-    start-stop-daemon --start --background --make-pidfile --pidfile /run/agent.pid --user openvcp-agent:openvcp-agent --exec /usr/sbin/openvcp-agent-native
-)
 # The database and session exist only inside this disposable boot test.
 mkdir -p /dev/pts
 mount -t devpts devpts /dev/pts
@@ -148,6 +170,19 @@ su openvcp-agent -s /bin/sh -c '
     ovc ev list --output yaml | grep -q boot-event
     ovc audit list --output table | grep -q boot-test
 '
+# Reuse the authenticated session across restarts. Wait for a fresh report.
+rc-service openvcp-manager restart
+rc-service openvcp-agent-native restart
+su openvcp-agent -s /bin/sh -c '
+    set -eu
+    export XDG_CONFIG_HOME=/run/cli-test
+    for i in $(seq 1 40); do
+        if ovc ns list --output json 2>/dev/null | grep -q ONLINE; then break; fi
+        sleep 1
+    done
+    ovc ns list --output json | grep -q ONLINE
+    ovc audit list --output table | grep -q boot-test
+'
 echo "DELETE FROM user_roles WHERE user_id=(SELECT id FROM users WHERE username='boot-test');" |
     su postgres -s /bin/sh -c 'psql -v ON_ERROR_STOP=1 -d openvcp'
 su openvcp-agent -s /bin/sh -c '
@@ -160,9 +195,15 @@ su openvcp-agent -s /bin/sh -c '
 '
 echo "Openvcp authenticated CLI and RBAC passed"
 wget -qO- http://127.0.0.1:8080/ | grep -F '<title>Openvcp</title>'
-start-stop-daemon --stop --retry TERM/10 --pidfile /run/agent.pid
-start-stop-daemon --stop --retry TERM/10 --pidfile /run/manager.pid
-su postgres -s /bin/sh -c 'pg_ctl -m fast -w stop'
+rc-service nginx stop
+test ! -e /run/nginx/nginx.pid
+rc-service openvcp-agent-native stop
+rc-service openvcp-manager stop
+test ! -e /run/openvcp-agent-native.pid
+test ! -e /run/openvcp-manager.pid
+rc-service postgresql stop
+test ! -e "$PGDATA/postmaster.pid"
+echo "Openvcp OpenRC service lifecycle passed"
 trap - EXIT
 echo "Openvcp standalone boot passed"
 poweroff -f

@@ -178,3 +178,9 @@ As VMs 2091, 2092 e 2093 estavam paradas antes e depois. O teste comprova KVM no
 - tests/alpine/init-test, tests/alpine/boot.sh e os/README.md agora cobrem matrícula por URI, CAs distintas em RAM, heartbeat gRPC em loopback e consulta da CLI autenticada.
 - No ve-one, boot descartável com KVM e PostgreSQL real. O agente apareceu ONLINE em ns list com CPU, memória e disco. Encerramento do agente e Manager por PID antes do banco. Sem alterações nas VMs 2091–2093.
 - Limites atuais incluem um único agente local, sem reserva de capacidade ou persistência após reboot. Próxima etapa é validar matrículas e serviços OpenRC entre appliances separados.
+
+## 2026-12-20 — OpenRC no boot standalone
+
+- Alterados os/alpine/standalone/{Dockerfile,nginx.conf}, tests/alpine/{init-test,boot.sh,iso-boot.sh} e os/README.md. O serviço Alpine espera /run/nginx/nginx.pid. O PID anterior fazia o OpenRC indicar falha mesmo com o processo em execução.
+- Scripts passaram em sh -n e o init recusou execução fora do PID 1. Boot KVM descartável em ve-one com kernel 6.18.68-openvcp, CLI 6a8f160, configuração nginx e init sobrepostos em RAM. OpenRC 0.63 iniciou os quatro serviços. Após reiniciar Manager e agente, ns list voltou a ONLINE e a consulta de auditoria preservou a sessão. Revogação de ADMIN e desligamento ordenado passaram.
+- VMs 2091–2093 desligadas antes e depois. Sem acesso aos discos dessas VMs. O PID 1 é de diagnóstico. Próxima etapa é separar o provisionamento inicial da inicialização recorrente e testar persistência em armazenamento descartável.

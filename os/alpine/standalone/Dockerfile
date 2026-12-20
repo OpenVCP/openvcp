@@ -27,7 +27,7 @@ RUN set -eu; \
     printf 'openvcp\n' > /etc/hostname; \
     printf 'Openvcp\n\n' > /etc/issue; \
     printf 'Openvcp\n\nUse ovc help to list commands.\n' > /etc/motd; \
-    nginx -t; ovc version; test -s /usr/share/openvcp/console/index.html; \
+    mkdir -p /run/nginx; nginx -t; ovc version; test -s /usr/share/openvcp/console/index.html; \
     test -f /etc/alpine-release; test -x /usr/bin/qemu-system-x86_64
 
 FROM alpine:3.23 AS pack

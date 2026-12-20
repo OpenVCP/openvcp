@@ -13,6 +13,7 @@ boot() {
         exit 1
     }
     grep -F 'OpenVCP lab boot' "$tmp/serial"
+    grep -F "Openvcp OpenRC service lifecycle passed" "$tmp/serial"
     grep -F 'Openvcp standalone boot passed' "$tmp/serial"
 }
 echo 'OpenVCP BIOS'
