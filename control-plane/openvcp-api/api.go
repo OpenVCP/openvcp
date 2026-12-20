@@ -89,6 +89,10 @@ func New(auth Auth, inventory Inventory) http.Handler {
 }
 
 func WithNodes(auth Auth, inventory Inventory, nodes Nodes) http.Handler {
+	return WithDisks(auth, inventory, nodes, nil)
+}
+
+func WithDisks(auth Auth, inventory Inventory, nodes Nodes, disks DiskReader) http.Handler {
 	mux := http.NewServeMux()
 	mux.HandleFunc("POST /api/v1/auth/login", func(w http.ResponseWriter, r *http.Request) {
 		var req struct{ Username, Password string }
@@ -135,6 +139,8 @@ func WithNodes(auth Auth, inventory Inventory, nodes Nodes) http.Handler {
 			handle(w, r, scope)
 		})
 	}
+	protected("GET /api/v1/disks", diskHandler(disks))
+	protected("GET /api/v1/disks/{device}", diskHandler(disks))
 	protected("GET /api/v1/hosts", func(w http.ResponseWriter, r *http.Request, scope Scope) {
 		hosts, err := inventory.ListHosts(r.Context(), scope)
 		if err != nil {

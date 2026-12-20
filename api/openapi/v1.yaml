@@ -223,10 +223,68 @@ paths:
         '401': {description: Sessão inválida}
         '403': {description: Requer ADMIN}
         '503': {description: Cluster desativado ou autorização indisponível}
+  /api/v1/disks:
+    get:
+      operationId: listLocalDisks
+      security: [{bearer: []}]
+      responses:
+        '200':
+          description: Árvore local sem loop ou unidades ópticas no primeiro nível
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data, summary]
+                properties:
+                  data: {type: array, items: {$ref: '#/components/schemas/Disk'}}
+                  summary:
+                    type: object
+                    required: [disks, totalBytes]
+                    properties:
+                      disks: {type: integer, minimum: 0}
+                      totalBytes: {type: integer, minimum: 0}
+        '401': {description: Sessão inválida}
+        '403': {description: Requer ADMIN}
+        '503': {description: Inventário indisponível}
+  /api/v1/disks/{device}:
+    get:
+      operationId: getLocalDisk
+      security: [{bearer: []}]
+      parameters:
+        - name: device
+          in: path
+          required: true
+          schema: {type: string, pattern: '^[a-zA-Z0-9_+.-]{1,255}$'}
+      responses:
+        '200':
+          description: Disco ou partição da árvore de blocos local
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/Disk'}
+        '400': {description: Dispositivo inválido ou ausente}
+        '401': {description: Sessão inválida}
+        '403': {description: Requer ADMIN}
+        '503': {description: Inventário indisponível}
 components:
   securitySchemes:
     bearer: {type: http, scheme: bearer, bearerFormat: JWT}
   schemas:
+    Disk:
+      type: object
+      required: [name, kname, type, size, fstype, mountpoints, parent, model, rota, uuid, label, children]
+      properties:
+        name: {type: string}
+        kname: {type: string}
+        type: {type: string}
+        size: {type: integer, minimum: 0}
+        fstype: {type: string}
+        mountpoints: {type: array, items: {type: string, nullable: true}}
+        parent: {type: string}
+        model: {type: string}
+        rota: {type: boolean}
+        uuid: {type: string}
+        label: {type: string}
+        children: {type: array, items: {$ref: '#/components/schemas/Disk'}}
     Host:
       type: object
       additionalProperties: false

@@ -5,7 +5,11 @@ package main
 import (
 	"context"
 	"crypto/rand"
+	"encoding/json"
+	"errors"
 	"fmt"
+	"io"
+	"net/http"
 	"os"
 	"os/exec"
 	"time"
@@ -28,6 +32,34 @@ func main() {
 		os.Exit(1)
 	}
 	switch os.Args[1] {
+	case "disks", "denied":
+		token, err := os.ReadFile("/run/cli-test/ovc/session")
+		check(err)
+		req, err := http.NewRequest(http.MethodGet, "http://127.0.0.1:8082/api/v1/disks", nil)
+		check(err)
+		req.Header.Set("Authorization", "Bearer "+string(token))
+		client := http.Client{Timeout: 10 * time.Second, Transport: &http.Transport{}, CheckRedirect: func(*http.Request, []*http.Request) error { return http.ErrUseLastResponse }}
+		res, err := client.Do(req)
+		check(err)
+		defer res.Body.Close()
+		if os.Args[1] == "denied" {
+			if res.StatusCode != 403 {
+				check(errors.New("disk inventory must require ADMIN"))
+			}
+			return
+		}
+		if res.StatusCode != 200 {
+			check(errors.New("disk inventory unavailable"))
+		}
+		var data struct {
+			Data    []json.RawMessage
+			Summary *struct{ Disks int }
+		}
+		check(json.NewDecoder(io.LimitReader(res.Body, 8<<20)).Decode(&data))
+		if data.Data == nil || data.Summary == nil || len(data.Data) != data.Summary.Disks {
+			check(errors.New("invalid disk summary"))
+		}
+		fmt.Println("Openvcp Rust disk inventory passed")
 	case "prepare":
 		password := []byte(rand.Text())
 		hash, err := bcrypt.GenerateFromPassword(password, bcrypt.DefaultCost)

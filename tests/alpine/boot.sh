@@ -14,5 +14,6 @@ tail -30 /tmp/openvcp.log
 grep -Fq "Openvcp runtime checks passed" /tmp/openvcp.log
 grep -Fq "Openvcp authenticated CLI and RBAC passed" /tmp/openvcp.log
 grep -Fq "Openvcp mTLS inventory passed" /tmp/openvcp.log
+grep -Fq "Openvcp Rust disk inventory passed" /tmp/openvcp.log
 grep -Fq "Openvcp OpenRC service lifecycle passed" /tmp/openvcp.log
 grep -Fq 'Openvcp standalone boot passed' /tmp/openvcp.log
