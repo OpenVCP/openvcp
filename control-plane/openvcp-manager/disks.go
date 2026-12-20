@@ -40,6 +40,12 @@ func localPackages(parent context.Context) (json.RawMessage, error) {
 func localPackage(parent context.Context, name string) (json.RawMessage, error) {
 	return localEngineCommand(parent, "package", name)
 }
+func localPackageAction(parent context.Context, name, operation string) (json.RawMessage, error) {
+	return localEngineCommand(parent, "package-action", operation, name)
+}
+func localPackageUpdateAll(parent context.Context) (json.RawMessage, error) {
+	return localEngineCommand(parent, "package-update-all")
+}
 
 func localService(parent context.Context, name, operation string) (json.RawMessage, error) {
 	return localEngineCommand(parent, "service-action", name, operation)

@@ -11,34 +11,125 @@ import (
 )
 
 type Fabric struct {
-	Inventory func(context.Context, string) (json.RawMessage, error)
-	Metrics   func(context.Context) (json.RawMessage, error)
-	Resources func(context.Context, string) (json.RawMessage, error)
-	Services  func(context.Context) (json.RawMessage, error)
-	Service   func(context.Context, string, string) (json.RawMessage, error)
-	Packages  func(context.Context) (json.RawMessage, error)
-	Package   func(context.Context, string) (json.RawMessage, error)
-	Create    func(context.Context, string, string) string
-	Delete    func(context.Context, string, string) string
-	Update    func(context.Context, string, string, string) string
-	Audit     func(context.Context, Scope, string, string, string) error
+	Inventory        func(context.Context, string) (json.RawMessage, error)
+	Metrics          func(context.Context) (json.RawMessage, error)
+	Resources        func(context.Context, string) (json.RawMessage, error)
+	Services         func(context.Context) (json.RawMessage, error)
+	Service          func(context.Context, string, string) (json.RawMessage, error)
+	Packages         func(context.Context) (json.RawMessage, error)
+	Package          func(context.Context, string) (json.RawMessage, error)
+	PackageAction    func(context.Context, string, string) (json.RawMessage, error)
+	PackageUpdateAll func(context.Context) (json.RawMessage, error)
+	Create           func(context.Context, string, string) string
+	Delete           func(context.Context, string, string) string
+	Update           func(context.Context, string, string, string) string
+	Audit            func(context.Context, Scope, string, string, string) error
 }
 
 func (f Fabric) packageList() func(http.ResponseWriter, *http.Request, Scope) {
 	return func(w http.ResponseWriter, r *http.Request, _ Scope) {
-		if f.Packages == nil { unavailable(w); return }
+		if f.Packages == nil {
+			unavailable(w)
+			return
+		}
 		payload, err := f.Packages(r.Context())
-		if err != nil || !json.Valid(payload) { unavailable(w); return }
+		if err != nil || !json.Valid(payload) {
+			unavailable(w)
+			return
+		}
 		reply(w, 200, payload)
 	}
 }
 func (f Fabric) packageDetail() func(http.ResponseWriter, *http.Request, Scope) {
 	return func(w http.ResponseWriter, r *http.Request, _ Scope) {
-		if f.Package == nil { unavailable(w); return }
+		if f.Package == nil {
+			unavailable(w)
+			return
+		}
 		name := r.PathValue("name")
 		payload, err := f.Package(r.Context(), name)
-		if err != nil || !json.Valid(payload) { reply(w, 400, map[string]string{"detail":"invalid or unavailable package"}); return }
+		if err != nil || !json.Valid(payload) {
+			reply(w, 400, map[string]string{"detail": "invalid or unavailable package"})
+			return
+		}
 		reply(w, 200, payload)
+	}
+}
+
+func (f Fabric) packageMutation(operation string) func(http.ResponseWriter, *http.Request, Scope) {
+	return func(w http.ResponseWriter, r *http.Request, s Scope) {
+		if f.PackageAction == nil || f.Audit == nil {
+			unavailable(w)
+			return
+		}
+		name := r.PathValue("name")
+		var req struct {
+			Confirm bool `json:"confirm"`
+		}
+		dec := json.NewDecoder(http.MaxBytesReader(w, r.Body, 1024))
+		dec.DisallowUnknownFields()
+		if dec.Decode(&req) != nil || !req.Confirm || dec.Decode(new(any)) != io.EOF {
+			reply(w, 400, map[string]string{"detail": "confirmation required"})
+			return
+		}
+		if err := f.Audit(r.Context(), s, "package."+operation, name, "requested"); err != nil {
+			unavailable(w)
+			return
+		}
+		payload, err := f.PackageAction(r.Context(), name, operation)
+		result := "updated"
+		code := 200
+		if err != nil {
+			result = "failed"
+			code = 503
+		}
+		if auditErr := f.Audit(context.WithoutCancel(r.Context()), s, "package."+operation, name, result); auditErr != nil {
+			reply(w, 503, map[string]string{"detail": "package operation audit failed"})
+			return
+		}
+		if err != nil {
+			reply(w, code, map[string]string{"detail": "APK operation failed"})
+			return
+		}
+		reply(w, code, payload)
+	}
+}
+
+func (f Fabric) packageUpdateAll() func(http.ResponseWriter, *http.Request, Scope) {
+	return func(w http.ResponseWriter, r *http.Request, s Scope) {
+		if f.PackageUpdateAll == nil || f.Audit == nil {
+			unavailable(w)
+			return
+		}
+		var req struct {
+			Confirm bool `json:"confirm"`
+		}
+		dec := json.NewDecoder(http.MaxBytesReader(w, r.Body, 1024))
+		dec.DisallowUnknownFields()
+		if dec.Decode(&req) != nil || !req.Confirm || dec.Decode(new(any)) != io.EOF {
+			reply(w, 400, map[string]string{"detail": "confirmation required"})
+			return
+		}
+		if err := f.Audit(r.Context(), s, "package.update-all", "system", "requested"); err != nil {
+			unavailable(w)
+			return
+		}
+		payload, err := f.PackageUpdateAll(r.Context())
+		result := "updated"
+		code := 200
+		if err != nil {
+			result = "failed"
+			code = 503
+		}
+		if auditErr := f.Audit(context.WithoutCancel(r.Context()), s, "package.update-all", "system", result); auditErr != nil {
+			reply(w, 503, map[string]string{"detail": "package operation audit failed"})
+			return
+		}
+		if err != nil {
+			reply(w, code, map[string]string{"detail": "APK update failed"})
+			return
+		}
+		reply(w, code, payload)
 	}
 }
 

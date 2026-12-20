@@ -37,9 +37,9 @@
   o Manager Go adicionou `/api/v1/services` com auditoria. Depois dos testes,
   `ServicesController.java` foi removido por depender de `systemctl`, que não
   é requisito do OpenVCP Alpine.
-- Oitavo lote: o Engine Rust passou a inventariar e detalhar pacotes através do
-  APK, com rotas Go e OpenAPI. O controller Java de pacotes permanece até a
-  migração segura de install/remove/update com confirmação e auditoria.
+- Oitavo lote: o Engine Rust passou a inventariar, detalhar, instalar, remover
+  e atualizar pacotes através do APK, com confirmação, auditoria e rotas Go.
+  `PackagesController.java` foi removido após a validação do contrato.
 - A matriz completa da retirada Java está em [java-migration.md](java-migration.md).
   DHCP/DNS/NAT/VLAN/bond/VXLAN/OVS/OVN e mutações destrutivas de disco continuam
   explicitamente fora do escopo nativo até haver paridade testada.

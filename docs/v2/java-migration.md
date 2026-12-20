@@ -25,7 +25,7 @@ de compatibilidade até que cada rota tenha uma implementação nativa testada.
 | `GET /api/v1/compute` | Engine Rust `metrics-json` + API Go | IMPLEMENTED; controller Java removido |
 | `GET /api/v1/storage-pools/{name}/resources` | Engine Rust `pool-resources` + API Go | IMPLEMENTED para pools locais; StoragePool Java ainda preservado |
 | `GET/POST /api/v1/services` | Engine Rust OpenRC + API Go | IMPLEMENTED; controller Java removido |
-| `GET /api/v1/packages[/{name}]` | Engine Rust APK + API Go | IMPLEMENTED somente leitura; Packages Java ainda preservado |
+| `GET/POST/DELETE /api/v1/packages[/{name}]` | Engine Rust APK + API Go | IMPLEMENTED; controller Java removido |
 
 ## Fronteira de segurança
 
@@ -87,6 +87,7 @@ Loopback é recusado. O papel SQL aceita apenas os alvos e resultados previstos.
 - `ServicesController.java` foi removido somente após o módulo Rust `services`
   substituir `systemctl` por OpenRC, limitar serviços e ações por allowlist e
   integrar auditoria no Manager Go. O serviço Java era incompatível com Alpine.
-- O Engine Rust agora inventaria pacotes pelo APK (`packages`/`package`). As
-  operações mutáveis (`install`, `remove`, `update`) ainda não foram migradas
-  com confirmação e auditoria, portanto `PackagesController.java` permanece.
+- O Engine Rust inventaria e altera pacotes pelo APK (`packages`, `package`,
+  `package-action`, `package-update-all`). A API exige `confirm: true`, valida
+  nomes e registra auditoria antes/depois. `PackagesController.java` foi
+  removido após os testes do contrato Alpine.

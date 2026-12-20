@@ -134,6 +134,29 @@ fn main() -> ExitCode {
             };
         }
     }
+    if let [cmd, operation, name] = args.as_slice() {
+        if cmd == "package-action" {
+            return match packages::action(
+                name.to_str().unwrap_or_default(),
+                operation.to_str().unwrap_or_default(),
+            ) {
+                Ok(data) => {
+                    println!("{data}");
+                    ExitCode::SUCCESS
+                }
+                Err(_) => ExitCode::FAILURE,
+            };
+        }
+    }
+    if args == ["package-update-all"] {
+        return match packages::update_all() {
+            Ok(data) => {
+                println!("{data}");
+                ExitCode::SUCCESS
+            }
+            Err(_) => ExitCode::FAILURE,
+        };
+    }
     if args == ["disks"] {
         return match disks::collect() {
             Ok(report) => {
@@ -212,7 +235,7 @@ fn main() -> ExitCode {
     }
     if args != ["preflight"] {
         eprintln!(
-            "usage: openvcp-engine preflight|metrics|metrics-json|packages|package <name>|services|service-action <name> <action>|disks|pool-resources <name>|status <machine|container> <name>"
+            "usage: openvcp-engine preflight|metrics|metrics-json|packages|package <name>|package-action <action> <name>|package-update-all|services|service-action <name> <action>|disks|pool-resources <name>|status <machine|container> <name>"
         );
         return ExitCode::from(2);
     }
