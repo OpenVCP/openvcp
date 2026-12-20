@@ -30,12 +30,21 @@ RUN set -eu; \
     test -f /etc/alpine-release; test -x /usr/bin/qemu-system-x86_64
 
 FROM alpine:3.23 AS pack
-RUN apk add --no-cache cpio gzip tar && mkdir /out && \
-    apk fetch --no-cache linux-lts && apk verify linux-lts-*.apk && \
-    tar --ignore-zeros -xOf linux-lts-*.apk boot/vmlinuz-lts > /out/vmlinuz-openvcp && \
-    test -s /out/vmlinuz-openvcp
+RUN apk add --no-cache cpio gzip tar && mkdir /out
 COPY --from=appliance / /rootfs/
+COPY kernel/ /kernel/
 WORKDIR /rootfs
+RUN set -eu; \
+    mkdir -p boot; if test -f /kernel/reference; then \
+      cd /tmp; apk fetch --no-cache linux-lts; apk verify linux-lts-*.apk; \
+      tar --ignore-zeros -xOf linux-lts-*.apk boot/vmlinuz-lts > /out/vmlinuz-openvcp; \
+    else \
+      cp /kernel/vmlinuz-openvcp /out/; \
+      cp /kernel/kernel-release etc/openvcp/kernel-release; \
+      cp -a /kernel/lib/modules lib/; \
+      cp /kernel/config-openvcp boot/; \
+    fi; \
+    test -s /out/vmlinuz-openvcp
 RUN tar -czf /out/openvcp-rootfs.tar.gz .
 # Only the disposable boot test receives the diagnostic PID 1.
 COPY init-test /rootfs/init

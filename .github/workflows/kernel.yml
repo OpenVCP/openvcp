@@ -23,9 +23,19 @@ jobs:
       - uses: actions/checkout@v4
         with:
           persist-credentials: false
-      - run: os/kernel/build.sh "${{ inputs.compile && 'build' || 'check' }}" /tmp/openvcp-kernel
+      - name: Resolve configuration and build on kernel pushes
+        run: |
+          export JOBS="$(nproc)"
+          os/kernel/build.sh "${{ (github.event_name == 'push' || inputs.compile) && 'build' || 'check' }}" /tmp/openvcp-kernel
       - uses: actions/upload-artifact@v4
         with:
           name: openvcp-kernel-x86_64
           path: /tmp/openvcp-kernel
           retention-days: 7
+
+  appliance:
+    needs: kernel
+    if: github.event_name == 'push' || inputs.compile
+    uses: ./.github/workflows/native.yml
+    with:
+      custom_kernel: true

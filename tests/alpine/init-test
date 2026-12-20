@@ -13,6 +13,13 @@ hostname -F /etc/hostname
 . /etc/os-release
 test "$ID" = openvcp
 echo "$PRETTY_NAME"
+echo "Kernel $(uname -r)"
+if [ -s /etc/openvcp/kernel-release ]; then
+    test "$(uname -r)" = "$(cat /etc/openvcp/kernel-release)"
+    zcat /proc/config.gz | grep -Fx CONFIG_KVM=y
+    modinfo -n kvm_intel
+    modinfo -n kvm_amd
+fi
 ovc version
 ovc metrics | grep -F openvcp_host_memory_bytes
 test -x /sbin/openrc

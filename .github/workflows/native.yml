@@ -5,6 +5,11 @@ on:
     paths: ['control-plane/**', 'cli/openvcp-cli/**', 'os/alpine/**', 'tests/alpine/**', 'engine/**', 'Cargo.*', 'api/**', 'frontend/openvcp-ui/**', '.github/workflows/native.yml']
   pull_request:
     paths: ['control-plane/**', 'cli/openvcp-cli/**', 'os/alpine/**', 'tests/alpine/**', 'engine/**', 'Cargo.*', 'api/**', 'frontend/openvcp-ui/**', '.github/workflows/native.yml']
+  workflow_call:
+    inputs:
+      custom_kernel:
+        type: boolean
+        default: false
   workflow_dispatch:
 
 permissions:
@@ -142,8 +147,20 @@ jobs:
         with:
           name: openvcp-console
           path: stage/console
+      - uses: actions/download-artifact@v4
+        if: inputs.custom_kernel
+        with:
+          name: openvcp-kernel-x86_64
+          path: stage/kernel
       - name: Assemble Openvcp standalone
         run: |
+          mkdir -p stage/kernel
+          if [ "${{ inputs.custom_kernel }}" = true ]; then
+            test -s stage/kernel/vmlinuz-openvcp
+            test -d "stage/kernel/lib/modules/$(cat stage/kernel/kernel-release)"
+          else
+            touch stage/kernel/reference
+          fi
           cp -r os/alpine/openrc os/alpine/standalone/* tests/alpine/init-test stage/
           migrate=backend/openvcp-manager/openvcp-database/src/main/resources/db/migration
           cat "$migrate"/V1__*.sql "$migrate"/V4__*.sql "$migrate"/V5__*.sql "$migrate"/V8__*.sql "$migrate"/V10__*.sql tests/alpine/manager-role.sql > stage/schema.sql
