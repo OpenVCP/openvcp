@@ -35,6 +35,36 @@ fn device(node: &Value) -> io::Result<Value> {
     }))
 }
 
+// Block mutations are never exposed. Protect an entire tree when even one
+// child is mounted, has a signature, or belongs to the installed boot disk.
+fn reason(row: &Value) -> Option<&'static str> {
+    if row["name"] == "vda" || row["kname"] == "vda" {
+        return Some("boot-device");
+    }
+    if row["mountpoints"].as_array()?.iter().any(|v| !v.is_null()) {
+        return Some("mounted");
+    }
+    if let Some(reason) = row["children"].as_array()?.iter().find_map(reason) {
+        return Some(reason);
+    }
+    if row["fstype"] != "" || row["uuid"] != "" || row["label"] != "" {
+        return Some("signature");
+    }
+    if !row["children"].as_array()?.is_empty() {
+        return Some("in-use");
+    }
+    None
+}
+fn protect(row: &mut Value, why: &str) {
+    row["protected"] = json!(true);
+    row["protectionReason"] = json!(why);
+    if let Some(children) = row["children"].as_array_mut() {
+        for child in children {
+            protect(child, why);
+        }
+    }
+}
+
 fn project(root: &Value) -> io::Result<Value> {
     let mut rows = Vec::new();
     let mut total = 0u64;
@@ -42,7 +72,9 @@ fn project(root: &Value) -> io::Result<Value> {
         if matches!(node["type"].as_str(), Some("loop" | "rom")) {
             continue;
         }
-        let row = device(node)?;
+        let mut row = device(node)?;
+        let why = reason(&row).unwrap_or("unverified");
+        protect(&mut row, why);
         total = total
             .checked_add(row["size"].as_u64().ok_or_else(invalid)?)
             .ok_or_else(invalid)?;
@@ -90,6 +122,18 @@ mod tests {
         assert_eq!(part["children"], json!([]));
         assert_eq!(part["mountpoints"], json!(["/state"]));
         assert_eq!(part["uuid"], "");
+        assert_eq!(part["protectionReason"], "boot-device");
+    }
+    #[test]
+    fn propagates_mounts_and_defaults_to_denial() {
+        let report = project(&json!({"blockdevices":[
+            {"name":"sda","type":"disk","size":42,"mountpoints":[null],"children":[
+                {"name":"sda2","type":"part","size":21,"mountpoints":["/state"]}]},
+            {"name":"sdb","type":"disk","size":42,"mountpoints":[null]}]}))
+        .unwrap();
+        assert_eq!(report["data"][0]["protectionReason"], "mounted");
+        assert_eq!(report["data"][1]["protectionReason"], "unverified");
+        assert_eq!(report["data"][1]["protected"], true);
     }
     #[test]
     fn rejects_partial_or_overflowing_reports() {

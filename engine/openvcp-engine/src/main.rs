@@ -1,5 +1,6 @@
 //! Local diagnostics and operator-controlled machine lifecycle.
 mod disks;
+mod fabric;
 mod metrics;
 mod workload;
 use std::fs;
@@ -97,6 +98,26 @@ fn main() -> ExitCode {
                     eprintln!("status: {e}");
                     ExitCode::FAILURE
                 }
+            };
+        }
+    }
+    if args == ["driver"] {
+        return match fabric::serve() {
+            Ok(()) => ExitCode::SUCCESS,
+            Err(err) => {
+                eprintln!("driver: {err}");
+                ExitCode::FAILURE
+            }
+        };
+    }
+    if let [cmd] = args.as_slice() {
+        if let Some(kind @ ("interfaces" | "networks" | "pools")) = cmd.to_str() {
+            return match fabric::inventory(kind) {
+                Ok(data) => {
+                    println!("{data}");
+                    ExitCode::SUCCESS
+                }
+                Err(_) => ExitCode::FAILURE,
             };
         }
     }
