@@ -1,0 +1,23 @@
+#!/sbin/openrc-run
+description="OpenVCP local directory and isolated bridge drivers"
+command="/usr/libexec/openvcp/openvcp-engine"
+command_args="driver"
+command_user="root:openvcp"
+command_background=true
+pidfile="/run/openvcp-driver.pid"
+umask=007
+depend() {
+    need localmount
+    after networking
+    before openvcp-manager
+}
+start_pre() {
+    if [ -s /etc/openvcp/kernel-release ]; then modprobe bridge || return 1; fi
+    checkpath -d -m 2750 -o root:openvcp /run/openvcp-driver || return 1
+    for target in pools switches; do
+        checkpath -d -m 0750 -o root:openvcp "/var/lib/openvcp/$target" || return 1
+    done
+    if [ -S /run/openvcp-driver/control.sock ]; then
+        rm /run/openvcp-driver/control.sock || return 1
+    fi
+}

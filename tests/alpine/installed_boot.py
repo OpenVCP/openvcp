@@ -91,8 +91,30 @@ def boot(root, firmware, code, password, first):
                         raise RuntimeError("wrong boot disk capacity or access")
                     if name == "lo" and (row["mtu"] <= 0 or row["ifIndex"] <= 0):
                         raise RuntimeError("invalid loopback interface")
+            send(b"tui")
+            expect(b"VCPUI")
+            expect(b" > ")
+            send(b"7")
+            if b"boot-device" not in expect(b" > "):
+                raise RuntimeError("system disk protection missing")
+            send(b"q")
+            expect(b"ovc> ")
+            for kind in (b"st pool", b"net switch"):
+                if first:
+                    send(kind + b" create lab --yes")
+                    if b"created" not in expect(b"ovc> "):
+                        raise RuntimeError("driver creation failed: " + kind.decode())
+                send(kind + b" list --output json")
+                listing = expect(b"ovc> ")
+                if b'"name":"lab"' not in listing or b'"status":"created"' not in listing:
+                    raise RuntimeError("driver inventory failed: " + kind.decode())
+            send(b"net interface info ovcp-lab --output json")
+            if b'"name":"ovcp-lab"' not in expect(b"ovc> "):
+                raise RuntimeError("isolated Linux bridge missing")
             send(b"audit list --output json")
             audit = expect(b"ovc> ")
+            if any(audit.count(key) != 2 for key in (b"switch.create", b"pool.create")):
+                raise RuntimeError("missing request or result audit")
             if audit.count(b"bootstrap.admin") != 1:
                 raise RuntimeError("expected one bootstrap audit record")
             for _ in range(35):

@@ -1,9 +1,9 @@
 diff --git a/cmd/ovc/commands.go b/cmd/ovc/commands.go
 new file mode 100644
-index 0000000..3c3e0be
+index 0000000..2b751a8
 --- /dev/null
 +++ b/cmd/ovc/commands.go
-@@ -0,0 +1,154 @@
+@@ -0,0 +1,156 @@
 +//go:build linux && amd64 && !android
 +
 +package main
@@ -35,6 +35,7 @@ index 0000000..3c3e0be
 +  ns       Compute nodes
 +  sys      Appliance management
 +  hw       Hardware information
++  tui      VCPUI interactive dashboard
 +  st       Local block devices
 +  net      Local network interfaces
 +  auth     Authentication
@@ -53,7 +54,8 @@ index 0000000..3c3e0be
 +	"machine": mc.Help, "container": ct.Help,
 +	"ns":  "ovc ns list [--output table|json|yaml]",
 +	"sys": "ovc sys version\novc sys health\novc sys preflight\novc sys uptime\novc sys hostname get",
-+	"st":  inventory.StorageHelp, "net": inventory.NetworkHelp,
++	"st":  inventory.StorageHelp + "\novc st pool list [--output table|json|yaml]\novc st pool create NOME --yes", "net": inventory.NetworkHelp + "\novc net switch list [--output table|json|yaml]\novc net switch create NOME --yes",
++	"tui":   "ovc tui [--once]",
 +	"hw":    "ovc hw cpu info\novc hw memory info",
 +	"auth":  "ovc auth login USUÁRIO\novc auth logout",
 +	"task":  "ovc task list [--limit 1..500] [--output table|json|yaml]\novc task statistics",
@@ -98,7 +100,7 @@ index 0000000..3c3e0be
 +	if len(a) == 0 || len(a) == 1 && (a[0] == "help" || a[0] == "--help") {
 +		return help
 +	}
-+	if len(a) == 1 && a[0] != "audit" {
++	if len(a) == 1 && a[0] != "audit" && a[0] != "tui" {
 +		return topics[a[0]]
 +	}
 +	if len(a) >= 2 && (a[len(a)-1] == "--help" || len(a) == 2 && a[1] == "help") {
@@ -160,10 +162,10 @@ index 0000000..3c3e0be
 +}
 diff --git a/cmd/ovc/dispatch.go b/cmd/ovc/dispatch.go
 new file mode 100644
-index 0000000..acf7959
+index 0000000..f593aa5
 --- /dev/null
 +++ b/cmd/ovc/dispatch.go
-@@ -0,0 +1,119 @@
+@@ -0,0 +1,128 @@
 +//go:build linux && amd64 && !android
 +
 +package main
@@ -207,6 +209,12 @@ index 0000000..acf7959
 +	if text := usage(args); text != "" {
 +		fmt.Fprintln(c.out, text)
 +		return nil
++	}
++	if len(args) > 0 && args[0] == "tui" {
++		return c.tui(ctx, args, false)
++	}
++	if len(args) > 1 && ((args[0] == "st" && args[1] == "pool") || (args[0] == "net" && args[1] == "switch")) {
++		return c.fabric(ctx, args)
 +	}
 +	if len(args) > 0 && (args[0] == "st" || args[0] == "net" || args[0] == "hw" || args[0] == "sys" || args[0] == "ns" || len(args) > 1 && args[1] == "list" && (args[0] == "machine" || args[0] == "container")) {
 +		return c.query(ctx, args)
@@ -270,6 +278,9 @@ index 0000000..acf7959
 +}
 +
 +func (c cli) Fetch(ctx context.Context, path string) ([]byte, error) {
++	return c.authenticated(ctx, path, nil)
++}
++func (c cli) authenticated(ctx context.Context, path string, body []byte) ([]byte, error) {
 +	if err := c.privateDir(); err != nil {
 +		return nil, err
 +	}
@@ -281,10 +292,152 @@ index 0000000..acf7959
 +	if err != nil {
 +		return nil, err
 +	}
-+	return c.request(ctx, "/api/v1/"+path, string(token), nil)
++	return c.request(ctx, "/api/v1/"+path, string(token), body)
++}
+diff --git a/cmd/ovc/fabric.go b/cmd/ovc/fabric.go
+new file mode 100644
+index 0000000..7eff3ee
+--- /dev/null
++++ b/cmd/ovc/fabric.go
+@@ -0,0 +1,59 @@
++//go:build linux && amd64 && !android
++
++package main
++
++import (
++	"context"
++	"encoding/json"
++	"errors"
++	"regexp"
++
++	"github.com/OpenVCP/ovc/internal/output"
++)
++
++var localName = regexp.MustCompile("^[a-z][a-z0-9-]{0,9}$")
++
++func (c cli) fabric(ctx context.Context, args []string) error {
++	path, driver, cols := "storage-pools", "dir", []string{"name", "driver", "status", "source"}
++	if args[0] == "net" {
++		path, driver, cols = "networks", "linux", []string{"name", "interface", "status", "mtu", "usedBy"}
++	}
++	if len(args) == 5 && args[2] == "create" && args[4] == "--yes" && localName.MatchString(args[3]) {
++		body, err := json.Marshal(map[string]any{"name": args[3], "driver": driver, "confirm": true})
++		if err != nil {
++			return err
++		}
++		data, err := c.authenticated(ctx, path, body)
++		if err != nil {
++			return err
++		}
++		var row output.Row
++		if json.Unmarshal(data, &row) != nil || row["name"] != args[3] || row["status"] != "created" {
++			return errors.New("verifique estado e auditoria")
++		}
++		return output.Write(c.out, "table", []string{"name", "driver", "status"}, []output.Row{row})
++	}
++	format := "table"
++	if len(args) == 5 && args[3] == "--output" {
++		format = args[4]
++		args = args[:3]
++	}
++	if len(args) != 3 || args[2] != "list" || (format != "table" && format != "json" && format != "yaml") {
++		return errors.New("use list ou create NOME --yes (1–10 caracteres, início a-z, demais a-z, 0-9 ou hífen)")
++	}
++	return c.collection(ctx, path, format, cols)
++}
++
++func (c cli) collection(ctx context.Context, path, format string, cols []string) error {
++	data, err := c.Fetch(ctx, path)
++	if err != nil {
++		return err
++	}
++	var report struct {
++		Data []output.Row `json:"data"`
++	}
++	if json.Unmarshal(data, &report) != nil || report.Data == nil {
++		return errors.New("resposta de inventário inválida")
++	}
++	return output.Write(c.out, format, cols, report.Data)
++}
+diff --git a/cmd/ovc/fabric_test.go b/cmd/ovc/fabric_test.go
+new file mode 100644
+index 0000000..af3a6a0
+--- /dev/null
++++ b/cmd/ovc/fabric_test.go
+@@ -0,0 +1,71 @@
++//go:build linux && amd64 && !android
++
++package main
++
++import (
++	"bytes"
++	"context"
++	"io"
++	"net/http"
++	"os"
++	"path/filepath"
++	"strings"
++	"testing"
++)
++
++func TestLocalDrivers(t *testing.T) {
++	var out bytes.Buffer
++	c := cli{out: &out, session: filepath.Join(t.TempDir(), "config", "session")}
++	if err := c.privateDir(); err != nil {
++		t.Fatal(err)
++	}
++	if err := os.WriteFile(c.session, []byte("fixture"), 0600); err != nil {
++		t.Fatal(err)
++	}
++	calls := 0
++	c.http = &http.Client{Transport: transport(func(r *http.Request) (*http.Response, error) {
++		calls++
++		if r.Header.Get("Authorization") != "Bearer fixture" {
++			t.Fatal("no session")
++		}
++		body := `{"data":[]}`
++		if r.Method == "POST" {
++			b, _ := io.ReadAll(r.Body)
++			if !bytes.Contains(b, []byte(`"confirm":true`)) || r.URL.Path != "/api/v1/networks" {
++				t.Fatal(string(b))
++			}
++			body = `{"name":"lab","status":"created","driver":"linux"}`
++		} else if r.URL.Path != "/api/v1/storage-pools" {
++			t.Fatal(r.URL)
++		}
++		return &http.Response{StatusCode: 200, Body: io.NopCloser(strings.NewReader(body))}, nil
++	})}
++	for _, cmd := range []string{"net switch create lab", "st pool create ../vda --yes", "net switch create eth0 --yes --force", "st pool list --output invalid"} {
++		if c.run(context.Background(), strings.Fields(cmd)) == nil {
++			t.Fatal(cmd)
++		}
++	}
++	if calls != 0 {
++		t.Fatal("invalid command sent")
++	}
++	for _, cmd := range []string{"net switch create lab --yes", "st pool list --output json"} {
++		if err := c.run(context.Background(), strings.Fields(cmd)); err != nil {
++			t.Fatal(err)
++		}
++	}
++	if calls != 2 || !strings.Contains(out.String(), "created") {
++		t.Fatal(out.String())
++	}
++}
++func TestVCPUI(t *testing.T) {
++	for _, backup := range []bool{true, false} {
++		var out bytes.Buffer
++		c := cli{out: &out}
++		if err := c.dashboard(context.Background(), strings.NewReader("r\nq\n"), backup, false, false); err != nil {
++			t.Fatal(err)
++		}
++		if strings.Count(out.String(), "VCPUI") != 2 || strings.Contains(out.String(), "Switches") == backup || strings.Contains(out.String(), "\033") {
++			t.Fatal(out.String())
++		}
++	}
 +}
 diff --git a/cmd/ovc/main.go b/cmd/ovc/main.go
-index eccf7c1..bb093cf 100644
+index eccf7c1..77231de 100644
 --- a/cmd/ovc/main.go
 +++ b/cmd/ovc/main.go
 @@ -1 +1,2 @@
@@ -340,7 +493,7 @@ index eccf7c1..bb093cf 100644
 -	engine   func(context.Context, ...string) error
 -}
 -
-@@ -51,0 +23,32 @@ func main() {
+@@ -51,0 +23,39 @@ func main() {
 +	args := canonical(os.Args[1:])
 +	id := appliance.Detect("/etc/os-release")
 +	if id == "" {
@@ -359,6 +512,13 @@ index eccf7c1..bb093cf 100644
 +		return
 +	}
 +	if id == "openvcp-backup" {
++		if len(args) > 0 && args[0] == "tui" {
++			if err := (cli{out: os.Stdout}).tui(context.Background(), args, true); err != nil {
++				fmt.Fprintln(os.Stderr, "ovc:", err)
++				os.Exit(1)
++			}
++			return
++		}
 +		if len(args) > 0 && args[0] == "sys" && (len(args) == 1 || len(args) == 2 && (args[1] == "--help" || args[1] == "help")) {
 +			fmt.Println("ovc sys version\novc sys uptime\novc sys hostname get")
 +			return
@@ -373,7 +533,7 @@ index eccf7c1..bb093cf 100644
 +		fmt.Println(text)
 +		return
 +	}
-@@ -66,8 +69,9 @@ func main() {
+@@ -66,8 +76,2 @@ func main() {
 -		engine: func(ctx context.Context, args ...string) error {
 -			cmd := exec.CommandContext(ctx, "/usr/libexec/openvcp/openvcp-engine", args...)
 -			cmd.Stdout = os.Stdout
@@ -384,19 +544,19 @@ index eccf7c1..bb093cf 100644
 -		},
 +		engine: client.Local{Out: os.Stdout, Err: os.Stderr}.Execute,
 +		reader: client.Local{},
-+	}
-+	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
-+	defer stop()
-+	if !(len(args) == 3 && args[0] == "machine" && args[1] == "start") {
-+		var cancel context.CancelFunc
-+		ctx, cancel = context.WithTimeout(ctx, 60*time.Second)
-+		defer cancel()
-@@ -75,3 +79 @@ func main() {
+@@ -75,3 +79,8 @@ func main() {
 -	ctx, cancel := context.WithTimeout(context.Background(), 60*time.Second)
 -	defer cancel()
 -	if err := app.run(ctx, os.Args[1:]); err != nil {
++	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
++	defer stop()
++	if args[0] != "tui" && !(len(args) == 3 && args[0] == "machine" && args[1] == "start") {
++		var cancel context.CancelFunc
++		ctx, cancel = context.WithTimeout(ctx, 60*time.Second)
++		defer cancel()
++	}
 +	if err := app.run(ctx, args); err != nil {
-@@ -82,141 +83,0 @@ func main() {
+@@ -82,141 +90,0 @@ func main() {
 -
 -func (c cli) run(ctx context.Context, args []string) error {
 -	if len(args) == 0 || len(args) == 1 && (args[0] == "help" || args[0] == "--help") {
@@ -909,6 +1069,128 @@ index 0000000..c0ab384
 +	}
 +	return data, nil
 +}
+diff --git a/cmd/ovc/tui.go b/cmd/ovc/tui.go
+new file mode 100644
+index 0000000..12eaffd
+--- /dev/null
++++ b/cmd/ovc/tui.go
+@@ -0,0 +1,116 @@
++//go:build linux && amd64 && !android
++
++package main
++
++import (
++	"bufio"
++	"context"
++	"errors"
++	"fmt"
++	"io"
++	"os"
++	"strings"
++	"time"
++
++	"github.com/OpenVCP/ovc/internal/commands/bk"
++	"golang.org/x/term"
++)
++
++func (c cli) tui(ctx context.Context, args []string, backup bool) error {
++	if len(args) == 2 && args[1] == "--help" {
++		fmt.Fprintln(c.out, topics["tui"])
++		return nil
++	}
++	if len(args) > 2 || len(args) == 2 && args[1] != "--once" {
++		return errors.New(topics["tui"])
++	}
++	once := len(args) == 2
++	if !once && !term.IsTerminal(int(os.Stdin.Fd())) {
++		return errors.New("use ovc tui --once fora do terminal")
++	}
++	_, plain := os.LookupEnv("NO_COLOR")
++	return c.dashboard(ctx, os.Stdin, backup, once, !plain && term.IsTerminal(int(os.Stdout.Fd())) && os.Getenv("TERM") != "dumb")
++}
++
++func (c cli) dashboard(ctx context.Context, in io.Reader, backup, once, color bool) error {
++	title := "OpenVCP"
++	pages := []string{"Sistema", "Discos", "Interfaces", "Nós", "Pools", "Switches", "Proteção"}
++	if backup {
++		title += " Backup"
++		pages = []string{"Sistema", "Datastore"}
++	}
++	scanner := bufio.NewScanner(in)
++	page := 0
++	for {
++		var body strings.Builder
++		view := c
++		view.out = &body
++		if color {
++			fmt.Fprint(c.out, "\033[2J\033[H\033[38;2;195;166;241m")
++		}
++		fmt.Fprintf(c.out, "VCPUI  |  %s  /  %s\n", title, pages[page])
++		if color {
++			fmt.Fprint(c.out, "\033[0m")
++		}
++		for i, label := range pages {
++			fmt.Fprintf(c.out, "[%d] %s  ", i+1, label)
++		}
++		fmt.Fprintln(c.out)
++		var err error
++		switch pages[page] {
++		case "Sistema":
++			for _, cmd := range []string{"sys hostname get", "sys uptime", "hw cpu info", "hw memory info"} {
++				if err = view.query(ctx, strings.Fields(cmd)); err != nil {
++					break
++				}
++			}
++		case "Datastore":
++			err = bk.Run(view.out, []string{"backup", "storage"}, "/var/lib/openvcp-backup")
++		case "Discos":
++			err = view.query(ctx, strings.Fields("st disk list"))
++		case "Interfaces":
++			err = view.query(ctx, strings.Fields("net interface list"))
++		case "Nós":
++			err = view.query(ctx, strings.Fields("ns list"))
++		case "Pools":
++			err = view.fabric(ctx, strings.Fields("st pool list"))
++		case "Switches":
++			err = view.fabric(ctx, strings.Fields("net switch list"))
++		case "Proteção":
++			err = view.collection(ctx, "disks", "table", []string{"name", "protected", "protectionReason"})
++		}
++		if err != nil {
++			if once {
++				return err
++			}
++			fmt.Fprintln(c.out, "Consulta indisponível. Confira o serviço e a sessão ADMIN.")
++		} else {
++			fmt.Fprint(c.out, body.String())
++		}
++		if once {
++			return nil
++		}
++		fmt.Fprint(c.out, "[r] Atualizar  [q] Sair  ·  Enter para confirmar > ")
++		input := make(chan string, 1)
++		go func() {
++			if scanner.Scan() {
++				input <- strings.TrimSpace(scanner.Text())
++			} else {
++				input <- "q"
++			}
++		}()
++		select {
++		case <-ctx.Done():
++			return ctx.Err()
++		case <-time.After(120 * time.Second):
++			return nil
++		case key := <-input:
++			if key == "q" {
++				return scanner.Err()
++			}
++			if len(key) == 1 && key[0] >= '1' && int(key[0]-'1') < len(pages) {
++				page = int(key[0] - '1')
++			}
++		}
++	}
++}
 diff --git a/go.mod b/go.mod
 index 6f90c5f..49ed44f 100644
 --- a/go.mod
@@ -1028,7 +1310,7 @@ index 0000000..dbd8bda
 +}
 diff --git a/internal/commands/bk/bk.go b/internal/commands/bk/bk.go
 new file mode 100644
-index 0000000..a523351
+index 0000000..4863d02
 --- /dev/null
 +++ b/internal/commands/bk/bk.go
 @@ -0,0 +1,24 @@
@@ -1044,7 +1326,7 @@ index 0000000..a523351
 +
 +func Run(out io.Writer, args []string, store string) error {
 +	if len(args) == 0 || len(args) == 1 && (args[0] == "help" || args[0] == "--help" || args[0] == "backup") || len(args) == 2 && args[0] == "backup" && (args[1] == "help" || args[1] == "--help") {
-+		fmt.Fprintln(out, "OpenVCP Backup — terminal interno do appliance\n  ovc sys version\n  ovc sys uptime\n  ovc sys hostname get\n  ovc hw cpu info\n  ovc hw memory info\n  ovc bk storage")
++		fmt.Fprintln(out, "OpenVCP Backup — terminal interno do appliance\n  ovc sys version\n  ovc sys uptime\n  ovc sys hostname get\n  ovc hw cpu info\n  ovc hw memory info\n  ovc bk storage\n  ovc tui [--once]")
 +		return nil
 +	}
 +	if len(args) != 2 || args[0] != "backup" || args[1] != "storage" {
@@ -1761,10 +2043,10 @@ index 0000000..01d59c2
 +func Name(s string) bool { return name.MatchString(s) }
 diff --git a/README.md b/README.md
 new file mode 100644
-index 0000000..1ae8e93
+index 0000000..5c8a4ae
 --- /dev/null
 +++ b/README.md
-@@ -0,0 +1,147 @@
+@@ -0,0 +1,162 @@
 +# ovc · CLI interna do OpenVCP
 +
 +[![Testes da CLI](https://github.com/OpenVCP/ovc/actions/workflows/ci.yml/badge.svg)](https://github.com/OpenVCP/ovc/actions/workflows/ci.yml)
@@ -1912,3 +2194,18 @@ index 0000000..1ae8e93
 +```
 +
 +Após validar a revisão, atualize a referência fixada nos repositórios dos appliances. Consulte a [matriz de comandos anteriores](docs/compatibilidade.md) antes de migrar scripts.
++
++## VCPUI e drivers locais
++
++Execute `ovc tui` para abrir o painel de terminal. Digite o número da página e Enter. Use r para atualizar e q para sair. `ovc tui --once` imprime a visão do sistema. A variável NO_COLOR desativa as cores Mineral Iris. No Backup, o menu se limita a sistema e datastore.
++
++No OpenVCP, entre com `ovc auth login USUARIO` para consultar nós, pools, switches e proteção de discos. Os comandos abaixo exigem o Manager com o serviço de drivers e a auditoria SQL. A criação altera o appliance e exige confirmação explícita.
++
++```sh
++ovc st pool create dados --yes
++ovc st pool list --output json
++ovc net switch create lab --yes
++ovc net switch list
++```
++
++Cada nome tem de 1 a 10 caracteres, começa com letra minúscula e aceita a-z, dígitos e hífen. O pool é um diretório local. A bridge Linux ovcp-lab é isolada, sem uplink, DHCP ou NAT. A listagem de discos não libera escrita. Inspecione o estado e a auditoria se a criação falhar. Estes comandos ainda não provisionam volumes Ceph ou redes OVN.

@@ -121,11 +121,13 @@ mv /run/manager.jwt /run/nodes.json /run/manager.key /run/manager.pem /run/manag
 sed -i 's/^OPENVCP_CLUSTER_LISTEN=.*/OPENVCP_CLUSTER_LISTEN="127.0.0.1:9443"/' /etc/conf.d/openvcp-manager
 sed -i 's/^OPENVCP_MANAGER_ADDRESS=.*/OPENVCP_MANAGER_ADDRESS="127.0.0.1:9443"/' /etc/conf.d/openvcp-agent-native
 umask 022
+rc-update add openvcp-driver default
 rc-update add openvcp-manager default
 rc-update add openvcp-agent-native default
 openrc default
 rc-service postgresql status
 rc-service nginx status
+rc-service openvcp-driver status
 rc-service openvcp-manager status
 rc-service openvcp-agent-native status
 for i in $(seq 1 60); do
@@ -156,6 +158,14 @@ su openvcp-agent -s /bin/sh -c '
     test "$(stat -c %a /run/cli-test/ovc/session)" = 600
     ovc hosts >/dev/null
     /session-probe disks
+    ovc tui --once | grep -q VCPUI
+    test ! -w /run/openvcp-driver/control.sock
+    ovc st pool create lab --yes
+    if ovc st pool create lab --yes 2>/run/cli-test/conflict; then exit 1; fi
+    grep -q "HTTP 409" /run/cli-test/conflict
+    ovc st pool list --output json | grep -q lab
+    ovc audit list --output json | grep -q pool.create
+    echo "Openvcp local pool and audit passed"
     for i in $(seq 1 30); do
         ovc ns list --output json > /run/cli-test/nodes
         if grep -q ONLINE /run/cli-test/nodes; then break; fi
@@ -195,15 +205,20 @@ su openvcp-agent -s /bin/sh -c '
     if ovc audit list 2>/run/cli-test/denied; then exit 1; fi
     grep -q "HTTP 403" /run/cli-test/denied
     /session-probe denied
+    if ovc st pool create denied --yes 2>/run/cli-test/forbidden; then exit 1; fi
+    grep -q "HTTP 403" /run/cli-test/forbidden
     ovc auth logout
     test ! -e /run/cli-test/ovc/session
 '
+test ! -e /var/lib/openvcp/pools/denied
+test -d /var/lib/openvcp/pools/lab
 echo "Openvcp authenticated CLI and RBAC passed"
 wget -qO- http://127.0.0.1:8080/ | grep -F '<title>Openvcp</title>'
 rc-service nginx stop
 test ! -e /run/nginx/nginx.pid
 rc-service openvcp-agent-native stop
 rc-service openvcp-manager stop
+rc-service openvcp-driver stop
 test ! -e /run/openvcp-agent-native.pid
 test ! -e /run/openvcp-manager.pid
 rc-service postgresql stop

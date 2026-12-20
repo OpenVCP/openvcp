@@ -23,6 +23,7 @@ RUN set -eu; \
       install -m755 /tmp/services/$name.initd /etc/init.d/$name; \
       install -m640 /tmp/services/$name.confd /etc/conf.d/$name; \
     done; \
+    install -m755 /tmp/services/openvcp-driver.initd /etc/init.d/openvcp-driver; \
     rm -r /tmp/services; \
     ln -sf ../usr/lib/os-release /etc/os-release; \
     printf 'openvcp\n' > /etc/hostname; \

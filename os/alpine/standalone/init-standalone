@@ -103,7 +103,7 @@ fi
 test ! -e /state/pending
 sed -i 's/^OPENVCP_CLUSTER_LISTEN=.*/OPENVCP_CLUSTER_LISTEN="127.0.0.1:9443"/' /etc/conf.d/openvcp-manager
 sed -i 's/^OPENVCP_MANAGER_ADDRESS=.*/OPENVCP_MANAGER_ADDRESS="127.0.0.1:9443"/' /etc/conf.d/openvcp-agent-native
-for service in postgresql nginx openvcp-manager openvcp-agent-native; do rc-update add "$service" default; done
+for service in postgresql nginx openvcp-driver openvcp-manager openvcp-agent-native; do rc-update add "$service" default; done
 openrc default
 for i in $(seq 1 60); do if ovc health 2>/dev/null; then break; fi; sleep 1; done
 ovc health
@@ -121,15 +121,16 @@ su ovc-console -s /bin/sh -c '
         set -- $line
         case "$1" in
             auth) stty -echo || exit 1; ovc "$@"; stty echo || exit 1 ;;
-            ns|sys|hw|st|net|task|ev|audit|hosts|help|version) ovc "$@" ;;
+            ns|sys|hw|tui|st|net|task|ev|audit|hosts|help|version) ovc "$@" ;;
             poweroff) if ovc hosts >/dev/null; then ovc auth logout; exit 0; fi ;;
-            *) echo "auth login USER | ns list | st disk list | net interface list | sys health | audit list | auth logout | poweroff" ;;
+            *) echo "auth login USER | tui | ns list | st disk list | net interface list | sys health | audit list | auth logout | poweroff" ;;
         esac
     done
 '
 rc-service nginx stop
 rc-service openvcp-agent-native stop
 rc-service openvcp-manager stop
+rc-service openvcp-driver stop
 rc-service postgresql stop
 sync
 trap - EXIT
