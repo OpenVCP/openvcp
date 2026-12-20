@@ -184,3 +184,7 @@ As VMs 2091, 2092 e 2093 estavam paradas antes e depois. O teste comprova KVM no
 - Alterados os/alpine/standalone/{Dockerfile,nginx.conf}, tests/alpine/{init-test,boot.sh,iso-boot.sh} e os/README.md. O serviço Alpine espera /run/nginx/nginx.pid. O PID anterior fazia o OpenRC indicar falha mesmo com o processo em execução.
 - Scripts passaram em sh -n e o init recusou execução fora do PID 1. Boot KVM descartável em ve-one com kernel 6.18.68-openvcp, CLI 6a8f160, configuração nginx e init sobrepostos em RAM. OpenRC 0.63 iniciou os quatro serviços. Após reiniciar Manager e agente, ns list voltou a ONLINE e a consulta de auditoria preservou a sessão. Revogação de ADMIN e desligamento ordenado passaram.
 - VMs 2091–2093 desligadas antes e depois. Sem acesso aos discos dessas VMs. O PID 1 é de diagnóstico. Próxima etapa é separar o provisionamento inicial da inicialização recorrente e testar persistência em armazenamento descartável.
+
+### Regressão aninhada de 505fafe
+
+No ve-one, o ramdisk temporário com as alterações acima foi carregado nos dois níveis. A VM de 2048 MiB executou o Engine e a ovc para criar, iniciar, pausar e retomar a VM de 960 MiB. O console da VM interna confirmou o marcador de ciclo OpenRC completo. Passaram também o ciclo LXC sem privilégios e o desligamento do appliance externo. As três VMs existentes permaneceram paradas. A memória do ensaio não define mínimo de produção.
