@@ -31,7 +31,7 @@
         <pmd.version>3.20.0</pmd.version>
         <jackson.version>2.16.1</jackson.version>
         <hibernate.version>6.4.4.Final</hibernate.version>
-        <nimbus-jose-jwt.version>9.37.3</nimbus-jose-jwt.version>
+        <nimbus-jose-jwt.version>10.11.1</nimbus-jose-jwt.version>
     </properties>
 
     <dependencyManagement>
