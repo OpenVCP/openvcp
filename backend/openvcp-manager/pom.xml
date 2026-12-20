@@ -111,11 +111,9 @@
     </dependencyManagement>
 
     <modules>
-        <module>openvcp-common</module>
         <module>openvcp-database</module>
         <module>openvcp-api-gateway</module>
         <module>openvcp-auth</module>
-        <module>openvcp-rbac</module>
         <module>openvcp-inventory</module>
         <module>openvcp-integration-tests</module>
     </modules>

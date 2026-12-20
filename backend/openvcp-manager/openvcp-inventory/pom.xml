@@ -16,11 +16,6 @@
     <dependencies>
         <dependency>
             <groupId>org.openvcp</groupId>
-            <artifactId>openvcp-common</artifactId>
-            <version>${project.version}</version>
-        </dependency>
-        <dependency>
-            <groupId>org.openvcp</groupId>
             <artifactId>openvcp-database</artifactId>
             <version>${project.version}</version>
         </dependency>
