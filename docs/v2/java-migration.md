@@ -101,3 +101,6 @@ Loopback é recusado. O papel SQL aceita apenas os alvos e resultados previstos.
   carga, memória e uptime) sem `bash`, `systemctl` ou `hostnamectl`. As
   mutações de hostname, timezone, sysctl, processos e sinais ainda precisam
   de implementação Rust auditada antes da remoção de `SystemController.java`.
+- `ProfileController.java` foi removido: era exclusivamente um catálogo de
+  perfis Incus. O Engine nativo não repassa esse conceito nem mantém uma
+  dependência Incus.
