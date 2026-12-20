@@ -13,9 +13,9 @@ import (
 	"time"
 
 	"github.com/jackc/pgx/v5/pgxpool"
-	"github.com/rsdenck/openvcp/control-plane/internal/postgres"
-	api "github.com/rsdenck/openvcp/control-plane/openvcp-api"
-	auth "github.com/rsdenck/openvcp/control-plane/openvcp-auth"
+	"github.com/OpenVCP/opevcp/control-plane/internal/postgres"
+	api "github.com/OpenVCP/opevcp/control-plane/openvcp-api"
+	auth "github.com/OpenVCP/opevcp/control-plane/openvcp-auth"
 )
 
 func main() {

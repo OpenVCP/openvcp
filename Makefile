@@ -32,13 +32,11 @@ help:
 	@echo "  build-frontend     - Build React frontend"
 	@echo "  build-agent        - Build Go agent"
 	@echo "  build-cli          - Build Go CLI"
-	@echo "  build-terraform    - Build Terraform provider"
 	@echo ""
 	@echo "  test-backend       - Test backend"
 	@echo "  test-frontend      - Test frontend"
 	@echo "  test-agent         - Test agent"
 	@echo "  test-cli           - Test CLI"
-	@echo "  test-terraform     - Test Terraform provider"
 
 # Bootstrap development environment
 bootstrap:
@@ -63,7 +61,7 @@ dev:
 	@echo "Agent gRPC at localhost:9091"
 
 # Build all components
-build: build-backend build-frontend build-agent build-cli build-terraform
+build: build-backend build-frontend build-agent build-cli
 
 build-backend:
 	@echo "Building backend..."
@@ -86,15 +84,8 @@ build-cli:
 	CGO_ENABLED=0 GOOS=darwin GOARCH=amd64 go build -ldflags="-s -w -X main.version=$(VERSION)" -o bin/ovc-darwin-amd64 ./cmd/ovc && \
 	CGO_ENABLED=0 GOOS=darwin GOARCH=arm64 go build -ldflags="-s -w -X main.version=$(VERSION)" -o bin/ovc-darwin-arm64 ./cmd/ovc
 
-build-terraform:
-	@echo "Building Terraform provider..."
-	@cd terraform/terraform-provider-openvcp && \
-	CGO_ENABLED=0 GOOS=linux GOARCH=amd64 go build -ldflags="-s -w -X main.version=$(VERSION)" -o terraform-provider-openvcp_linux_amd64 . && \
-	CGO_ENABLED=0 GOOS=darwin GOARCH=amd64 go build -ldflags="-s -w -X main.version=$(VERSION)" -o terraform-provider-openvcp_darwin_amd64 . && \
-	CGO_ENABLED=0 GOOS=windows GOARCH=amd64 go build -ldflags="-s -w -X main.version=$(VERSION)" -o terraform-provider-openvcp_windows_amd64.exe .
-
 # Test all components
-test: test-backend test-frontend test-agent test-cli test-terraform
+test: test-backend test-frontend test-agent test-cli
 
 test-backend:
 	@cd backend/openvcp-manager && ./mvnw test
@@ -108,9 +99,6 @@ test-agent:
 test-cli:
 	@cd cli/openvcp-cli && go test -v ./...
 
-test-terraform:
-	@cd terraform/terraform-provider-openvcp && go test -v ./...
-
 # Lint all code
 lint:
 	@echo "Running linters..."
@@ -123,7 +111,6 @@ lint:
 	@cd frontend/openvcp-ui && pnpm lint && pnpm typecheck || true
 	@cd agent/openvcp-agent && go vet ./... && gofmt -l . | grep -q . && exit 1 || true
 	@cd cli/openvcp-cli && go vet ./... && gofmt -l . | grep -q . && exit 1 || true
-	@cd terraform/terraform-provider-openvcp && go vet ./... && gofmt -l . | grep -q . && exit 1 || true
 
 # Security scans
 security:
@@ -139,7 +126,6 @@ clean:
 	@rm -rf frontend/openvcp-ui/dist frontend/openvcp-ui/node_modules frontend/openvcp-ui/.vite
 	@rm -rf agent/openvcp-agent/bin agent/openvcp-agent/coverage.out
 	@rm -rf cli/openvcp-cli/bin
-	@rm -f terraform/terraform-provider-openvcp/terraform-provider-openvcp_*
 	@rm -rf appliance/installer/build
 	@rm -f trivy-results.sarif dependency-check-report
 	@docker system prune -f || true
@@ -162,7 +148,6 @@ package: build
 		frontend/openvcp-ui/dist \
 		agent/openvcp-agent/bin/openvcp-agent-linux-amd64 \
 		cli/openvcp-cli/bin/ovc-linux-amd64 \
-		terraform/terraform-provider-openvcp/terraform-provider-openvcp_linux_amd64 \
 		scripts/ \
 		README.md LICENSE
 	@sha256sum dist/openvcp-$(VERSION)-linux-amd64.tar.gz > dist/openvcp-$(VERSION)-linux-amd64.tar.gz.sha256

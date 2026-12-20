@@ -201,7 +201,7 @@ const file_cluster_v1_heartbeat_proto_rawDesc = "" +
 	"\x11HeartbeatResponse\x12+\n" +
 	"\x11accepted_sequence\x18\x01 \x01(\x04R\x10acceptedSequence2c\n" +
 	"\aCluster\x12X\n" +
-	"\tHeartbeat\x12$.openvcp.cluster.v1.HeartbeatRequest\x1a%.openvcp.cluster.v1.HeartbeatResponseB=Z;github.com/rsdenck/openvcp/control-plane/internal/clusterpbb\x06proto3"
+	"\tHeartbeat\x12$.openvcp.cluster.v1.HeartbeatRequest\x1a%.openvcp.cluster.v1.HeartbeatResponseB<Z:github.com/OpenVCP/opevcp/control-plane/internal/clusterpbb\x06proto3"
 
 var (
 	file_cluster_v1_heartbeat_proto_rawDescOnce sync.Once

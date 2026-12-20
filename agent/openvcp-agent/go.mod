@@ -1,4 +1,4 @@
-module github.com/rsdenck/openvcp/agent/openvcp-agent
+module github.com/OpenVCP/opevcp/agent/openvcp-agent
 
 go 1.25.6
 

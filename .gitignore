@@ -80,3 +80,6 @@ backend/openvcp-manager/openvcp-api-gateway/src/main/resources/frontend/
 
 # Revoked/leaked tokens - do not commit
 prompts/token.md
+
+# Independent local checkouts for tools in the OpenVCP organization
+/.projects/

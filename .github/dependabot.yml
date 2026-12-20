@@ -64,7 +64,7 @@ updates:
       prefix: "ci(deps):"
       include: "scope"
 
-  # Go (Agent, CLI, Terraform)
+  # Go (Agent, control plane)
   - package-ecosystem: "gomod"
     directory: "/agent/openvcp-agent"
     schedule:
@@ -81,7 +81,7 @@ updates:
       include: "scope"
 
   - package-ecosystem: "gomod"
-    directory: "/cli/openvcp-cli"
+    directory: "/control-plane"
     schedule:
       interval: "weekly"
       day: "monday"
@@ -89,38 +89,8 @@ updates:
     open-pull-requests-limit: 5
     labels:
       - "dependencies"
-      - "cli"
+      - "control-plane"
       - "go"
-    commit-message:
-      prefix: "ci(deps):"
-      include: "scope"
-
-  - package-ecosystem: "gomod"
-    directory: "/terraform/terraform-provider-openvcp"
-    schedule:
-      interval: "weekly"
-      day: "monday"
-      time: "06:00"
-    open-pull-requests-limit: 5
-    labels:
-      - "dependencies"
-      - "terraform"
-      - "go"
-    commit-message:
-      prefix: "ci(deps):"
-      include: "scope"
-
-  # Terraform
-  - package-ecosystem: "terraform"
-    directory: "/terraform"
-    schedule:
-      interval: "weekly"
-      day: "monday"
-      time: "06:30"
-    open-pull-requests-limit: 5
-    labels:
-      - "dependencies"
-      - "terraform"
     commit-message:
       prefix: "ci(deps):"
       include: "scope"

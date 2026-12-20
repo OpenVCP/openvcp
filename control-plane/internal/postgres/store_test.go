@@ -10,8 +10,8 @@ import (
 	"testing"
 
 	"github.com/jackc/pgx/v5/pgxpool"
-	api "github.com/rsdenck/openvcp/control-plane/openvcp-api"
-	auth "github.com/rsdenck/openvcp/control-plane/openvcp-auth"
+	api "github.com/OpenVCP/opevcp/control-plane/openvcp-api"
+	auth "github.com/OpenVCP/opevcp/control-plane/openvcp-auth"
 	"golang.org/x/crypto/bcrypt"
 )
 

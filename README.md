@@ -1,12 +1,17 @@
-# OpenVCP
+# Openvcp
 
-**Open Virtual Container Platform**
+Openvcp 2.0 is an Alpine Linux x86_64 appliance in development. The standalone profile brings the Manager, native compute agent, Engine, PostgreSQL, console and **ovc** command line together on one system.
 
-Enterprise infrastructure platform built around **Incus** for managing container workloads, compute, storage, networking, virtualization, and distributed infrastructure through a unified control plane.
+- [Standalone build, kernel and boot validation](os/README.md)
+- [ovc command reference](https://github.com/OpenVCP/ovc) · [Terraform provider](https://github.com/OpenVCP/provider-openvcp) · [Data protection](https://github.com/OpenVCP/openvcp-backup)
+- [Manager setup and node enrollment](control-plane/README.md)
+- [Migration status and tests](docs/v2/progresso.md)
 
----
+The lab image is for isolated testing. Production cutover, persistent installation and hardware acceleration still require validation.
 
-## Overview
+## Legacy architecture reference
+
+The sections below document the earlier architecture retained during migration. Refer to the links above for the native 2.0 profile.
 
 OpenVCP provides a high-level platform on top of Incus: infrastructure management, automation, multi-tenancy, observability, self-service operations, and a complete API-driven model.
 
@@ -245,8 +250,6 @@ openvcp/
 ├── deploy/                        # Ansible / Terraform
 ├── infrastructure/
 ├── cli/openvcp-cli/               # ovc CLI
-├── terraform/                     # Terraform provider
-├── disaster_recovery/             # DR appliance tooling
 ├── docs/                          # Documentation
 ├── kubernetes/                    # Kubernetes layer notes
 └── prompts/                       # Development/architecture notes
@@ -260,7 +263,7 @@ openvcp/
 # Prerequisites: Rocky Linux 10+ / Ubuntu 24.04+ / Debian 12+,
 # Git, Java 21+, Node.js 22+, Go 1.22+, PostgreSQL, Incus on target hosts
 
-git clone https://github.com/rsdenck/openvcp.git
+git clone --recurse-submodules https://github.com/OpenVCP/opevcp.git openvcp
 cd openvcp
 
 make build          # Build all components

@@ -8,7 +8,7 @@ import (
 	"time"
 
 	"github.com/golang-jwt/jwt/v5"
-	api "github.com/rsdenck/openvcp/control-plane/openvcp-api"
+	api "github.com/OpenVCP/opevcp/control-plane/openvcp-api"
 	"golang.org/x/crypto/bcrypt"
 )
 

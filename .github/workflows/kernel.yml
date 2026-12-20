@@ -26,7 +26,7 @@ jobs:
       - name: Resolve configuration and build on kernel pushes
         run: |
           export JOBS="$(nproc)"
-          os/kernel/build.sh "${{ (github.event_name == 'push' || inputs.compile) && 'build' || 'check' }}" /tmp/openvcp-kernel
+          os/kernel/build.sh "${{ ((github.event_name == 'push' && github.event.before != '0000000000000000000000000000000000000000') || inputs.compile) && 'build' || 'check' }}" /tmp/openvcp-kernel
       - uses: actions/upload-artifact@v4
         with:
           name: openvcp-kernel-x86_64
@@ -35,7 +35,7 @@ jobs:
 
   appliance:
     needs: kernel
-    if: github.event_name == 'push' || inputs.compile
+    if: (github.event_name == 'push' && github.event.before != '0000000000000000000000000000000000000000') || inputs.compile
     uses: ./.github/workflows/native.yml
     with:
       custom_kernel: true

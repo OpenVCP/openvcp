@@ -10,9 +10,9 @@ import (
 	"os"
 	"time"
 
-	pb "github.com/rsdenck/openvcp/control-plane/internal/clusterpb"
-	cluster "github.com/rsdenck/openvcp/control-plane/openvcp-cluster"
-	scheduler "github.com/rsdenck/openvcp/control-plane/openvcp-scheduler"
+	pb "github.com/OpenVCP/opevcp/control-plane/internal/clusterpb"
+	cluster "github.com/OpenVCP/opevcp/control-plane/openvcp-cluster"
+	scheduler "github.com/OpenVCP/opevcp/control-plane/openvcp-scheduler"
 	"google.golang.org/grpc"
 	"google.golang.org/grpc/codes"
 	"google.golang.org/grpc/credentials"

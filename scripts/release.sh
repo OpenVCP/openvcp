@@ -35,15 +35,14 @@ cat > release.json <<EOF
     "manager": "openvcp-manager:$VERSION",
     "frontend": "openvcp-ui:$VERSION",
     "agent": "openvcp-agent:$VERSION",
-    "cli": "ovc:$VERSION",
-    "terraform-provider": "terraform-provider-openvcp:$VERSION"
+    "cli": "ovc:$VERSION"
   }
 }
 EOF
 
 # Create checksums for all artifacts
 echo "Generating checksums..."
-find . -name "*.jar" -o -name "*.tar.gz" -o -name "openvcp-agent-*" -o -name "ovc-*" -o -name "terraform-provider-openvcp_*" | \
+find . -name "*.jar" -o -name "*.tar.gz" -o -name "openvcp-agent-*" -o -name "ovc-*" | \
     xargs sha256sum > SHA256SUMS 2>/dev/null || true
 
 # Create release tarball
@@ -53,7 +52,6 @@ cp backend/openvcp-manager/openvcp-api-gateway/target/*.jar release-artifacts/ 2
 cp -r frontend/openvcp-ui/dist release-artifacts/frontend 2>/dev/null || true
 cp agent/openvcp-agent/bin/openvcp-agent-linux-amd64 release-artifacts/ 2>/dev/null || true
 cp cli/openvcp-cli/bin/ovc-linux-amd64 release-artifacts/ 2>/dev/null || true
-cp terraform/terraform-provider-openvcp/terraform-provider-openvcp_linux_amd64 release-artifacts/ 2>/dev/null || true
 cp sbom.json release-artifacts/ 2>/dev/null || true
 cp release.json release-artifacts/ 2>/dev/null || true
 cp SHA256SUMS release-artifacts/ 2>/dev/null || true

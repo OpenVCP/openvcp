@@ -68,3 +68,16 @@
 ## Fase 4 · visualização opcional
 
 - frontend/openvcp-ui adiciona ComputeNodes, testes de componente e integração na página Clusters. VITE_NATIVE_CLUSTER=true habilita a consulta administrativa e o proxy de desenvolvimento para a única rota nova. CI inclui Vitest e build com a flag ligada. Sem tráfego de produção modificado.
+
+## Standalone · Openvcp e ovc
+
+- Perfil x86_64 em os/kernel, configuração efetiva conferida na execução 50544086127. A CLI pública passa a ser ovc. Os testes de sessão privada, nomes de workloads, consulta local de máquina, health e métricas passaram no Alpine na execução 50544386201. Mantidos os identificadores técnicos de drivers e contratos internos.
+- Identidade em frontend, BRANDING.md e os/alpine/standalone. Removida a indicação de credenciais demo. A CI 50565843002 iniciou o perfil com kernel de referência, sem discos ou rede externa. O guest comprovou ovc health, PostgreSQL, Manager e título da console. Artefatos e limites em os/README.md.
+- A validação do kernel próprio é separada. O appliance não deve ser instalado em produção. Faltam bootstrap persistente, matrícula segura do compute local, OpenRC em boot normal, validação de aceleração e ciclo de vida real. Nenhuma mudança no Proxmox ou nas VMs.
+
+### Organização OpenVCP e separação dos projetos
+
+- Perfil público em OpenVCP/.github, profile/README.md e profile/assets/openvcp.svg. Título verificado na organização. Pioneirismo tratado como objetivo.
+- OpenVCP/opevcp é o destino do appliance. Módulos Go, protobuf, Makefile, scripts, workflows, os/ e referências de documentação ajustados. A CLI é um submódulo fixado em e9f8d6e. Provider e materiais de proteção de dados passaram aos projetos próprios. Integrações legadas permanecem até a paridade.
+- Passaram go test e go vet no control-plane e na CLI, inclusive loopback do agente, comparação SHA-256 da CLI, bash -n e make -n build.
+- Próxima etapa é validar a CI da organização e o boot com kernel próprio. Configurar leitura privada da CLI antes de atualizar a revisão. Repositório anterior preservado para histórico de PRs, release e artefatos.

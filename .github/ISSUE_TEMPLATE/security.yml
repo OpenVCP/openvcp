@@ -8,7 +8,7 @@ body:
   - type: markdown
     attributes:
       value: |
-        **⚠️ For sensitive security vulnerabilities, please use [GitHub Security Advisories](https://github.com/rsdenck/openvcp/security/advisories/new) instead of this public form.**
+        **⚠️ For sensitive security vulnerabilities, please use [GitHub Security Advisories](https://github.com/OpenVCP/opevcp/security/advisories/new) instead of this public form.**
 
         Use this form only for non-sensitive security improvements or hardening suggestions.
 

@@ -1,0 +1,3 @@
+[submodule "ovc"]
+	path = cli/openvcp-cli
+	url = https://github.com/OpenVCP/ovc.git

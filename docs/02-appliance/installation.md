@@ -25,13 +25,9 @@
 
 ## Installation Methods
 
-### Method 1: Appliance ISO (Recommended)
+### Method 1: Appliance ISO (planned)
 
-1. **Download ISO**
-   ```bash
-   wget https://github.com/rsdenck/openvcp/releases/download/v1.0.0/openvcp-1.0.0-amd64.iso
-   sha256sum -c openvcp-1.0.0-amd64.iso.sha256
-   ```
+1. No production ISO is available. See [standalone boot validation](../../os/README.md) for the current development procedure.
 
 2. **Boot from ISO**
    - Physical: USB (Ventoy, dd, Rufus)

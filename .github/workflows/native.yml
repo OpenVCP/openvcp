@@ -2,9 +2,9 @@ name: OpenVCP native on Alpine
 on:
   push:
     branches: [refactor/openvcp-v2, main]
-    paths: ['control-plane/**', 'cli/openvcp-cli/**', 'os/alpine/**', 'tests/alpine/**', 'engine/**', 'Cargo.*', 'api/**', 'frontend/openvcp-ui/**', '.github/workflows/native.yml']
+    paths: ['control-plane/**', 'cli/openvcp-cli', 'cli/openvcp-cli/**', 'os/alpine/**', 'tests/alpine/**', 'engine/**', 'Cargo.*', 'api/**', 'frontend/openvcp-ui/**', '.github/workflows/native.yml']
   pull_request:
-    paths: ['control-plane/**', 'cli/openvcp-cli/**', 'os/alpine/**', 'tests/alpine/**', 'engine/**', 'Cargo.*', 'api/**', 'frontend/openvcp-ui/**', '.github/workflows/native.yml']
+    paths: ['control-plane/**', 'cli/openvcp-cli', 'cli/openvcp-cli/**', 'os/alpine/**', 'tests/alpine/**', 'engine/**', 'Cargo.*', 'api/**', 'frontend/openvcp-ui/**', '.github/workflows/native.yml']
   workflow_call:
     inputs:
       custom_kernel:
@@ -25,6 +25,7 @@ jobs:
       - uses: actions/checkout@v4
         with:
           persist-credentials: false
+          fetch-depth: 0
       - name: Go control plane
         working-directory: control-plane
         run: |
@@ -34,6 +35,26 @@ jobs:
           OPENVCP_TEST_LOOPBACK=1 go test ./...
           go build -o /tmp/openvcp-agent-native ./cmd/openvcp-agent
           go build -o /tmp/openvcp-manager ./openvcp-manager
+      - name: Read pinned CLI revision
+        id: ovc
+        run: echo "sha=$(git rev-parse HEAD:cli/openvcp-cli)" >> "$GITHUB_OUTPUT"
+      # The initial split is reproducible without cross-repository credentials.
+      - name: Verify original CLI sources at the split
+        if: steps.ovc.outputs.sha == 'e9f8d6e0e9757ea5084d4febbad4b2c7f82466a4'
+        run: |
+          mkdir -p cli/openvcp-cli
+          git archive 6e5886e78dfc209d0257b1d1e0bb35c851c1d47b:cli/openvcp-cli cmd go.mod go.sum | tar -x -C cli/openvcp-cli
+          cd cli/openvcp-cli
+          go mod edit -module github.com/OpenVCP/ovc
+          sha256sum -c ../../os/alpine/ovc-bootstrap.sha256
+      - uses: actions/checkout@v4
+        if: steps.ovc.outputs.sha != 'e9f8d6e0e9757ea5084d4febbad4b2c7f82466a4'
+        with:
+          repository: OpenVCP/ovc
+          ref: ${{ steps.ovc.outputs.sha }}
+          path: cli/openvcp-cli
+          token: ${{ secrets.OVC_READ_TOKEN }}
+          persist-credentials: false
       - name: Openvcp CLI
         working-directory: cli/openvcp-cli
         run: |

@@ -35,11 +35,6 @@ test_cli() {
     go test -v ./...
 }
 
-test_terraform() {
-    echo "Testing Terraform provider..."
-    cd "$REPO_ROOT/terraform/terraform-provider-openvcp"
-    go test -v ./...
-}
 
 case $COMPONENT in
     backend)
@@ -54,18 +49,14 @@ case $COMPONENT in
     cli)
         test_cli
         ;;
-    terraform)
-        test_terraform
-        ;;
     all)
         test_backend
         test_frontend
         test_agent
         test_cli
-        test_terraform
         ;;
     *)
-        echo "Usage: $0 [backend|frontend|agent|cli|terraform|all]"
+        echo "Usage: $0 [backend|frontend|agent|cli|all]"
         exit 1
         ;;
 esac

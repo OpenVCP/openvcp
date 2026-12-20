@@ -58,7 +58,6 @@ case $OS in
             yamllint \
             markdownlint-cli \
             hadolint \
-            terraform \
             maven \
             pnpm
         ;;
@@ -81,7 +80,6 @@ case $OS in
             yamllint \
             node-markdownlint-cli \
             hadolint \
-            terraform \
             maven \
             pnpm
         ;;
@@ -154,13 +152,6 @@ log_info "Building CLI..."
 cd "$REPO_ROOT/cli/openvcp-cli"
 if [[ -f go.mod ]]; then
     go build -o bin/ovc ./cmd/ovc
-fi
-
-# Build Terraform provider
-log_info "Building Terraform provider..."
-cd "$REPO_ROOT/terraform/terraform-provider-openvcp"
-if [[ -f go.mod ]]; then
-    go build -o terraform-provider-openvcp .
 fi
 
 # Setup git hooks

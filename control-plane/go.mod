@@ -1,4 +1,4 @@
-module github.com/rsdenck/openvcp/control-plane
+module github.com/OpenVCP/opevcp/control-plane
 
 go 1.26.0
 

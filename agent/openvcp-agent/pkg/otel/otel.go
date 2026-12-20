@@ -15,7 +15,7 @@ import (
 	"go.opentelemetry.io/otel/sdk/resource"
 	semconv "go.opentelemetry.io/otel/semconv/v1.43.0"
 
-	"github.com/rsdenck/openvcp/agent/openvcp-agent/pkg/collector"
+	"github.com/OpenVCP/opevcp/agent/openvcp-agent/pkg/collector"
 )
 
 // Exporter owns the OTLP metric pipeline.

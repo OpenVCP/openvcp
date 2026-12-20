@@ -9,7 +9,7 @@ import (
 	"testing"
 	"time"
 
-	scheduler "github.com/rsdenck/openvcp/control-plane/openvcp-scheduler"
+	scheduler "github.com/OpenVCP/opevcp/control-plane/openvcp-scheduler"
 )
 
 type fixture struct {

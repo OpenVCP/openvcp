@@ -131,4 +131,4 @@ See [RELEASE.md](docs/16-operations/deployment.md#release-process) for details.
 
 ## Questions?
 
-Open a [discussion](https://github.com/rsdenck/openvcp/discussions) or check existing issues.
+Open a [discussion](https://github.com/OpenVCP/opevcp/discussions) or check existing issues.
