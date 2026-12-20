@@ -188,3 +188,9 @@ As VMs 2091, 2092 e 2093 estavam paradas antes e depois. O teste comprova KVM no
 ### Regressão aninhada de 505fafe
 
 No ve-one, o ramdisk temporário com as alterações acima foi carregado nos dois níveis. A VM de 2048 MiB executou o Engine e a ovc para criar, iniciar, pausar e retomar a VM de 960 MiB. O console da VM interna confirmou o marcador de ciclo OpenRC completo. Passaram também o ciclo LXC sem privilégios e o desligamento do appliance externo. As três VMs existentes permaneceram paradas. A memória do ensaio não define mínimo de produção.
+
+## 2026-12-20 — Bootstrap e contrato de appliances
+
+- 191830c e 85cf59e incluem o bootstrap Go, imagem UEFI offline, init persistente, teste de dois boots, workflow Alpine e documentação em os/installer. A análise em docs/v2/appliances.md cobre os três produtos, VCPUI e o bloqueio da retirada de Java.
+- Passaram go mod verify, go vet e go test do Control Plane, testes Python do verificador e dois boots UEFI KVM com imagem construída localmente a partir do rootfs de laboratório atualizado. A primeira tentativa revelou o carregamento incorreto de GPT/FAT e outra detectou eco do código. Ambos foram corrigidos e o ensaio foi repetido com código novo. Testadas recusas, sessão, desligamento autenticado, auditoria única e identidade persistente. VMs 2091–2093 mantidas desligadas.
+- Pendente validar perfis e console restrita de ponta a ponta, recuperação de falha de energia e migração do legado. A imagem é para laboratório e não instala sobre discos existentes.
