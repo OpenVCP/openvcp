@@ -81,6 +81,7 @@ func main() {
 		fetch("/api/v1/storage-pools/lab", 200, `"name":"lab"`)
 		fetch("/api/v1/storage-pools/absent", 400, "not found")
 		fetch("/api/v1/networks/absent", 400, "not found")
+		fetch("/api/v1/networks/routes", 200, `"data"`)
 		fmt.Println("Openvcp native fabric detail passed")
 	case "prepare":
 		password := []byte(rand.Text())

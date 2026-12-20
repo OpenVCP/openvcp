@@ -332,6 +332,26 @@ paths:
         '401': {description: Sessão inválida}
         '403': {description: Requer ADMIN}
         '503': {description: Inventário indisponível}
+  /api/v1/networks/routes:
+    get:
+      operationId: listNetworkRoutes
+      description: Tabela de rotas local lida pelo Engine. Forma nativa estruturada; o legado Java devolve linhas brutas em rule.
+      security: [{bearer: []}]
+      responses:
+        '200':
+          description: Rotas do nó
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                properties:
+                  data:
+                    type: array
+                    items: {$ref: '#/components/schemas/Route'}
+        '401': {description: Sessão inválida}
+        '403': {description: Requer ADMIN}
+        '503': {description: Inventário indisponível}
   /api/v1/networks/{name}:
     get:
       operationId: getNetwork
@@ -352,6 +372,36 @@ paths:
         '401': {description: Sessão inválida}
         '403': {description: Requer ADMIN}
         '503': {description: Inventário indisponível}
+    delete:
+      operationId: deleteNetwork
+      description: Remove a bridge isolada que o driver criou, com confirmação e auditoria dupla. Uplinks nunca são tocados.
+      security: [{bearer: []}]
+      parameters:
+        - name: name
+          in: path
+          required: true
+          schema: {type: string, pattern: '^[a-z][a-z0-9-]{0,9}$'}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [confirm]
+              additionalProperties: false
+              properties:
+                confirm: {type: boolean, enum: [true]}
+      responses:
+        '200':
+          description: Recurso removido
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/FabricDeleteResult'}
+        '400': {description: Nome inválido ou solicitação sem confirmação}
+        '401': {description: Sessão inválida}
+        '403': {description: Requer ADMIN}
+        '404': {description: Rede inexistente}
+        '503': {description: Driver ou auditoria indisponível}
   /api/v1/storage-pools:
     get:
       operationId: listStoragePools
@@ -419,6 +469,36 @@ paths:
         '401': {description: Sessão inválida}
         '403': {description: Requer ADMIN}
         '503': {description: Inventário indisponível}
+    delete:
+      operationId: deleteStoragePool
+      description: Remove o pool de diretório local com confirmação e auditoria dupla. Pools com dados sobrevivem à remoção.
+      security: [{bearer: []}]
+      parameters:
+        - name: name
+          in: path
+          required: true
+          schema: {type: string, pattern: '^[a-z][a-z0-9-]{0,9}$'}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [confirm]
+              additionalProperties: false
+              properties:
+                confirm: {type: boolean, enum: [true]}
+      responses:
+        '200':
+          description: Recurso removido
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/FabricDeleteResult'}
+        '400': {description: Nome inválido ou solicitação sem confirmação}
+        '401': {description: Sessão inválida}
+        '403': {description: Requer ADMIN}
+        '404': {description: Pool inexistente}
+        '503': {description: Driver ou auditoria indisponível}
 components:
   securitySchemes:
     bearer: {type: http, scheme: bearer, bearerFormat: JWT}
@@ -495,6 +575,22 @@ components:
         name: {type: string}
         status: {type: string, enum: [created, conflict, failed]}
         driver: {type: string}
+    FabricDeleteResult:
+      type: object
+      required: [name, status]
+      properties:
+        name: {type: string}
+        status: {type: string, enum: [deleted, conflict, failed, unknown]}
+    Route:
+      type: object
+      required: [destination]
+      properties:
+        destination: {type: string, description: Prefixo de destino ou default}
+        gateway: {type: string, nullable: true}
+        device: {type: string, nullable: true}
+        family: {type: string, nullable: true}
+        metric: {type: integer, nullable: true}
+        scope: {type: string, nullable: true}
     Host:
       type: object
       additionalProperties: false

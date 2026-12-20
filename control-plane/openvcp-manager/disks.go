@@ -20,7 +20,7 @@ func localDisks(parent context.Context) (json.RawMessage, error) {
 
 func localInventory(parent context.Context, kind string) (json.RawMessage, error) {
 	switch kind {
-	case "disks", "networks", "interfaces", "pools":
+	case "disks", "networks", "interfaces", "pools", "routes":
 	default:
 		return nil, errors.New("invalid inventory")
 	}
@@ -39,6 +39,15 @@ func localInventory(parent context.Context, kind string) (json.RawMessage, error
 }
 
 func createLocal(ctx context.Context, kind, name string) string {
+	return fabricAction(ctx, "create", kind, name)
+}
+
+func deleteLocal(ctx context.Context, kind, name string) string {
+	return fabricAction(ctx, "delete", kind, name)
+}
+
+// fabricAction carries "<verb> <kind> <name>" over the private socket only.
+func fabricAction(ctx context.Context, action, kind, name string) string {
 	deadline := time.Now().Add(4 * time.Second)
 	conn, err := (&net.Dialer{Deadline: deadline}).DialContext(ctx, "unix", "/run/openvcp-driver/control.sock")
 	if err != nil {
@@ -48,7 +57,7 @@ func createLocal(ctx context.Context, kind, name string) string {
 	if conn.SetDeadline(deadline) != nil {
 		return "failed"
 	}
-	if _, err = io.WriteString(conn, kind+" "+name); err != nil {
+	if _, err = io.WriteString(conn, action+" "+kind+" "+name); err != nil {
 		return "unknown"
 	}
 	if conn.(*net.UnixConn).CloseWrite() != nil {

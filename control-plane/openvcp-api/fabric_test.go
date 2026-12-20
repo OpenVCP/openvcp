@@ -95,6 +95,83 @@ func TestFabricDetail(t *testing.T) {
 	}
 }
 
+func TestFabricDeleteGate(t *testing.T) {
+	const body = `{"confirm":true}`
+	for _, tc := range []struct {
+		token, path, input, result, fail string
+		code                             int
+		events                           string
+	}{
+		{"denied", "/api/v1/networks/lab", body, "deleted", "", 403, ""},
+		{"valid", "/api/v1/networks/Lab", body, "deleted", "", 400, ""},
+		{"valid", "/api/v1/networks/lab", `{"confirm":false}`, "deleted", "", 400, ""},
+		{"valid", "/api/v1/networks/lab", `{}`, "deleted", "", 400, ""},
+		{"valid", "/api/v1/networks/lab", `{"confirm":true,"name":"lab"}`, "deleted", "", 400, ""},
+		{"valid", "/api/v1/networks/lab", body, "deleted", "requested", 503, "requested"},
+		{"valid", "/api/v1/networks/lab", body, "deleted", "", 200, "requested execute deleted"},
+		{"valid", "/api/v1/networks/lab", body, "conflict", "", 404, "requested execute conflict"},
+		{"valid", "/api/v1/networks/lab", body, "failed", "", 503, "requested execute failed"},
+		{"valid", "/api/v1/networks/lab", body, "deleted", "deleted", 503, "requested execute deleted"},
+		{"valid", "/api/v1/storage-pools/lab", body, "deleted", "", 200, "requested execute deleted"},
+	} {
+		var events []string
+		pool := strings.HasPrefix(tc.path, "/api/v1/storage-pools")
+		f := &fixture{}
+		api := WithFabric(f, f, nil, nil, Fabric{
+			Audit: func(_ context.Context, s Scope, action, name, result string) error {
+				want := "switch.delete"
+				if pool {
+					want = "pool.delete"
+				}
+				if s.Subject != "1" || action != want || name != "lab" {
+					t.Fatal(s, action, name)
+				}
+				events = append(events, result)
+				if result == tc.fail {
+					return errors.New("audit down")
+				}
+				return nil
+			},
+			Delete: func(_ context.Context, kind, name string) string {
+				want := "switch"
+				if pool {
+					want = "pool"
+				}
+				if kind != want || name != "lab" {
+					t.Fatal(kind, name)
+				}
+				events = append(events, "execute")
+				return tc.result
+			},
+		})
+		req := httptest.NewRequest("DELETE", tc.path, strings.NewReader(tc.input))
+		req.Header.Set("Authorization", "Bearer "+tc.token)
+		w := httptest.NewRecorder()
+		api.ServeHTTP(w, req)
+		if w.Code != tc.code || strings.Join(events, " ") != tc.events {
+			t.Fatal(tc, w.Code, events)
+		}
+	}
+}
+
+func TestFabricRoutesRouteWins(t *testing.T) {
+	f := new(fixture)
+	var kinds []string
+	handler := WithFabric(f, f, nil, nil, Fabric{
+		Inventory: func(_ context.Context, kind string) (json.RawMessage, error) {
+			kinds = append(kinds, kind)
+			return json.RawMessage(`{"data":[{"destination":"default","gateway":"192.0.2.1","device":"eth0","family":"inet","metric":null,"scope":null}]}`), nil
+		},
+	})
+	req := httptest.NewRequest("GET", "/api/v1/networks/routes", nil)
+	req.Header.Set("Authorization", "Bearer valid")
+	w := httptest.NewRecorder()
+	handler.ServeHTTP(w, req)
+	if w.Code != 200 || len(kinds) != 1 || kinds[0] != "routes" || !strings.Contains(w.Body.String(), `"destination":"default"`) {
+		t.Fatal(w.Code, w.Body.String(), kinds)
+	}
+}
+
 func TestFabricInterfacesRouteWins(t *testing.T) {
 	f := new(fixture)
 	var kinds []string

@@ -111,7 +111,7 @@ fn main() -> ExitCode {
         };
     }
     if let [cmd] = args.as_slice() {
-        if let Some(kind @ ("interfaces" | "networks" | "pools")) = cmd.to_str() {
+        if let Some(kind @ ("interfaces" | "networks" | "pools" | "routes")) = cmd.to_str() {
             return match fabric::inventory(kind) {
                 Ok(data) => {
                     println!("{data}");

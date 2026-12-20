@@ -74,7 +74,7 @@ func run(ctx context.Context) error {
 		go func() { stopped <- internal.server.Serve(internal.listener) }()
 	}
 	handler := http.NewServeMux()
-	handler.Handle("/api/v1/", api.WithFabric(service, store, nodes, localDisks, api.Fabric{Inventory: localInventory, Create: createLocal, Audit: store.DriverEvent}))
+	handler.Handle("/api/v1/", api.WithFabric(service, store, nodes, localDisks, api.Fabric{Inventory: localInventory, Create: createLocal, Delete: deleteLocal, Audit: store.DriverEvent}))
 	handler.HandleFunc("GET /health/live", func(w http.ResponseWriter, r *http.Request) {
 		_, _ = w.Write([]byte("ok\n"))
 	})

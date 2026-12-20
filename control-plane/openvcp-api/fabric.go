@@ -12,6 +12,7 @@ import (
 type Fabric struct {
 	Inventory func(context.Context, string) (json.RawMessage, error)
 	Create    func(context.Context, string, string) string
+	Delete    func(context.Context, string, string) string
 	Audit     func(context.Context, Scope, string, string, string) error
 }
 
@@ -115,5 +116,53 @@ func (f Fabric) create(kind string) func(http.ResponseWriter, *http.Request, Sco
 			return
 		}
 		reply(w, code, map[string]string{"name": req.Name, "status": result, "driver": driver})
+	}
+}
+
+// delete removes one driver-managed record with the same authorization and
+// double audit as create. The path name never reaches the Engine process.
+func (f Fabric) delete(kind string) func(http.ResponseWriter, *http.Request, Scope) {
+	return func(w http.ResponseWriter, r *http.Request, s Scope) {
+		if f.Delete == nil || f.Audit == nil {
+			unavailable(w)
+			return
+		}
+		name := r.PathValue("name")
+		if !localName.MatchString(name) {
+			reply(w, 400, map[string]string{"detail": "invalid local name"})
+			return
+		}
+		var req struct {
+			Confirm bool `json:"confirm"`
+		}
+		d := json.NewDecoder(http.MaxBytesReader(w, r.Body, 1024))
+		d.DisallowUnknownFields()
+		if d.Decode(&req) != nil || d.Decode(new(any)) != io.EOF || !req.Confirm {
+			reply(w, 400, map[string]string{"detail": "invalid delete request or missing confirmation"})
+			return
+		}
+		action := kind + ".delete"
+		if err := f.Audit(r.Context(), s, action, name, "requested"); err != nil {
+			unavailable(w)
+			return
+		}
+		result := f.Delete(r.Context(), kind, name)
+		code := http.StatusServiceUnavailable
+		switch result {
+		case "deleted":
+			code = 200
+		case "conflict":
+			code = 404
+		case "failed":
+		default:
+			result = "unknown"
+		}
+		ctx, cancel := context.WithTimeout(context.WithoutCancel(r.Context()), 2*time.Second)
+		defer cancel()
+		if err := f.Audit(ctx, s, action, name, result); err != nil {
+			reply(w, 503, map[string]string{"detail": "check resource and audit before retrying"})
+			return
+		}
+		reply(w, code, map[string]string{"name": name, "status": result})
 	}
 }

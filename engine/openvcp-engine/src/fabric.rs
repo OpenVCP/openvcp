@@ -109,6 +109,70 @@ fn create_switch(name: &str) -> io::Result<()> {
     }
     Ok(())
 }
+// Only remove empty local records; workload data must survive.
+fn delete_record(dir: &Path, name: &str) -> &'static str {
+    if !valid(name) {
+        return "failed";
+    }
+    let path = dir.join(name);
+    if !path.is_dir() {
+        return "conflict";
+    }
+    if fs::remove_dir(&path).is_err() {
+        "failed"
+    } else {
+        "deleted"
+    }
+}
+fn delete_switch(name: &str) -> &'static str {
+    if !valid(name) {
+        return "failed";
+    }
+    let record = Path::new(SWITCHES).join(name);
+    if !record.is_dir() {
+        return "conflict";
+    }
+    // Only remove the bridge the driver created; never touch uplinks.
+    let interface = format!("ovcp-{name}");
+    let raw = match ip(&["-j", "-d", "address", "show"]) {
+        Ok(raw) => raw,
+        Err(_) => return "failed",
+    };
+    let links: Value = match serde_json::from_slice(&raw) {
+        Ok(links) => links,
+        Err(_) => return "failed",
+    };
+    let exists = links.as_array().is_some_and(|rows| {
+        rows.iter()
+            .any(|v| v["ifname"] == interface && v["linkinfo"]["info_kind"] == "bridge")
+    });
+    if exists && ip(&["link", "delete", &interface]).is_err() {
+        return "failed";
+    }
+    if fs::remove_dir(&record).is_err() {
+        "failed"
+    } else {
+        "deleted"
+    }
+}
+fn routes(raw: &Value) -> io::Result<Vec<Value>> {
+    let mut rows = Vec::new();
+    for route in raw.as_array().ok_or_else(invalid)? {
+        let destination = route["dst"].as_str().unwrap_or("default");
+        if destination.is_empty() {
+            return Err(invalid());
+        }
+        rows.push(json!({
+            "destination": destination,
+            "gateway": route["gateway"].as_str(),
+            "device": route["dev"].as_str(),
+            "family": route["family"].as_str(),
+            "metric": route["metric"].as_u64(),
+            "scope": route["scope"].as_str(),
+        }));
+    }
+    Ok(rows)
+}
 pub fn inventory(kind: &str) -> io::Result<Value> {
     let mut data = Vec::new();
     match kind {
@@ -116,6 +180,10 @@ pub fn inventory(kind: &str) -> io::Result<Value> {
             for name in names(Path::new(POOLS))? {
                 data.push(json!({"id":name,"name":name,"driver":"dir","type":"local","status":"created","source":format!("{POOLS}/{name}"),"capabilities":{"snapshot":false,"clone":false,"resize":false,"shared":false,"thin":false,"migration":false,"backup":false,"encryption":false}}))
             }
+        }
+        "routes" => {
+            let raw: Value = serde_json::from_slice(&ip(&["-j", "route", "show"])?)?;
+            data = routes(&raw)?
         }
         "interfaces" | "networks" => {
             let links: Value = serde_json::from_slice(&ip(&["-j", "-d", "address", "show"])?)?;
@@ -139,15 +207,28 @@ pub fn inventory(kind: &str) -> io::Result<Value> {
     }
     Ok(json!({"data":data}))
 }
-fn request(stream: &mut UnixStream) -> io::Result<()> {
-    stream.set_read_timeout(Some(Duration::from_secs(2)))?;
-    let mut buf = String::new();
-    stream.take(64).read_to_string(&mut buf)?;
-    let (kind, name) = buf.split_once(' ').ok_or_else(invalid)?;
-    match kind {
-        "pool" => create_pool(Path::new(POOLS), name),
-        "switch" => create_switch(name),
-        _ => Err(invalid()),
+// The private socket carries "<verb> <kind> <name>" only. Never a device,
+// path, uplink or route supplied by a caller.
+fn request(stream: &mut UnixStream) -> &'static str {
+    let result = (|| -> io::Result<&'static str> {
+        stream.set_read_timeout(Some(Duration::from_secs(2)))?;
+        let mut buf = String::new();
+        stream.take(64).read_to_string(&mut buf)?;
+        let (verb, rest) = buf.split_once(' ').ok_or_else(invalid)?;
+        let (kind, name) = rest.split_once(' ').ok_or_else(invalid)?;
+        match (verb, kind) {
+            ("create", "pool") => create_pool(Path::new(POOLS), name)?,
+            ("create", "switch") => create_switch(name)?,
+            ("delete", "pool") => return Ok(delete_record(Path::new(POOLS), name)),
+            ("delete", "switch") => return Ok(delete_switch(name)),
+            _ => return Err(invalid()),
+        }
+        Ok("created")
+    })();
+    match result {
+        Ok(reply) => reply,
+        Err(err) if err.kind() == io::ErrorKind::AlreadyExists => "conflict",
+        Err(_) => "failed",
     }
 }
 
@@ -161,11 +242,7 @@ pub fn serve() -> io::Result<()> {
     }
     for peer in listener.incoming() {
         let mut peer = peer?;
-        let reply = match request(&mut peer) {
-            Ok(()) => "created",
-            Err(err) if err.kind() == io::ErrorKind::AlreadyExists => "conflict",
-            Err(_) => "failed",
-        };
+        let reply = request(&mut peer);
         let _ = peer.write_all(reply.as_bytes());
     }
     Ok(())
@@ -206,5 +283,44 @@ mod tests {
         assert_eq!(r[0]["addresses"], json!(["192.0.2.1"]));
         assert_eq!(r[0]["operstate"], "down");
         assert_eq!(r[0]["speed"], Value::Null);
+    }
+    #[test]
+    fn delete_record_refuses_missing_and_nonempty() {
+        let dir = std::env::temp_dir().join(format!("openvcp-del-{}", std::process::id()));
+        fs::create_dir(&dir).unwrap();
+        assert_eq!(delete_record(&dir, "lab"), "conflict");
+        assert_eq!(delete_record(&dir, "../x"), "failed");
+        create_pool(&dir, "lab").unwrap();
+        fs::write(dir.join("lab/data"), b"x").unwrap();
+        assert_eq!(delete_record(&dir, "lab"), "failed");
+        fs::remove_file(dir.join("lab/data")).unwrap();
+        assert_eq!(delete_record(&dir, "lab"), "deleted");
+        assert_eq!(delete_record(&dir, "lab"), "conflict");
+        fs::remove_dir(dir).unwrap();
+    }
+    #[test]
+    fn projects_real_route_fields() {
+        let raw = json!([
+            {"dst":"default","gateway":"192.0.2.1","dev":"vmbr0","protocol":"kernel","flags":["onlink"]},
+            {"dst":"10.0.0.0/24","dev":"br0","scope":"link"}
+        ]);
+        let rows = routes(&raw).unwrap();
+        assert_eq!(rows.len(), 2);
+        assert_eq!(rows[0]["destination"], "default");
+        assert_eq!(rows[0]["gateway"], "192.0.2.1");
+        assert_eq!(rows[1]["gateway"], Value::Null);
+        assert_eq!(rows[1]["destination"], "10.0.0.0/24");
+        assert_eq!(rows[1]["scope"], "link");
+    }
+    #[test]
+    fn request_protocol_requires_verb_kind_name() {
+        let (mut client, mut server) = UnixStream::pair().unwrap();
+        client.write_all(b"pool lab").unwrap();
+        client.shutdown(std::net::Shutdown::Write).unwrap();
+        assert_eq!(request(&mut server), "failed");
+        let (mut client, mut server) = UnixStream::pair().unwrap();
+        client.write_all(b"format disk /dev/vda").unwrap();
+        client.shutdown(std::net::Shutdown::Write).unwrap();
+        assert_eq!(request(&mut server), "failed");
     }
 }
