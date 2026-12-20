@@ -125,3 +125,36 @@ jobs:
           name: openvcp-console
           path: frontend/openvcp-ui/dist
           retention-days: 2
+
+  standalone:
+    needs: [native, ui]
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@v4
+        with:
+          name: openvcp-programs
+          path: stage/bin
+      - uses: actions/download-artifact@v4
+        with:
+          name: openvcp-console
+          path: stage/console
+      - name: Assemble Openvcp standalone
+        run: |
+          cp -r os/alpine/openrc os/alpine/standalone/* tests/alpine/init-test stage/
+          migrate=backend/openvcp-manager/openvcp-database/src/main/resources/db/migration
+          cat "$migrate"/V1__*.sql "$migrate"/V4__*.sql "$migrate"/V5__*.sql "$migrate"/V8__*.sql "$migrate"/V10__*.sql tests/alpine/manager-role.sql > stage/schema.sql
+          docker build --output type=local,dest=out stage
+      - name: Boot isolated Openvcp in software emulation
+        run: |
+          docker run --rm -v "$PWD/out:/out:ro" -v "$PWD/tests/alpine/boot.sh:/boot.sh:ro" alpine:3.23 \
+            sh -ec 'apk add --no-cache qemu-system-x86_64 && sh /boot.sh'
+      - uses: actions/upload-artifact@v4
+        with:
+          name: openvcp-standalone-lab-x86_64
+          path: out/
+          retention-days: 3
+          compression-level: 0

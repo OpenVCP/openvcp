@@ -1,0 +1,47 @@
+# Build context is assembled by the CI job and contains no host configuration.
+FROM alpine:3.23 AS appliance
+RUN apk add --no-cache alpine-base openrc ca-certificates iproute2 nftables \
+      qemu-system-x86_64 qemu-img lxc nginx postgresql17 postgresql17-client \
+      openssl kmod e2fsprogs && \
+    addgroup -S openvcp && adduser -S -G openvcp -H openvcp && \
+    addgroup -S openvcp-agent && adduser -S -G openvcp-agent -H openvcp-agent && \
+    install -d -m 0700 -o openvcp-agent -g openvcp-agent /var/lib/openvcp/agent && \
+    install -d -m 0755 /etc/openvcp /var/lib/openvcp/lxc /usr/libexec/openvcp
+COPY bin/ovc /usr/bin/ovc
+COPY bin/openvcp-manager bin/openvcp-agent-native /usr/sbin/
+COPY bin/openvcp-engine /usr/libexec/openvcp/
+COPY console/ /usr/share/openvcp/console/
+COPY schema.sql /usr/share/openvcp/schema.sql
+COPY openrc/ /tmp/services/
+COPY nginx.conf /etc/nginx/nginx.conf
+COPY os-release /usr/lib/os-release
+RUN set -eu; \
+    chmod 0755 /usr/bin/ovc /usr/sbin/openvcp-* /usr/libexec/openvcp/openvcp-engine; \
+    for name in openvcp-manager openvcp-agent-native; do \
+      install -m755 /tmp/services/$name.initd /etc/init.d/$name; \
+      install -m640 /tmp/services/$name.confd /etc/conf.d/$name; \
+    done; \
+    rm -r /tmp/services; \
+    ln -sf ../usr/lib/os-release /etc/os-release; \
+    printf 'openvcp\n' > /etc/hostname; \
+    printf 'Openvcp\n\n' > /etc/issue; \
+    printf 'Openvcp\n\nUse ovc help to list commands.\n' > /etc/motd; \
+    nginx -t; ovc version; test -s /usr/share/openvcp/console/index.html; \
+    test -f /etc/alpine-release; test -x /usr/bin/qemu-system-x86_64
+
+FROM alpine:3.23 AS pack
+RUN apk add --no-cache cpio gzip tar && mkdir /out && \
+    apk fetch --no-cache linux-lts && apk verify linux-lts-*.apk && \
+    tar --ignore-zeros -xOf linux-lts-*.apk boot/vmlinuz-lts > /out/vmlinuz-openvcp && \
+    test -s /out/vmlinuz-openvcp
+COPY --from=appliance / /rootfs/
+WORKDIR /rootfs
+RUN tar -czf /out/openvcp-rootfs.tar.gz .
+# Only the disposable boot test receives the diagnostic PID 1.
+COPY init-test /rootfs/init
+RUN chmod 0755 init && find . -print0 | cpio --null -o -H newc > /tmp/boot.cpio && \
+    gzip -1c /tmp/boot.cpio > /out/initramfs-openvcp-test && \
+    cd /out && sha256sum vmlinuz-openvcp initramfs-openvcp-test openvcp-rootfs.tar.gz > SHA256SUMS
+
+FROM scratch
+COPY --from=pack /out/ /

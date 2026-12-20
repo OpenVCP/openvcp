@@ -1,0 +1,48 @@
+#!/bin/sh
+# Disposable ramdisk only. No block devices, external networking or user seed.
+set -eu
+export PATH=/usr/sbin:/usr/bin:/sbin:/bin
+mount -t devtmpfs devtmpfs /dev
+exec >/dev/console 2>&1 </dev/console
+trap 'echo "Openvcp boot test aborted"; poweroff -f' EXIT
+mount -t proc proc /proc
+mount -t sysfs sysfs /sys
+mount -t tmpfs tmpfs /run
+ip link set lo up
+hostname -F /etc/hostname
+. /etc/os-release
+test "$ID" = openvcp
+echo "$PRETTY_NAME"
+ovc version
+ovc metrics | grep -F openvcp_host_memory_bytes
+test -x /sbin/openrc
+test -x /usr/bin/qemu-system-x86_64
+test -x /usr/bin/qemu-img
+test -x /usr/sbin/openvcp-agent-native
+install -d -o postgres -g postgres -m 0755 /run/postgresql
+export PGHOST=/run/postgresql PGDATA=/run/postgresql/data
+su postgres -s /bin/sh -c '
+    set -eu
+    initdb --no-sync --auth-local=peer --auth-host=reject -D "$PGDATA"
+    pg_ctl -o "-k $PGHOST -c listen_addresses=" -w start
+    createdb openvcp
+    psql -v ON_ERROR_STOP=1 -d openvcp -f /usr/share/openvcp/schema.sql
+'
+umask 077
+head -c 48 /dev/urandom | base64 > /run/manager.jwt
+chown openvcp:openvcp /run/manager.jwt
+export OPENVCP_DATABASE_URL="host=/run/postgresql dbname=openvcp user=openvcp"
+export OPENVCP_JWT_SECRET_FILE=/run/manager.jwt
+start-stop-daemon --start --background --chuid openvcp:openvcp --exec /usr/sbin/openvcp-manager
+umask 022
+nginx
+for i in $(seq 1 60); do
+    if ovc health; then break; fi
+    sleep 1
+done
+ovc health
+wget -qO- http://127.0.0.1:8080/ | grep -F '<title>Openvcp</title>'
+su postgres -s /bin/sh -c 'pg_ctl -m fast -w stop'
+trap - EXIT
+echo "Openvcp standalone boot passed"
+poweroff -f
