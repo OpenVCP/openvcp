@@ -1,4 +1,5 @@
 //! Local diagnostics and operator-controlled machine lifecycle.
+mod disks;
 mod metrics;
 mod workload;
 use std::fs;
@@ -99,6 +100,18 @@ fn main() -> ExitCode {
             };
         }
     }
+    if args == ["disks"] {
+        return match disks::collect() {
+            Ok(report) => {
+                println!("{report}");
+                ExitCode::SUCCESS
+            }
+            Err(_) => {
+                eprintln!("disk inventory unavailable");
+                ExitCode::FAILURE
+            }
+        };
+    }
     if args == ["metrics"] {
         return match metrics::collect(Path::new("/proc")) {
             Ok(data) => {
@@ -112,7 +125,9 @@ fn main() -> ExitCode {
         };
     }
     if args != ["preflight"] {
-        eprintln!("usage: openvcp-engine preflight|metrics|status <machine|container> <name>");
+        eprintln!(
+            "usage: openvcp-engine preflight|metrics|disks|status <machine|container> <name>"
+        );
         return ExitCode::from(2);
     }
     let mut passed = true;

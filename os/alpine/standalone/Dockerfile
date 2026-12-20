@@ -2,7 +2,7 @@
 FROM alpine:3.23 AS appliance
 RUN apk add --no-cache alpine-base openrc ca-certificates iproute2 nftables \
       qemu-system-x86_64 qemu-img lxc nginx postgresql17 postgresql17-client \
-      openssl kmod e2fsprogs && \
+      openssl kmod e2fsprogs cmd:lsblk && \
     addgroup -S openvcp && adduser -S -G openvcp -H openvcp && \
     addgroup -S openvcp-agent && adduser -S -G openvcp-agent -H openvcp-agent && \
     install -d -m 0700 -o openvcp-agent -g openvcp-agent /var/lib/openvcp/machines && \
