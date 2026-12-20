@@ -77,6 +77,14 @@ jobs:
       - name: Checkout
         uses: actions/checkout@v4
 
+      - name: Reuse backend Maven metadata for Trivy
+        uses: actions/cache/restore@v4
+        with:
+          path: ~/.m2/repository
+          key: ${{ runner.os }}-maven-${{ hashFiles('**/pom.xml') }}
+          restore-keys: |
+            ${{ runner.os }}-maven-
+
       - name: Run Trivy vulnerability scanner (filesystem)
         uses: aquasecurity/trivy-action@master
         with:

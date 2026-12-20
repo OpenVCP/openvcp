@@ -8,6 +8,11 @@ trap 'echo "Openvcp boot test aborted"; poweroff -f' EXIT
 mount -t proc proc /proc
 mount -t sysfs sysfs /sys
 mount -t tmpfs tmpfs /run
+mkdir -p /sys/fs/cgroup
+mount -t cgroup2 none /sys/fs/cgroup
+for controller in cpu memory pids; do
+    grep -qw "$controller" /sys/fs/cgroup/cgroup.controllers
+done
 ip link set lo up
 hostname -F /etc/hostname
 . /etc/os-release
@@ -26,6 +31,29 @@ test -x /sbin/openrc
 test -x /usr/bin/qemu-system-x86_64
 test -x /usr/bin/qemu-img
 test -x /usr/sbin/openvcp-agent-native
+# Exercise both packaged drivers in the disposable guest. No disks or KVM.
+mkdir -p /run/openvcp
+install -d -m 0700 -o openvcp-agent -g openvcp-agent /run/openvcp/qmp
+su openvcp-agent -s /bin/sh -c '
+    set -eu
+    umask 077
+    qemu-system-x86_64 -machine none,accel=tcg -S -nodefaults -display none \
+        -monitor none -nic none -qmp unix:/run/openvcp/qmp/probe.sock,server=on,wait=off &
+    pid=$!
+    trap "kill $pid 2>/dev/null || true" EXIT
+    for i in $(seq 1 20); do
+        test -S /run/openvcp/qmp/probe.sock && break
+        kill -0 "$pid"
+        sleep 1
+    done
+    state=$(ovc machine status probe)
+    case "$state" in prelaunch|paused) echo "Openvcp machine $state" ;; *) exit 1 ;; esac
+'
+# A definition only. Never start a container or map host IDs.
+mkdir /var/lib/openvcp/lxc/probe
+echo "lxc.uts.name = probe" > /var/lib/openvcp/lxc/probe/config
+test "$(ovc container status probe)" = stopped
+echo "Openvcp runtime checks passed"
 install -d -o postgres -g postgres -m 0755 /run/postgresql
 export PGHOST=/run/postgresql PGDATA=/run/postgresql/data
 su postgres -s /bin/sh -c '

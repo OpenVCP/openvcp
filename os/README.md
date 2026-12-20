@@ -46,3 +46,5 @@ Antes de instalar em disco, testar o initramfs persistente, BIOS/UEFI e recupera
 ## CLI versionada
 
 Use `git submodule update --init cli/openvcp-cli` com acesso a OpenVCP/ovc. A CI consegue reconstruir a primeira revisão da separação pelo histórico local e confere os hashes em os/alpine/ovc-bootstrap.sha256. Antes de trocar essa revisão, configure OVC_READ_TOKEN no Actions com leitura de conteúdo apenas em OpenVCP/ovc.
+
+O boot de laboratório monta cgroups v2 e exige cpu, memory e pids. Dentro do ramdisk, o usuário openvcp-agent inicia um processo de emulação sem discos ou rede e consulta o monitor com `ovc machine status probe`. A CLI também consulta uma definição LXC parada. O marcador `Openvcp runtime checks passed` é obrigatório. Isso valida o empacotamento dos drivers, sem provar aceleração por hardware ou inicialização de um contêiner.
