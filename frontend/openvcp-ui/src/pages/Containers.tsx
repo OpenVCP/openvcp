@@ -203,7 +203,7 @@ export function Containers() {
     <div>
       <PageHeader
         title="Containers"
-        subtitle="Linux containers managed by OpenVCP"
+        subtitle="Linux containers managed by Openvcp"
         actions={
           <Space size={8}>
             <Button size="small" icon={<ReloadOutlined />} onClick={() => invalidate()}>Refresh</Button>
@@ -222,7 +222,7 @@ export function Containers() {
             emptyText: error ? (
               <EmptyState title="Not available" description="The /instances endpoint is not implemented yet (NOT_IMPLEMENTED)." />
             ) : (
-              <EmptyState title="No containers" description={`OpenVCP containers (e.g. ${ecosystem}) will appear here.`} />
+              <EmptyState title="No containers" description={`Openvcp containers (e.g. ${ecosystem}) will appear here.`} />
             ),
           }}
         />

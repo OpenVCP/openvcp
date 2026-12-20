@@ -67,7 +67,7 @@ export function Quotas() {
     <div>
       <PageHeader
         title="Quotas"
-        subtitle="Allocated vs used resources per virtual data center"
+        subtitle="Allocated vs used resources per tenant data center"
         actions={<Button size="small" icon={<ReloadOutlined />} onClick={() => queryClient.invalidateQueries({ queryKey: ['quotas'] })}>Refresh</Button>}
       />
       <Card>

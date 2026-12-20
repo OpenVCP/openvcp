@@ -252,7 +252,7 @@ export function ProtectionRepositories() {
         <Card size="small" title={
           <Space size={8}>
             <FolderOpenOutlined style={{ color: 'var(--ovcp-primary)' }} />
-            <span>OpenVCP Backup Store</span>
+            <span>Openvcp Backup Store</span>
           </Space>
         } style={{ marginBottom: 12 }}>
           {storeData.map((s) => {

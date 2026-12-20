@@ -66,7 +66,7 @@ export function Images() {
           options={[
             { value: 'all', label: 'All' },
             { value: 'container', label: 'Containers' },
-            { value: 'virtual-machine', label: 'Virtual Machines' },
+            { value: 'virtual-machine', label: 'Machines' },
           ]}
           style={{ marginBottom: 16 }}
         />
@@ -81,7 +81,7 @@ export function Images() {
             emptyText: error ? (
               <EmptyState title="Not available" description="The /images endpoint returned an error." />
             ) : (
-              <EmptyState title="No images" description="No OS images are available in the Incus image store." />
+              <EmptyState title="No images" description="No OS images are available in the Openvcp image store." />
             ),
           }}
         />

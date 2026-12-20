@@ -24,8 +24,8 @@ export function Login() {
     <div className="login-page">
       <div className="login-box">
         <div className="login-brand">
-          <img src="/logo_openvcp.png" alt="OpenVCP" className="login-brand-logo" />
-          <span className="login-brand-name">OpenVCP</span>
+          <img src="/logo_openvcp.png" alt="Openvcp" className="login-brand-logo" />
+          <span className="login-brand-name">Openvcp</span>
         </div>
 
         <Form onFinish={onFinish} layout="vertical" className="login-form" requiredMark={false}>

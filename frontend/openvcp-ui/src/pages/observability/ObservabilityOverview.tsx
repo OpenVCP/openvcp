@@ -156,7 +156,7 @@ function InstanceTables() {
         }}
         columns={[
           { title: 'Instance', dataIndex: 'name', key: 'name' },
-          { title: 'Type', dataIndex: 'type', key: 'type', width: 110, render: (t: string) => <Tag color={t === 'virtual-machine' ? 'blue' : 'green'}>{t === 'virtual-machine' ? 'VM' : 'LXC'}</Tag> },
+          { title: 'Type', dataIndex: 'type', key: 'type', width: 110, render: (t: string) => <Tag color={t === 'virtual-machine' ? 'blue' : 'green'}>{t === 'virtual-machine' ? 'VM' : 'Container'}</Tag> },
           { title: 'Status', dataIndex: 'status', key: 'status', width: 110, render: (s: string) => <Tag color={s === 'Running' ? 'success' : 'error'}>{s}</Tag> },
           { title: 'CPU (%)', dataIndex: 'cpuPct', key: 'cpuPct', width: 130, render: (v: number | null) => (v == null ? '—' : `${v.toFixed(1)}%`) },
           { title: 'Memory (%)', dataIndex: 'memPct', key: 'memPct', width: 140, render: (v: number | null) => (v == null ? '—' : `${v.toFixed(1)}%`) },

@@ -134,7 +134,7 @@ export function Templates() {
     { title: 'Name', dataIndex: 'name', key: 'name', width: 220, render: (n: string, r) => <span><b>{n}</b>{r.alias && r.alias !== n ? <div style={{ fontSize: 11, color: '#888' }}>alias: {r.alias}</div> : null}</span> },
     { title: 'OS', dataIndex: 'os', key: 'os', width: 110, render: (v: string) => v || '—' },
     { title: 'Release', dataIndex: 'release', key: 'release', width: 90, render: (v: string) => v || '—' },
-    { title: 'Type', dataIndex: 'type', key: 'type', width: 80, render: (t: string) => t === 'virtual-machine' ? <Tag color="purple">VM</Tag> : <Tag color="green">LXC</Tag> },
+    { title: 'Type', dataIndex: 'type', key: 'type', width: 80, render: (t: string) => t === 'virtual-machine' ? <Tag color="purple">VM</Tag> : <Tag color="green">Container</Tag> },
     { title: 'Arch', dataIndex: 'architecture', key: 'architecture', width: 80, render: (v: string) => v || '—' },
     { title: 'Size', dataIndex: 'size', key: 'size', width: 90, render: fmtSize },
     { title: 'Auto-update', dataIndex: 'autoUpdate', key: 'autoUpdate', width: 110, render: (v: boolean) => (v ? <Tag color="blue">automatic</Tag> : <Tag>manual</Tag>) },
@@ -200,7 +200,7 @@ export function Templates() {
           type="info"
           showIcon
           message="Supported formats"
-          description="Unified image archives (.tar.xz, .tar.gz, .qcow2, .squashfs) as produced by 'lxc image export'. The file is imported into the local Incus store and can then be used to provision instances."
+          description="Unified image archives (.tar.xz, .tar.gz, .qcow2, .squashfs). The file is imported into the local Openvcp store and can then be used to provision instances."
           style={{ marginBottom: 16 }}
         />
         <Form form={uploadForm} layout="vertical" onFinish={(values) => uploadMutation.mutate(values)}>

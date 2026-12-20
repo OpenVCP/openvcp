@@ -125,7 +125,7 @@ export function Services() {
         <div>
           <h2 style={{ margin: 0 }}>Services</h2>
           <span style={{ color: '#888' }}>
-Systemd services of the OpenVCP platform, including networking, storage, control plane, compute, routing, and firewall components.
+Openvcp services, including networking, storage, control plane, compute, routing, and firewall components.
 </span>
         </div>
         {hostFilter && (

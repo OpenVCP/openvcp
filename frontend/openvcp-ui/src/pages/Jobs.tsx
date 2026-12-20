@@ -405,7 +405,7 @@ export function Jobs() {
             </Form.Item>
           </Space>
           {targetType === 'instance' && (
-            <Form.Item name="target" label="Instance (LXC)" rules={[{ required: true, message: 'Select the instance to protect' }]}>
+            <Form.Item name="target" label="Container" rules={[{ required: true, message: 'Select the instance to protect' }]}>
               <Select
                 showSearch
                 optionFilterProp="label"

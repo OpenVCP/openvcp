@@ -236,8 +236,8 @@ export function InstanceCreateModal({ open, onClose }: InstanceCreateModalProps)
                 <Form.Item name="type" label="Instance type">
                   <Select
                     options={[
-                      { value: 'container', label: 'Container (LXC)' },
-                      { value: 'virtual-machine', label: 'Virtual Machine (QEMU)' },
+                      { value: 'container', label: 'Openvcp Container' },
+                      { value: 'virtual-machine', label: 'Openvcp Machine' },
                     ]}
                   />
                 </Form.Item>
@@ -333,7 +333,7 @@ export function InstanceCreateModal({ open, onClose }: InstanceCreateModalProps)
             <Typography.Title level={5} style={{ marginTop: 16 }}>Network</Typography.Title>
             <Row gutter={16}>
               <Col span={12}>
-                <Form.Item name="network" label="Network" tooltip="Incus managed network">
+                <Form.Item name="network" label="Network" tooltip="Openvcp managed network">
                   <Select placeholder="Network" options={networkOptions} showSearch allowClear />
                 </Form.Item>
               </Col>
@@ -462,8 +462,8 @@ export function InstanceCreateModal({ open, onClose }: InstanceCreateModalProps)
             <Typography.Title level={5} style={{ marginTop: 8 }}>Raw configuration (advanced)</Typography.Title>
             <Row gutter={16}>
               <Col span={12}>
-                <Form.Item name="rawLxc" label="raw.lxc">
-                  <Input.TextArea rows={2} placeholder="lxc.apparmor.profile=" style={{ fontFamily: 'monospace' }} />
+                <Form.Item name="rawLxc" label="Advanced container configuration">
+                  <Input.TextArea rows={2} placeholder="Container configuration" style={{ fontFamily: 'monospace' }} />
                 </Form.Item>
               </Col>
               <Col span={12}>
@@ -501,7 +501,7 @@ export function InstanceCreateModal({ open, onClose }: InstanceCreateModalProps)
               column={2}
               items={[
                 { key: 'name', label: 'Name', children: <Text strong>{v.name || '—'}</Text> },
-                { key: 'type', label: 'Type', children: v.type === 'virtual-machine' ? 'Virtual Machine' : 'Container' },
+                { key: 'type', label: 'Type', children: v.type === 'virtual-machine' ? 'Machine' : 'Container' },
                 {
                   key: 'image',
                   label: 'Image',

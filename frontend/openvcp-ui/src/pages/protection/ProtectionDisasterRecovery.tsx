@@ -161,7 +161,7 @@ export function ProtectionDisasterRecovery() {
               title: 'Type',
               dataIndex: 'type',
               key: 'type',
-              render: (t: string) => <Tag color={t === 'vm' ? 'purple' : 'cyan'}>{t === 'vm' ? 'Virtual Machine' : 'Container'}</Tag>,
+              render: (t: string) => <Tag color={t === 'vm' ? 'purple' : 'cyan'}>{t === 'vm' ? 'Machine' : 'Container'}</Tag>,
             },
             {
               title: 'Status',

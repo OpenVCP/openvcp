@@ -66,7 +66,7 @@ const menuItems = [
     label: 'Workloads',
     children: [
       { key: '/workloads/containers', label: 'Containers', icon: <ContainerOutlined /> },
-      { key: '/workloads/vms', label: 'Virtual Machines', icon: <ContainerOutlined /> },
+      { key: '/workloads/vms', label: 'Machines', icon: <ContainerOutlined /> },
       { key: '/workloads/images', label: 'Images', icon: <PictureOutlined /> },
       { key: '/workloads/templates', label: 'Templates', icon: <FileTextOutlined /> },
       { key: '/workloads/snapshots', label: 'Snapshots', icon: <FileSyncOutlined /> },
@@ -82,7 +82,7 @@ const menuItems = [
     icon: <AppstoreOutlined />,
     label: 'Resources',
     children: [
-      { key: '/resources/vdcs', label: 'Virtual Data Centers', icon: <AppstoreOutlined /> },
+      { key: '/resources/vdcs', label: 'Tenant Data Centers', icon: <AppstoreOutlined /> },
       { key: '/resources/pools', label: 'Resource Pools', icon: <ClusterOutlined /> },
       { key: '/resources/quotas', label: 'Quotas', icon: <DollarCircleOutlined /> },
       { key: '/resources/compute', label: 'Compute', icon: <EnvironmentOutlined /> },
@@ -301,7 +301,7 @@ export function AppLayout() {
 
   const brand = (
     <Space size={10}>
-      <img src="/logo_openvcp.png" alt="OpenVCP" style={{ height: 30, width: 'auto' }} />
+      <img src="/logo_openvcp.png" alt="Openvcp" style={{ height: 30, width: 'auto' }} />
       <span
         style={{
           fontSize: 18,
@@ -311,7 +311,7 @@ export function AppLayout() {
           whiteSpace: 'nowrap',
         }}
       >
-        OpenVCP
+        Openvcp
       </span>
     </Space>
   )
@@ -456,7 +456,7 @@ export function AppLayout() {
             fontSize: 12,
           }}
         >
-          <span>OpenVCP Administrator</span>
+          <span>Openvcp Administrator</span>
           <span>v1.0.0</span>
         </Footer>
       </Layout>

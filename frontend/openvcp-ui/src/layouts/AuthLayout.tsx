@@ -27,7 +27,7 @@ export function AuthLayout() {
       <Content style={{ maxWidth: 400, width: '100%', padding: 24 }}>
         <Card style={{ boxShadow: '0 4px 20px rgba(0,0,0,0.1)' }}>
           <div style={{ textAlign: 'center', marginBottom: 24 }}>
-            <div style={{ fontSize: 28, fontWeight: 700, color: 'var(--ovcp-primary)', marginBottom: 8 }}>OpenVCP</div>
+            <div style={{ fontSize: 28, fontWeight: 700, color: 'var(--ovcp-primary)', marginBottom: 8 }}>Openvcp</div>
             <div style={{ color: 'var(--ovcp-gray-600)' }}>Sign in to your account</div>
           </div>
           <Form onFinish={onFinish} layout="vertical">
@@ -43,9 +43,6 @@ export function AuthLayout() {
               </Button>
             </Form.Item>
           </Form>
-          <div className="login-footer">
-            Demo: admin@openvcp.local / admin
-          </div>
         </Card>
       </Content>
     </Layout>

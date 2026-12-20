@@ -363,8 +363,8 @@ export function VirtualMachines() {
   return (
     <div>
       <PageHeader
-        title="Virtual Machines"
-        subtitle="Virtual machines managed by OpenVCP"
+        title="Machines"
+        subtitle="Machines managed by Openvcp"
         actions={
           <Space size={8}>
             <Button size="small" icon={<ReloadOutlined />} onClick={() => invalidate()}>Refresh</Button>
@@ -383,14 +383,14 @@ export function VirtualMachines() {
             emptyText: error ? (
               <EmptyState title="Not available" description="The /instances endpoint is not implemented yet (NOT_IMPLEMENTED)." />
             ) : (
-              <EmptyState title="No virtual machines" description="Virtual machines managed by OpenVCP will appear here." />
+              <EmptyState title="No machines" description="Machines managed by Openvcp will appear here." />
             ),
           }}
         />
       </Card>
 
       <Modal
-        title="Create Virtual Machine"
+        title="Create Machine"
         open={createOpen}
         onCancel={() => setCreateOpen(false)}
         onOk={() => form.submit()}

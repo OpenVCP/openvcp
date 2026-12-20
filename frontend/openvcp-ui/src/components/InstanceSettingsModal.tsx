@@ -333,7 +333,7 @@ export function InstanceSettingsModal({ name, onClose }: InstanceSettingsModalPr
       <Typography.Title level={5}>Raw configuration (advanced)</Typography.Title>
       <Row gutter={16}>
         <Col span={6}>
-          <Form.Item name="rawLxc" label="raw.lxc"><Input.TextArea rows={2} style={{ fontFamily: 'monospace' }} /></Form.Item>
+          <Form.Item name="rawLxc" label="Advanced container configuration"><Input.TextArea rows={2} style={{ fontFamily: 'monospace' }} /></Form.Item>
         </Col>
         <Col span={6}>
           <Form.Item name="rawIdmap" label="raw.idmap"><Input.TextArea rows={2} style={{ fontFamily: 'monospace' }} /></Form.Item>

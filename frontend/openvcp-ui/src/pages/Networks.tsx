@@ -565,7 +565,7 @@ export function Networks() {
             <p style={{ color: '#888' }}>
               {editTarget.type === 'physical'
                 ? 'This is a host NIC — the MTU below is applied directly to the interface.'
-                : 'The MTU below is applied to the virtual bridge / allocated segment.'}
+                : 'The MTU below is applied to the bridge / allocated segment.'}
             </p>
             <Form.Item name="mtu" label="MTU" rules={[{ required: true, message: 'Enter MTU' }]}>
               <InputNumber min={576} max={65520} style={{ width: '100%' }} />

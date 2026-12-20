@@ -141,7 +141,7 @@ export function Snapshots() {
     <div>
       <PageHeader
         title="Snapshots"
-        subtitle="Point-in-time snapshots of containers and virtual machines"
+        subtitle="Point-in-time snapshots of containers and machines"
         actions={
           <Space size={8}>
             <Button size="small" icon={<ReloadOutlined />} onClick={() => invalidate()}>Refresh</Button>
@@ -163,7 +163,7 @@ export function Snapshots() {
             onChange={setSelected}
             options={(instances ?? []).map((i) => ({
               value: i.name,
-              label: `${i.name} (${i.type === 'virtual-machine' ? 'VM' : 'LXC'}, ${i.status})`,
+              label: `${i.name} (${i.type === 'virtual-machine' ? 'VM' : 'Container'}, ${i.status})`,
             }))}
           />
           {instance && (

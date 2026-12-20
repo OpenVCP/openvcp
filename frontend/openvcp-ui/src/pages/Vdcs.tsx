@@ -375,7 +375,7 @@ export function Vdcs() {
   const instanceColumns: ColumnType<ProjectInstance>[] = [
     { title: 'Name', dataIndex: 'name', key: 'name', width: 150, render: (n: string) => <b>{n || '—'}</b> },
     { title: 'Status', dataIndex: 'status', key: 'status', width: 100, render: (s: string) => <Tag color={instStatusColors[s] || 'default'}>{s || '—'}</Tag> },
-    { title: 'Type', dataIndex: 'type', key: 'type', width: 100, render: (t: string) => t === 'virtual-machine' ? <Tag color="purple">VM</Tag> : <Tag color="green">LXC</Tag> },
+    { title: 'Type', dataIndex: 'type', key: 'type', width: 100, render: (t: string) => t === 'virtual-machine' ? <Tag color="purple">VM</Tag> : <Tag color="green">Container</Tag> },
     { title: 'CPU', dataIndex: 'cpu', key: 'cpu', width: 70, render: (c: number) => `${c} vCPU` },
     { title: 'Memory', dataIndex: 'memory', key: 'memory', width: 100, render: (m: number) => m > 0 ? `${(m / 1024 / 1024).toFixed(0)} MiB` : '—' },
     { title: 'IP', dataIndex: 'ip', key: 'ip', width: 130, render: (v: string) => v || '—' },
@@ -413,7 +413,7 @@ export function Vdcs() {
   return (
     <div>
       <PageHeader
-        title="Virtual Data Centers"
+        title="Tenant Data Centers"
         subtitle="Resource pools and quotas per tenant"
         actions={
           <Space size={8}>
@@ -433,7 +433,7 @@ export function Vdcs() {
             emptyText: error ? (
               <EmptyState title="Not available" description="The /vdcs endpoint is not implemented yet (NOT_IMPLEMENTED)." />
             ) : (
-              <EmptyState title="No VDCs" description="Virtual Data Centers will appear here." />
+              <EmptyState title="No VDCs" description="Tenant Data Centers will appear here." />
             ),
           }}
         />
@@ -519,7 +519,7 @@ export function Vdcs() {
                 </Button>
               ) : (
                 <Popconfirm
-                  title="Delete this Incus project?"
+                  title="Delete this Openvcp project?"
                   description="Networks and instances in it will be removed."
                   onConfirm={() => deprovisionMutation.mutate()}
                 >
@@ -561,27 +561,27 @@ export function Vdcs() {
                     </div>
                     <div>
                       <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: 12, color: 'var(--ovcp-text-secondary)', marginBottom: 2 }}>
-                        <span>Virtual networks — {us.networks.used} / {us.networks.allocated}</span>
+                        <span>Networks — {us.networks.used} / {us.networks.allocated}</span>
                         <span>{pct(us.networks.used, us.networks.allocated)}%</span>
                       </div>
                       <Progress percent={pct(us.networks.used, us.networks.allocated)} size="small" status={pct(us.networks.used, us.networks.allocated) >= 90 ? 'exception' : 'normal'} strokeColor="var(--ovcp-success)" />
                     </div>
                     <div style={{ fontSize: 12, color: 'var(--ovcp-text-secondary)' }}>
-                      Workloads: <Tag color="green">{us.containers} LXC</Tag><Tag color="purple">{us.vms} VM</Tag>
+                      Workloads: <Tag color="green">{us.containers} containers</Tag><Tag color="purple">{us.vms} VM</Tag>
                     </div>
                   </Space>
                 </Card>
 
                 <Card
                   size="small"
-                  title="RT — Virtual Router (FRR edge)"
+                  title="RT — Router (FRR edge)"
                   style={{ marginBottom: 16 }}
                   extra={<Tag color={rtInstance ? (rtInstance.status === 'running' ? 'success' : 'warning') : 'default'}>{rtInstance ? rtInstance.status : 'not provisioned'}</Tag>}
                 >
                   {rtInstance ? (
                     <Space direction="vertical" size={4}>
                       <span>
-                        <b>{rtInstance.name}</b> — handles routing/NAT for the VDC virtual networks via FRR.
+                        <b>{rtInstance.name}</b> — handles routing/NAT for the VDC networks via FRR.
                       </span>
                       {rtInstance.ip && <span style={{ color: 'var(--ovcp-text-secondary)' }}>Management IP: {rtInstance.ip}</span>}
                     </Space>
@@ -591,7 +591,7 @@ export function Vdcs() {
                         type="info"
                         showIcon
                         message="This VDC is isolated from the host's physical networks."
-                        description="Tenants only ever see this virtual router and their own virtual networks. Provision the RT router to give the VDC external connectivity (proxy/NAT through FRR)."
+                        description="Tenants only ever see this router and their own networks. Provision the RT router to give the VDC external connectivity (proxy/NAT through FRR)."
                       />
                       <Button type="primary" size="small" icon={<GlobalOutlined />} loading={routerMutation.isPending} onClick={() => routerMutation.mutate()}>
                         Provision RT Router
@@ -617,7 +617,7 @@ export function Vdcs() {
                         rowKey="id"
                         size="small"
                         pagination={{ pageSize: 10 }}
-                        locale={{ emptyText: <EmptyState title="No instances" description="Provision the project and create a VM or LXC inside it." /> }}
+                        locale={{ emptyText: <EmptyState title="No instances" description="Provision the project and create a machine or container inside it." /> }}
                       />
                       <Divider style={{ margin: '12px 0' }} />
                       <Button type="primary" icon={<PlusOutlined />} disabled={!provisioned} onClick={() => { instForm.resetFields(); setInstModalOpen(true) }}>
@@ -628,7 +628,7 @@ export function Vdcs() {
                 },
                 {
                   key: 'networks',
-                  label: <Space><ApartmentOutlined /> Virtual Networks ({projectNetworks.data?.length ?? 0})</Space>,
+                  label: <Space><ApartmentOutlined /> Networks ({projectNetworks.data?.length ?? 0})</Space>,
                   children: (
                     <>
                       <Table
@@ -638,18 +638,18 @@ export function Vdcs() {
                         rowKey="id"
                         size="small"
                         pagination={{ pageSize: 10 }}
-                        locale={{ emptyText: <EmptyState title="No virtual networks" description="Provision the project and create a virtual network for its instances." /> }}
+                        locale={{ emptyText: <EmptyState title="No networks" description="Provision the project and create a network for its instances." /> }}
                       />
                       <Divider style={{ margin: '12px 0' }} />
                       <Alert
                         type="info"
                         showIcon
-                        message="Isolated virtual networks — physical networks are never exposed to this tenant"
+                        message="Isolated networks — physical networks are never exposed to this tenant"
                         description="These networks are isolated within the VDC project and provide their own L3 subnet, gateway and DHCP. External connectivity is handled exclusively by the RT router."
                         style={{ marginBottom: 12 }}
                       />
                       <Button type="primary" icon={<PlusOutlined />} disabled={!provisioned} onClick={() => { netForm.resetFields(); setNetModalOpen(true) }}>
-                        Create Virtual Network
+                        Create Network
                       </Button>
                     </>
                   ),
@@ -661,7 +661,7 @@ export function Vdcs() {
       </Drawer>
 
       <Modal
-        title={`Create Virtual Network — ${manageVdc?.name ?? ''}`}
+        title={`Create Network — ${manageVdc?.name ?? ''}`}
         open={netModalOpen}
         onCancel={() => setNetModalOpen(false)}
         onOk={() => netForm.submit()}
@@ -730,7 +730,7 @@ export function Vdcs() {
           </Form.Item>
           <Space size={12} style={{ display: 'flex' }}>
             <Form.Item name="type" label="Type" initialValue="container" style={{ flex: 1 }}>
-              <Select options={[{ value: 'container', label: 'Container (LXC)' }, { value: 'virtual-machine', label: 'Virtual Machine (VM)' }]} />
+              <Select options={[{ value: 'container', label: 'Openvcp Container' }, { value: 'virtual-machine', label: 'Openvcp Machine' }]} />
             </Form.Item>
             <Form.Item name="cpu" label="vCPU" style={{ flex: 1 }}>
               <InputNumber min={1} placeholder="1" style={{ width: '100%' }} />

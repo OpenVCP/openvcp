@@ -22,7 +22,7 @@ export class ErrorBoundary extends Component<Props, State> {
 
   componentDidCatch(error: Error, info: ErrorInfo) {
     // eslint-disable-next-line no-console
-    console.error('OpenVCP UI crashed:', error, info.componentStack)
+    console.error('Openvcp UI crashed:', error, info.componentStack)
   }
 
   render() {

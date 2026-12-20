@@ -145,7 +145,7 @@ export function Hosts() {
     <div>
       <PageHeader
         title="Hosts"
-        subtitle="Compute hosts managed by OpenVCP"
+        subtitle="Compute hosts managed by Openvcp"
         actions={
           <Space size={8}>
             <Button size="small" icon={<ReloadOutlined />} onClick={() => invalidate()}>Refresh</Button>

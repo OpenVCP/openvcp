@@ -63,7 +63,7 @@ export function Migrations() {
       dataIndex: 'type',
       key: 'type',
       width: 150,
-      render: (t: string) => <Tag color={t === 'virtual-machine' ? 'purple' : 'cyan'}>{t === 'virtual-machine' ? 'Virtual Machine' : 'Container'}</Tag>,
+      render: (t: string) => <Tag color={t === 'virtual-machine' ? 'purple' : 'cyan'}>{t === 'virtual-machine' ? 'Machine' : 'Container'}</Tag>,
     },
     {
       title: 'Status',

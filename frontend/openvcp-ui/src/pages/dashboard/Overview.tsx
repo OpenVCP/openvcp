@@ -81,7 +81,7 @@ export function Overview() {
   const shortcuts = [
     { label: 'Hosts', icon: <CloudServerOutlined />, path: '/infrastructure/hosts' },
     { label: 'Containers', icon: <ContainerOutlined />, path: '/workloads/containers' },
-    { label: 'Virtual Machines', icon: <AppstoreOutlined />, path: '/workloads/vms' },
+    { label: 'Machines', icon: <AppstoreOutlined />, path: '/workloads/vms' },
     { label: 'Tasks', icon: <ProjectOutlined />, path: '/operations/tasks' },
     { label: 'Backups', icon: <SafetyOutlined />, path: '/protection/backups' },
   ]
@@ -105,7 +105,7 @@ export function Overview() {
           <StatCard title="Hosts" value={stats?.hosts?.total ?? '—'} icon={<DatabaseOutlined />} color="var(--ovcp-primary)" sub={stats ? `Healthy: ${stats.hosts.healthy}` : undefined} onClick={() => navigate('/infrastructure/hosts')} />
         </Col>
         <Col xs={24} sm={12} lg={6}>
-          <StatCard title="Virtual Machines" value={stats?.vms?.total ?? '—'} icon={<ContainerOutlined />} color="var(--ovcp-success)" sub={stats ? `Running: ${stats.vms.running}` : undefined} onClick={() => navigate('/workloads/vms')} />
+          <StatCard title="Machines" value={stats?.vms?.total ?? '—'} icon={<ContainerOutlined />} color="var(--ovcp-success)" sub={stats ? `Running: ${stats.vms.running}` : undefined} onClick={() => navigate('/workloads/vms')} />
         </Col>
         <Col xs={24} sm={12} lg={6}>
           <StatCard title="Containers" value={stats?.containers?.total ?? '—'} icon={<ContainerOutlined />} color="var(--ovcp-info)" sub={stats ? `Running: ${stats.containers.running}` : undefined} onClick={() => navigate('/workloads/containers')} />
@@ -128,7 +128,7 @@ export function Overview() {
       <Card size="small" title="System Health" style={{ marginTop: 12 }}>
         <Row gutter={16}>
           <Col span={12}>
-            <Statistic title="OpenVCP Manager" value={healthLabel(managerStatus)} valueStyle={{ color: healthColor(managerStatus), fontSize: 18 }} />
+            <Statistic title="Openvcp Manager" value={healthLabel(managerStatus)} valueStyle={{ color: healthColor(managerStatus), fontSize: 18 }} />
           </Col>
           <Col span={12}>
             <Statistic title="Database" value={healthLabel(dbStatus)} valueStyle={{ color: healthColor(dbStatus), fontSize: 18 }} />
