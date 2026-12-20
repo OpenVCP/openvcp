@@ -2,6 +2,7 @@
 mod disks;
 mod fabric;
 mod metrics;
+mod services;
 mod workload;
 use std::fs;
 use std::io;
@@ -165,9 +166,32 @@ fn main() -> ExitCode {
             Err(_) => ExitCode::FAILURE,
         };
     }
+    if args == ["services"] {
+        return match services::inventory() {
+            Ok(data) => {
+                println!("{data}");
+                ExitCode::SUCCESS
+            }
+            Err(_) => ExitCode::FAILURE,
+        };
+    }
+    if let [cmd, name, operation] = args.as_slice() {
+        if cmd == "service-action" {
+            return match services::action(
+                name.to_str().unwrap_or_default(),
+                operation.to_str().unwrap_or_default(),
+            ) {
+                Ok(data) => {
+                    println!("{data}");
+                    ExitCode::SUCCESS
+                }
+                Err(_) => ExitCode::FAILURE,
+            };
+        }
+    }
     if args != ["preflight"] {
         eprintln!(
-            "usage: openvcp-engine preflight|metrics|metrics-json|disks|pool-resources <name>|status <machine|container> <name>"
+            "usage: openvcp-engine preflight|metrics|metrics-json|services|service-action <name> <action>|disks|pool-resources <name>|status <machine|container> <name>"
         );
         return ExitCode::from(2);
     }

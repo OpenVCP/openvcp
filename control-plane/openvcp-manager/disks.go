@@ -31,6 +31,23 @@ func localPoolResources(parent context.Context, name string) (json.RawMessage, e
 	return cmd.Output()
 }
 
+func localServices(parent context.Context) (json.RawMessage, error) {
+	return localEngineCommand(parent, "services")
+}
+
+func localService(parent context.Context, name, operation string) (json.RawMessage, error) {
+	return localEngineCommand(parent, "service-action", name, operation)
+}
+
+func localEngineCommand(parent context.Context, args ...string) (json.RawMessage, error) {
+	ctx, cancel := context.WithTimeout(parent, 10*time.Second)
+	defer cancel()
+	cmd := exec.CommandContext(ctx, "/usr/libexec/openvcp/openvcp-engine", args...)
+	cmd.Env = []string{"LC_ALL=C"}
+	cmd.WaitDelay = time.Second
+	return cmd.Output()
+}
+
 func localInventory(parent context.Context, kind string) (json.RawMessage, error) {
 	switch kind {
 	case "disks", "networks", "interfaces", "pools", "routes", "metrics-json":

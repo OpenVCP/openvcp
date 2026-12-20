@@ -599,6 +599,37 @@ paths:
         '401': {description: Sessão inválida}
         '403': {description: Requer ADMIN}
         '503': {description: Pool indisponível}
+  /api/v1/services:
+    get:
+      operationId: listServices
+      description: Serviços OpenVCP inventariados pelo Engine Rust usando OpenRC.
+      security: [{bearer: []}]
+      responses:
+        '200':
+          description: Serviços do appliance
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                properties:
+                  data: {type: array, items: {$ref: '#/components/schemas/Service'}}
+        '401': {description: Sessão inválida}
+        '403': {description: Requer ADMIN}
+        '503': {description: OpenRC indisponível}
+  /api/v1/services/{name}/{action}:
+    post:
+      operationId: controlService
+      description: Executa ação OpenRC em serviço allowlisted e registra auditoria.
+      security: [{bearer: []}]
+      parameters:
+        - {name: name, in: path, required: true, schema: {type: string}}
+        - {name: action, in: path, required: true, schema: {type: string, enum: [start, stop, restart, reload]}}
+      responses:
+        '200': {description: Ação executada}
+        '401': {description: Sessão inválida}
+        '403': {description: Requer ADMIN}
+        '503': {description: OpenRC indisponível ou ação falhou}
 components:
   securitySchemes:
     bearer: {type: http, scheme: bearer, bearerFormat: JWT}
@@ -686,6 +717,16 @@ components:
         usedBytes: {type: integer, minimum: 0, format: int64}
         inodesTotal: {type: integer, nullable: true, format: int64}
         inodesUsed: {type: integer, nullable: true, format: int64}
+    Service:
+      type: object
+      required: [id, name, component, active, enabled, result]
+      properties:
+        id: {type: string}
+        name: {type: string}
+        component: {type: string}
+        active: {type: string}
+        enabled: {type: string}
+        result: {type: string}
     FabricCreateResult:
       type: object
       required: [name, status, driver]

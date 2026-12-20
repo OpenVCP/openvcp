@@ -33,6 +33,10 @@
   publica `/api/v1/storage-pools/{name}/resources`. `StoragePoolController.java`
   ainda não foi removido porque NFS, Ceph, update e metadados persistentes
   continuam sem paridade nativa.
+- Sétimo lote: o Engine Rust ganhou inventário e ações OpenRC com allowlist;
+  o Manager Go adicionou `/api/v1/services` com auditoria. Depois dos testes,
+  `ServicesController.java` foi removido por depender de `systemctl`, que não
+  é requisito do OpenVCP Alpine.
 - A matriz completa da retirada Java está em [java-migration.md](java-migration.md).
   DHCP/DNS/NAT/VLAN/bond/VXLAN/OVS/OVN e mutações destrutivas de disco continuam
   explicitamente fora do escopo nativo até haver paridade testada.

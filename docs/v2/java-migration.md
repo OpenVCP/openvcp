@@ -24,6 +24,7 @@ de compatibilidade até que cada rota tenha uma implementação nativa testada.
 | `GET /api/v1/memory` | Engine Rust `metrics-json` + API Go | IMPLEMENTED; controller Java removido |
 | `GET /api/v1/compute` | Engine Rust `metrics-json` + API Go | IMPLEMENTED; controller Java removido |
 | `GET /api/v1/storage-pools/{name}/resources` | Engine Rust `pool-resources` + API Go | IMPLEMENTED para pools locais; StoragePool Java ainda preservado |
+| `GET/POST /api/v1/services` | Engine Rust OpenRC + API Go | IMPLEMENTED; controller Java removido |
 
 ## Fronteira de segurança
 
@@ -82,3 +83,6 @@ Loopback é recusado. O papel SQL aceita apenas os alvos e resultados previstos.
   `pool-resources`; a rota Go é compatível com `/resources`. `StoragePoolController.java`
   continua presente porque criação/update, NFS, Ceph e metadados persistentes
   ainda não possuem paridade nativa completa.
+- `ServicesController.java` foi removido somente após o módulo Rust `services`
+  substituir `systemctl` por OpenRC, limitar serviços e ações por allowlist e
+  integrar auditoria no Manager Go. O serviço Java era incompatível com Alpine.

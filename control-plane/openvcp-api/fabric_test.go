@@ -262,3 +262,27 @@ func TestStorageResourcesGate(t *testing.T) {
 		t.Fatalf("%d %s", w.Code, w.Body.String())
 	}
 }
+
+func TestServiceActionAuditsAndUsesRustCallback(t *testing.T) {
+	var events []string
+	f := new(fixture)
+	handler := WithFabric(f, f, nil, nil, Fabric{
+		Service: func(_ context.Context, name, action string) (json.RawMessage, error) {
+			if name != "openvcp-agent" || action != "restart" {
+				t.Fatal(name, action)
+			}
+			return json.RawMessage(`{"active":"active"}`), nil
+		},
+		Audit: func(_ context.Context, _ Scope, action, name, result string) error {
+			events = append(events, action+" "+name+" "+result)
+			return nil
+		},
+	})
+	req := httptest.NewRequest("POST", "/api/v1/services/openvcp-agent/restart", nil)
+	req.Header.Set("Authorization", "Bearer valid")
+	w := httptest.NewRecorder()
+	handler.ServeHTTP(w, req)
+	if w.Code != 200 || !strings.Contains(w.Body.String(), `"active":"active"`) || strings.Join(events, "|") != "service.restart openvcp-agent requested|service.restart openvcp-agent updated" {
+		t.Fatalf("%d %s %v", w.Code, w.Body.String(), events)
+	}
+}

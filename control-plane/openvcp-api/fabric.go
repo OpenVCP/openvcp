@@ -14,10 +14,58 @@ type Fabric struct {
 	Inventory func(context.Context, string) (json.RawMessage, error)
 	Metrics   func(context.Context) (json.RawMessage, error)
 	Resources func(context.Context, string) (json.RawMessage, error)
+	Services  func(context.Context) (json.RawMessage, error)
+	Service   func(context.Context, string, string) (json.RawMessage, error)
 	Create    func(context.Context, string, string) string
 	Delete    func(context.Context, string, string) string
 	Update    func(context.Context, string, string, string) string
 	Audit     func(context.Context, Scope, string, string, string) error
+}
+
+func (f Fabric) serviceList() func(http.ResponseWriter, *http.Request, Scope) {
+	return func(w http.ResponseWriter, r *http.Request, _ Scope) {
+		if f.Services == nil {
+			unavailable(w)
+			return
+		}
+		payload, err := f.Services(r.Context())
+		if err != nil || !json.Valid(payload) {
+			unavailable(w)
+			return
+		}
+		reply(w, 200, payload)
+	}
+}
+
+func (f Fabric) serviceAction() func(http.ResponseWriter, *http.Request, Scope) {
+	return func(w http.ResponseWriter, r *http.Request, s Scope) {
+		if f.Service == nil {
+			unavailable(w)
+			return
+		}
+		name, operation := r.PathValue("name"), r.PathValue("action")
+		if f.Audit != nil {
+			if err := f.Audit(r.Context(), s, "service."+operation, name, "requested"); err != nil {
+				unavailable(w)
+				return
+			}
+		}
+		payload, err := f.Service(r.Context(), name, operation)
+		if err != nil || !json.Valid(payload) {
+			if f.Audit != nil {
+				_ = f.Audit(context.WithoutCancel(r.Context()), s, "service."+operation, name, "failed")
+			}
+			reply(w, 503, map[string]string{"detail": "OpenRC operation failed"})
+			return
+		}
+		if f.Audit != nil {
+			if err := f.Audit(context.WithoutCancel(r.Context()), s, "service."+operation, name, "updated"); err != nil {
+				reply(w, 503, map[string]string{"detail": "service changed but audit failed"})
+				return
+			}
+		}
+		reply(w, 200, payload)
+	}
 }
 
 func (f Fabric) resources() func(http.ResponseWriter, *http.Request, Scope) {
