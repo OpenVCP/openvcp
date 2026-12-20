@@ -20,10 +20,26 @@ type Fabric struct {
 	Package          func(context.Context, string) (json.RawMessage, error)
 	PackageAction    func(context.Context, string, string) (json.RawMessage, error)
 	PackageUpdateAll func(context.Context) (json.RawMessage, error)
+	System           func(context.Context) (json.RawMessage, error)
 	Create           func(context.Context, string, string) string
 	Delete           func(context.Context, string, string) string
 	Update           func(context.Context, string, string, string) string
 	Audit            func(context.Context, Scope, string, string, string) error
+}
+
+func (f Fabric) systemInfo() func(http.ResponseWriter, *http.Request, Scope) {
+	return func(w http.ResponseWriter, r *http.Request, _ Scope) {
+		if f.System == nil {
+			unavailable(w)
+			return
+		}
+		payload, err := f.System(r.Context())
+		if err != nil || !json.Valid(payload) {
+			unavailable(w)
+			return
+		}
+		reply(w, 200, payload)
+	}
 }
 
 func (f Fabric) packageList() func(http.ResponseWriter, *http.Request, Scope) {

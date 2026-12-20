@@ -661,6 +661,20 @@ paths:
         '401': {description: Sessão inválida}
         '403': {description: Requer ADMIN}
         '503': {description: APK indisponível}
+  /api/v1/system:
+    get:
+      operationId: getNativeSystem
+      description: Inventário do host Alpine coletado pelo Engine Rust a partir de procfs.
+      security: [{bearer: []}]
+      responses:
+        '200':
+          description: Estado do sistema
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/NativeSystem'}
+        '401': {description: Sessão inválida}
+        '403': {description: Requer ADMIN}
+        '503': {description: Engine indisponível}
 components:
   securitySchemes:
     bearer: {type: http, scheme: bearer, bearerFormat: JWT}
@@ -766,6 +780,19 @@ components:
         version: {type: string}
         arch: {type: string}
         summary: {type: string}
+    NativeSystem:
+      type: object
+      required: [hostname, kernel, machine, cpuCores, load1, memTotal, memUsed, memFree]
+      properties:
+        hostname: {type: string}
+        kernel: {type: string}
+        machine: {type: string}
+        cpuCores: {type: integer, minimum: 1}
+        load1: {type: number, minimum: 0}
+        memTotal: {type: integer, minimum: 1, format: int64}
+        memUsed: {type: integer, minimum: 0, format: int64}
+        memFree: {type: integer, minimum: 0, format: int64}
+        uptimeSeconds: {type: number, nullable: true}
     FabricCreateResult:
       type: object
       required: [name, status, driver]

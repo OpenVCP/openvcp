@@ -26,6 +26,7 @@ de compatibilidade até que cada rota tenha uma implementação nativa testada.
 | `GET /api/v1/storage-pools/{name}/resources` | Engine Rust `pool-resources` + API Go | IMPLEMENTED para pools locais; StoragePool Java ainda preservado |
 | `GET/POST /api/v1/services` | Engine Rust OpenRC + API Go | IMPLEMENTED; controller Java removido |
 | `GET/POST/DELETE /api/v1/packages[/{name}]` | Engine Rust APK + API Go | IMPLEMENTED; controller Java removido |
+| `GET /api/v1/system` | Engine Rust procfs + API Go | IMPLEMENTED somente leitura; System Java ainda preservado |
 
 ## Fronteira de segurança
 
@@ -91,3 +92,7 @@ Loopback é recusado. O papel SQL aceita apenas os alvos e resultados previstos.
   `package-action`, `package-update-all`). A API exige `confirm: true`, valida
   nomes e registra auditoria antes/depois. `PackagesController.java` foi
   removido após os testes do contrato Alpine.
+- O Engine Rust agora expõe o inventário `/system` (hostname, kernel, CPU,
+  carga, memória e uptime) sem `bash`, `systemctl` ou `hostnamectl`. As
+  mutações de hostname, timezone, sysctl, processos e sinais ainda precisam
+  de implementação Rust auditada antes da remoção de `SystemController.java`.

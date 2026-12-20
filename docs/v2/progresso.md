@@ -40,6 +40,9 @@
 - Oitavo lote: o Engine Rust passou a inventariar, detalhar, instalar, remover
   e atualizar pacotes através do APK, com confirmação, auditoria e rotas Go.
   `PackagesController.java` foi removido após a validação do contrato.
+- Nono lote: o Engine Rust passou a fornecer inventário de sistema Alpine via
+  procfs, exposto em `/api/v1/system`. As mutações do `SystemController.java`
+  continuam preservadas até serem substituídas e auditadas em Rust.
 - A matriz completa da retirada Java está em [java-migration.md](java-migration.md).
   DHCP/DNS/NAT/VLAN/bond/VXLAN/OVS/OVN e mutações destrutivas de disco continuam
   explicitamente fora do escopo nativo até haver paridade testada.

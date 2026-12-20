@@ -1,0 +1,82 @@
+//! Read-only Alpine/Linux host inventory from procfs and uname.
+use serde_json::{json, Value};
+use std::{fs, io, path::Path, process::Command};
+
+fn read(root: &Path, path: &str) -> io::Result<String> {
+    fs::read_to_string(root.join(path))
+}
+fn memory(text: &str, key: &str) -> io::Result<u64> {
+    let value = text
+        .lines()
+        .find_map(|line| line.strip_prefix(key))
+        .and_then(|line| line.split_whitespace().next())
+        .and_then(|v| v.parse::<u64>().ok())
+        .ok_or_else(|| io::Error::new(io::ErrorKind::InvalidData, "invalid meminfo"))?;
+    Ok(value.saturating_mul(1024))
+}
+pub fn collect(root: &Path) -> io::Result<Value> {
+    let hostname = read(root, "etc/hostname")
+        .or_else(|_| read(root, "proc/sys/kernel/hostname"))?
+        .trim()
+        .to_owned();
+    let mem = read(root, "proc/meminfo")?;
+    let total = memory(&mem, "MemTotal:")?;
+    let available = memory(&mem, "MemAvailable:")?;
+    let load1 = read(root, "proc/loadavg")?
+        .split_whitespace()
+        .next()
+        .and_then(|v| v.parse::<f64>().ok())
+        .ok_or_else(|| io::Error::new(io::ErrorKind::InvalidData, "invalid loadavg"))?;
+    let cpu_cores = read(root, "proc/stat")?
+        .lines()
+        .filter_map(|line| {
+            line.split_whitespace()
+                .next()?
+                .strip_prefix("cpu")?
+                .parse::<u32>()
+                .ok()
+        })
+        .count();
+    if hostname.is_empty() || cpu_cores == 0 || !load1.is_finite() {
+        return Err(io::Error::new(
+            io::ErrorKind::InvalidData,
+            "invalid host inventory",
+        ));
+    }
+    let kernel = Command::new("uname")
+        .arg("-r")
+        .output()
+        .ok()
+        .and_then(|o| String::from_utf8(o.stdout).ok())
+        .unwrap_or_default()
+        .trim()
+        .to_owned();
+    Ok(
+        json!({"hostname":hostname,"kernel":kernel,"machine":"x86_64","cpuCores":cpu_cores,"load1":load1,"memTotal":total,"memUsed":total.saturating_sub(available),"memFree":available,"uptimeSeconds":read(root,"proc/uptime").ok().and_then(|v| v.split_whitespace().next().and_then(|x| x.parse::<f64>().ok()))}),
+    )
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    #[test]
+    fn reads_alpine_style_procfs_without_fake_values() -> io::Result<()> {
+        let root = std::env::temp_dir().join(format!("openvcp-system-{}", std::process::id()));
+        fs::create_dir_all(root.join("proc/sys/kernel"))?;
+        fs::create_dir_all(root.join("proc"))?;
+        fs::create_dir_all(root.join("etc"))?;
+        fs::write(root.join("etc/hostname"), "openvcp\n")?;
+        fs::write(
+            root.join("proc/meminfo"),
+            "MemTotal: 8 kB\nMemAvailable: 3 kB\n",
+        )?;
+        fs::write(root.join("proc/loadavg"), "0.25 0 0\n")?;
+        fs::write(root.join("proc/stat"), "cpu 1\ncpu0 2\ncpu1 3\n")?;
+        fs::write(root.join("proc/uptime"), "12.5 1\n")?;
+        let value = collect(&root)?;
+        assert_eq!(value["hostname"], "openvcp");
+        assert_eq!(value["cpuCores"], 2);
+        assert_eq!(value["memTotal"], 8192);
+        fs::remove_dir_all(root)
+    }
+}
