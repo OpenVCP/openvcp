@@ -1,5 +1,5 @@
 diff --git a/cmd/ovc/main.go b/cmd/ovc/main.go
-index eccf7c1..18357b1 100644
+index eccf7c1..fdf3091 100644
 --- a/cmd/ovc/main.go
 +++ b/cmd/ovc/main.go
 @@ -15,0 +16 @@ import (
@@ -7,16 +7,21 @@ index eccf7c1..18357b1 100644
 @@ -28,0 +30,2 @@ const help = `Openvcp — ovc
 +  ovc machine create NAME IMAGE VCPUS MEMORY_MIB
 +  ovc machine start NAME              (foreground)
-@@ -29,0 +33,3 @@ const help = `Openvcp — ovc
+@@ -29,0 +33,5 @@ const help = `Openvcp — ovc
 +  ovc machine pause NAME
 +  ovc machine resume NAME
 +  ovc machine shutdown NAME           (ACPI request)
-@@ -68,0 +75 @@ func main() {
++  ovc container create NAME           (pre-provisioned rootfs)
++  ovc container start NAME
+@@ -30,0 +39,2 @@ const help = `Openvcp — ovc
++  ovc container shutdown NAME
++  ovc container force-stop NAME
+@@ -68,0 +79 @@ func main() {
 +			cmd.Stderr = os.Stderr
-@@ -70 +77 @@ func main() {
+@@ -70 +81 @@ func main() {
 -				return errors.New("engine check failed or workload unavailable")
 +				return errors.New("engine operation failed")
-@@ -75,2 +82,6 @@ func main() {
+@@ -75,2 +86,6 @@ func main() {
 -	ctx, cancel := context.WithTimeout(context.Background(), 60*time.Second)
 -	defer cancel()
 +	ctx := context.Background()
@@ -25,7 +30,7 @@ index eccf7c1..18357b1 100644
 +		ctx, cancel = context.WithTimeout(ctx, 60*time.Second)
 +		defer cancel()
 +	}
-@@ -110,0 +122,16 @@ func (c cli) run(ctx context.Context, args []string) error {
+@@ -110,0 +126,22 @@ func (c cli) run(ctx context.Context, args []string) error {
 +	if len(args) >= 3 && args[0] == "machine" && namePattern.MatchString(args[2]) {
 +		if len(args) == 6 && args[1] == "create" && namePattern.MatchString(args[3]) {
 +			cpu, errCPU := strconv.ParseUint(args[4], 10, 16)
@@ -42,21 +47,27 @@ index eccf7c1..18357b1 100644
 +			}
 +		}
 +	}
++	if len(args) == 3 && args[0] == "container" && namePattern.MatchString(args[2]) {
++		switch args[1] {
++		case "create", "start", "shutdown", "force-stop":
++			return c.engine(ctx, args...)
++		}
++	}
 diff --git a/cmd/ovc/main_test.go b/cmd/ovc/main_test.go
-index 1846d98..49df541 100644
+index 1846d98..7813433 100644
 --- a/cmd/ovc/main_test.go
 +++ b/cmd/ovc/main_test.go
 @@ -80,0 +81,16 @@ func TestLocalCommands(t *testing.T) {
 +
-+func TestMachines(t *testing.T) {
++func TestWorkloads(t *testing.T) {
 +	var got string
 +	c := cli{engine: func(_ context.Context, args ...string) error { got = strings.Join(args, " "); return nil }}
-+	for _, args := range []string{"machine create demo alpine 1 960", "machine start demo", "machine pause demo", "machine resume demo", "machine shutdown demo"} {
++	for _, args := range []string{"container create demo", "container start demo", "container shutdown demo", "container force-stop demo", "machine create demo alpine 1 960", "machine start demo", "machine pause demo", "machine resume demo", "machine shutdown demo"} {
 +		if err := c.run(context.Background(), strings.Fields(args)); err != nil || got != args {
 +			t.Fatal(args, got, err)
 +		}
 +	}
-+	for _, args := range []string{"machine start ../bad", "machine create demo ../bad 1 960", "machine create demo a 0 960", "machine create demo a 1 40", "machine pause demo extra", "machine quit demo"} {
++	for _, args := range []string{"container force-stop ../bad", "container create demo extra", "machine start ../bad", "machine create demo ../bad 1 960", "machine create demo a 0 960", "machine create demo a 1 40", "machine pause demo extra", "machine quit demo"} {
 +		got = ""
 +		if c.run(context.Background(), strings.Fields(args)) == nil || got != "" {
 +			t.Fatal(args, got)

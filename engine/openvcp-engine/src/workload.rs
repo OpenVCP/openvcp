@@ -2,6 +2,8 @@ use std::io;
 use std::os::unix::net::UnixStream;
 use std::path::Path;
 
+#[cfg(feature = "lxc")]
+pub(crate) mod container;
 pub(crate) mod machine;
 mod qmp;
 const QMP_DIR: &str = "/run/openvcp/qmp";

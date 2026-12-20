@@ -54,7 +54,13 @@ fn checks(root: &Path) -> Vec<(&'static str, io::Result<bool>)> {
 
 fn main() -> ExitCode {
     let args = std::env::args_os().skip(1).collect::<Vec<_>>();
-    if args.first().is_some_and(|cmd| cmd == "machine") {
+    let driver = match args.first().and_then(|arg| arg.to_str()) {
+        Some("machine") => Some("machine"),
+        #[cfg(feature = "lxc")]
+        Some("container") => Some("container"),
+        _ => None,
+    };
+    if let Some(driver) = driver {
         let Ok(tail) = args
             .into_iter()
             .skip(1)
@@ -63,10 +69,15 @@ fn main() -> ExitCode {
         else {
             return ExitCode::from(2);
         };
-        return match workload::machine::manage(&tail) {
+        let result = match driver {
+            #[cfg(feature = "lxc")]
+            "container" => workload::container::manage(&tail),
+            _ => workload::machine::manage(&tail),
+        };
+        return match result {
             Ok(()) => ExitCode::SUCCESS,
             Err(e) => {
-                eprintln!("machine: {e}");
+                eprintln!("{driver}: {e}");
                 ExitCode::FAILURE
             }
         };
