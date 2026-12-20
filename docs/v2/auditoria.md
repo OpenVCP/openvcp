@@ -67,6 +67,8 @@ Todas com um socket, CPU host, guest agent habilitado na configuração, tipo l2
 | 2092 OPEN-01 | Compute | 2 / 4096 | 10.124.10.51/24 | 1 | scsi0 RAW SSD discard, 10 GiB no qm, 25 GiB virtuais e 2,82 GiB alocados |
 | 2093 OPEN-02 | Compute | 2 / 4096 | 10.124.10.52/24 | 1 | scsi0 RAW SSD discard, 10 GiB no qm, 25 GiB virtuais e 2,75 GiB alocados |
 
+Em 2026-12-20, nova leitura de `qm config` e `qm status` confirmou as três VMs desligadas, boot em scsi0, CPU host, discos configurados e interfaces da tabela. A função de cada uma das seis interfaces de OPEN continua sem confirmação. Não atribuir gerenciamento pela ordem das NICs. A identificação do sistema operacional e os tamanhos internos acima vêm da inspeção anterior. Esta verificação não acessou os discos.
+
 Não inferir espaço livre no guest pela alocação. Conferir partições, conteúdo dos discos secundários, histórico de backup e plano de restauração antes de qualquer mudança. Não reduzir imagens para conciliar metadados.
 
 ## Decisão arquitetural e sequência
