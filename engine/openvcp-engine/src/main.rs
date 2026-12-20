@@ -1,4 +1,4 @@
-//! Offline compute-node diagnostics. Never open a device or change host state.
+//! Local diagnostics and operator-controlled machine lifecycle.
 mod metrics;
 mod workload;
 use std::fs;
@@ -54,6 +54,23 @@ fn checks(root: &Path) -> Vec<(&'static str, io::Result<bool>)> {
 
 fn main() -> ExitCode {
     let args = std::env::args_os().skip(1).collect::<Vec<_>>();
+    if args.first().is_some_and(|cmd| cmd == "machine") {
+        let Ok(tail) = args
+            .into_iter()
+            .skip(1)
+            .map(|arg| arg.into_string())
+            .collect::<Result<Vec<_>, _>>()
+        else {
+            return ExitCode::from(2);
+        };
+        return match workload::machine::manage(&tail) {
+            Ok(()) => ExitCode::SUCCESS,
+            Err(e) => {
+                eprintln!("machine: {e}");
+                ExitCode::FAILURE
+            }
+        };
+    }
     if let [cmd, driver, name] = args.as_slice() {
         if cmd == "status" {
             return match workload::status(

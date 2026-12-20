@@ -36,26 +36,8 @@ jobs:
           OPENVCP_TEST_LOOPBACK=1 go test ./...
           go build -o /tmp/openvcp-agent-native ./cmd/openvcp-agent
           go build -o /tmp/openvcp-manager ./openvcp-manager
-      - name: Read pinned CLI revision
-        id: ovc
-        run: echo "sha=$(git rev-parse HEAD:cli/openvcp-cli)" >> "$GITHUB_OUTPUT"
-      # The initial split is reproducible without cross-repository credentials.
-      - name: Verify original CLI sources at the split
-        if: steps.ovc.outputs.sha == 'e9f8d6e0e9757ea5084d4febbad4b2c7f82466a4'
-        run: |
-          mkdir -p cli/openvcp-cli
-          git archive 6e5886e78dfc209d0257b1d1e0bb35c851c1d47b:cli/openvcp-cli cmd go.mod go.sum | tar -x -C cli/openvcp-cli
-          cd cli/openvcp-cli
-          go mod edit -module github.com/OpenVCP/ovc
-          sha256sum -c ../../os/alpine/ovc-bootstrap.sha256
-      - uses: actions/checkout@v4
-        if: steps.ovc.outputs.sha != 'e9f8d6e0e9757ea5084d4febbad4b2c7f82466a4'
-        with:
-          repository: OpenVCP/ovc
-          ref: ${{ steps.ovc.outputs.sha }}
-          path: cli/openvcp-cli
-          token: ${{ secrets.OVC_READ_TOKEN }}
-          persist-credentials: false
+      - name: Restore pinned CLI sources offline
+        run: sh os/alpine/prepare-ovc.sh
       - name: Openvcp CLI
         working-directory: cli/openvcp-cli
         run: |

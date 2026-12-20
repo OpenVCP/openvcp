@@ -2,7 +2,12 @@ use std::io;
 use std::os::unix::net::UnixStream;
 use std::path::Path;
 
+pub(crate) mod machine;
 mod qmp;
+const QMP_DIR: &str = "/run/openvcp/qmp";
+fn socket_path(name: &Name<'_>) -> std::path::PathBuf {
+    Path::new(QMP_DIR).join(format!("{}.sock", name.0))
+}
 
 struct Name<'a>(&'a str);
 impl<'a> Name<'a> {
@@ -30,8 +35,12 @@ trait WorkloadDriver {
 struct QemuDriver;
 impl WorkloadDriver for QemuDriver {
     fn status(&self, name: Name<'_>) -> io::Result<String> {
-        let path = Path::new("/run/openvcp/qmp").join(format!("{}.sock", name.0));
-        qmp::status(UnixStream::connect(path)?)
+        let path = socket_path(&name);
+        match UnixStream::connect(path) {
+            Ok(stream) => qmp::status(stream),
+            Err(e) if e.kind() == io::ErrorKind::NotFound => machine::inactive(&name),
+            Err(e) => Err(e),
+        }
     }
 }
 

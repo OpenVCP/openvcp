@@ -5,6 +5,7 @@ RUN apk add --no-cache alpine-base openrc ca-certificates iproute2 nftables \
       openssl kmod e2fsprogs && \
     addgroup -S openvcp && adduser -S -G openvcp -H openvcp && \
     addgroup -S openvcp-agent && adduser -S -G openvcp-agent -H openvcp-agent && \
+    install -d -m 0700 -o openvcp-agent -g openvcp-agent /var/lib/openvcp/machines && \
     install -d -m 0700 -o openvcp-agent -g openvcp-agent /var/lib/openvcp/agent && \
     install -d -m 0755 /etc/openvcp /var/lib/openvcp/lxc /usr/libexec/openvcp
 COPY bin/ovc /usr/bin/ovc
