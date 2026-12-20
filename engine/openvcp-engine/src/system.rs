@@ -173,6 +173,27 @@ pub fn timezone_set(timezone: &str) -> io::Result<Value> {
     fs::write("/etc/timezone", format!("{timezone}\n"))?;
     Ok(json!({"message":"Timezone updated","timezone":timezone}))
 }
+pub fn signal_process(pid: &str, signal: &str) -> io::Result<Value> {
+    if !pid.chars().all(|c| c.is_ascii_digit())
+        || pid.is_empty()
+        || !matches!(
+            signal,
+            "HUP" | "INT" | "QUIT" | "TERM" | "KILL" | "USR1" | "USR2" | "CONT" | "STOP" | "TSTP"
+        )
+    {
+        return Err(io::Error::new(
+            io::ErrorKind::InvalidInput,
+            "invalid process signal",
+        ));
+    }
+    let out = Command::new("kill").args(["-s", signal, pid]).output()?;
+    if !out.status.success() {
+        return Err(io::Error::other(
+            String::from_utf8_lossy(&out.stderr).to_string(),
+        ));
+    }
+    Ok(json!({"message":format!("Signal {signal} sent to pid {pid}"),"pid":pid,"signal":signal}))
+}
 
 #[cfg(test)]
 mod tests {

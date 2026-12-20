@@ -283,6 +283,20 @@ fn main() -> ExitCode {
             };
         }
     }
+    if let [cmd, pid, signal] = args.as_slice() {
+        if cmd == "process-signal" {
+            return match system::signal_process(
+                pid.to_str().unwrap_or_default(),
+                signal.to_str().unwrap_or_default(),
+            ) {
+                Ok(data) => {
+                    println!("{data}");
+                    ExitCode::SUCCESS
+                }
+                Err(_) => ExitCode::FAILURE,
+            };
+        }
+    }
     if let [cmd, name] = args.as_slice() {
         if cmd == "package" {
             return match packages::detail(name.to_str().unwrap_or_default()) {
