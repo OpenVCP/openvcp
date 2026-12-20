@@ -66,3 +66,15 @@ python3 tests/alpine/kvm_boot.py /caminho/do/artefato
 O processo usa uma vCPU e 2048 MiB, sem discos ou rede. A máquina começa pausada. O teste exige KVM ativo via QMP antes de liberar a CPU e aguarda o marcador de boot do kernel OpenVCP. O prazo de execução é de 180 segundos. Nenhuma VM do gerenciador é cadastrada ou iniciada. Essa evidência vale para o host que executou o teste. A capacidade de iniciar cargas dentro do appliance requer validação separada de virtualização aninhada.
 
 A CI comum executa somente testes do protocolo e dos critérios de sucesso. Ela não recebe acesso a /dev/kvm.
+
+## KVM aninhado e contêiner sem privilégios
+
+Em um host de laboratório autorizado com virtualização aninhada habilitada, siga os pré-requisitos do teste KVM e instale GNU cpio e gzip. Execute sem root e com acesso ao dispositivo KVM.
+
+```sh
+python3 tests/alpine/nested_boot.py /caminho/do/artefato
+```
+
+O script confere os hashes e acrescenta um arquivo CPIO a uma cópia temporária do initramfs. A primeira VM recebe 2048 MiB e uma vCPU. Somente nela o teste carrega o módulo do fabricante e concede o dispositivo ao usuário de teste openvcp-agent. Esse usuário inicia a segunda VM com 960 MiB da memória da primeira, usando o kernel e o initramfs originais. Ambos os níveis exigem KVM ativo pelo QMP e conclusão do boot pelo console serial. A CLI consulta o estado da segunda VM por um socket independente.
+
+Após o desligamento da segunda VM, o teste cria em RAM um rootfs mínimo com BusyBox, configura um namespace de usuários e inicia a carga com lxc-start. Verifica execução do processo como UID 100000 no appliance, memória de 64 MiB, 32 processos e meia CPU. A CLI deve observar stopped, running e stopped. O encerramento via lxc-stop -k é forçado e restrito à carga temporária. Não há discos persistentes nem interfaces externas. Os comandos de criação e controle ainda precisam de integração ao Engine e ao Manager.

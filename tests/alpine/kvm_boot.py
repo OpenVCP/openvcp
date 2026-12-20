@@ -45,10 +45,15 @@ def start(reader, writer):
                 raise ValueError("KVM unavailable or inactive")
 
 
-def check_console(log):
+NESTED_RESULTS = ("Openvcp nested KVM boot passed", "Openvcp unprivileged LXC lifecycle passed")
+
+
+def check_console(log, nested=False):
     lines = log.splitlines()
     if "Openvcp standalone boot passed" not in lines or "Openvcp boot test aborted" in log:
         raise ValueError("guest did not complete the standalone boot")
+    if nested and not set(NESTED_RESULTS).issubset(lines):
+        raise ValueError("missing nested KVM or LXC evidence")
     kernel = next((line for line in lines if line.startswith("Kernel ")), "")
     if not kernel.endswith("-openvcp"):
         raise ValueError("expected the custom OpenVCP kernel")
@@ -60,9 +65,13 @@ def expired(*_):
 
 
 def run(directory):
+    verify(directory)
+    boot(directory, "init")
+
+
+def boot(directory, init):
     if os.geteuid() == 0:
         raise PermissionError("run as a non-root test account with KVM access")
-    verify(directory)
     with tempfile.TemporaryDirectory() as tmp:
         console = Path(tmp) / "serial.log"
         cmd = [
@@ -71,7 +80,7 @@ def run(directory):
             "-display", "none", "-monitor", "none", "-nic", "none",
             "-serial", f"file:{console}", "-qmp", "stdio", "-S",
             "-kernel", "vmlinuz-openvcp", "-initrd", "initramfs-openvcp-test",
-            "-append", "console=ttyS0 quiet rdinit=/init panic=-1",
+            "-append", f"console=ttyS0 quiet rdinit=/{init} panic=-1",
         ]
         with subprocess.Popen(cmd, cwd=directory, stdin=subprocess.PIPE,
                               stdout=subprocess.PIPE) as proc:
@@ -86,7 +95,13 @@ def run(directory):
                 signal.alarm(0)
                 if proc.poll() is None:
                     proc.kill()
-        print(check_console(console.read_text(errors="replace")))
+        log = console.read_text(errors="replace")
+        nested = init == "nested-init"
+        if nested and "Openvcp standalone boot passed" not in log.splitlines():
+            print(log[-1200:])
+        print(check_console(log, nested))
+        if nested:
+            print(*NESTED_RESULTS, sep="\n")
         print("Openvcp KVM boot passed")
 
 

@@ -129,3 +129,9 @@ a7b71c5fddd233ad0576ca7200d280ac97173e0c8c7ae004953348063bafc684  vmlinuz-openvc
 ```
 
 As VMs 2091, 2092 e 2093 estavam paradas antes e depois. O teste comprova KVM no host. A próxima validação é iniciar uma carga com KVM dentro do appliance. ROADMAP.md e profile/README.md da organização distinguem os dois marcos.
+
+### KVM aninhado e LXC em RAM — 20/12/2026
+
+- Teste autorizado no ve-one com o artefato 50567029809. O kernel 6.18.68-openvcp concluiu o boot em dois níveis com KVM confirmado via QMP. A ovc observou a VM interna em execução. O contêiner iniciou, escreveu o marcador de prontidão, passou nas verificações de UID e cgroups v2 e parou. As VMs 2091 a 2093 permaneceram paradas nas verificações antes e depois.
+- tests/alpine/nested_boot.py e nested-probe.sh montam o laboratório. kvm_boot.py exige os dois marcadores e test_kvm_boot.py rejeita evidências parciais. Onze testes Python passaram. A montagem inicial precisou descarregar o buffer antes de anexar o CPIO. A consulta de estado da VM recebeu até três tentativas. Procedimento em os/README.md.
+- Próxima etapa é controlar o ciclo de vida pelo Engine com autorização e auditoria via Manager. Persistência, rede externa e desligamento gracioso não testados aqui.

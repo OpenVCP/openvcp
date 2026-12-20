@@ -40,6 +40,15 @@ class KvmBootTest(unittest.TestCase):
             with self.assertRaises(ValueError):
                 check_console(log)
 
+    def test_nested_requires_both_probes(self):
+        outer = "Kernel 6.18.68-openvcp\nOpenvcp standalone boot passed\n"
+        vm = "Openvcp nested KVM boot passed\n"
+        container = "Openvcp unprivileged LXC lifecycle passed\n"
+        for partial in ["", vm, container]:
+            with self.assertRaises(ValueError):
+                check_console(outer + partial, nested=True)
+        check_console(outer + vm + container, nested=True)
+
     def test_modified_kernel(self):
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)
