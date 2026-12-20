@@ -11,6 +11,11 @@ on:
         type: boolean
         default: false
   workflow_dispatch:
+    inputs:
+      kernel_run:
+        description: Optional successful Openvcp kernel workflow run from this repository
+        type: string
+        required: false
 
 permissions:
   contents: read
@@ -137,9 +142,12 @@ jobs:
           retention-days: 2
 
   standalone:
+    permissions:
+      actions: read
+      contents: read
     needs: [native, ui]
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    timeout-minutes: 30
     steps:
       - uses: actions/checkout@v4
         with:
@@ -157,10 +165,30 @@ jobs:
         with:
           name: openvcp-kernel-x86_64
           path: stage/kernel
+      - name: Check selected kernel provenance
+        if: inputs.kernel_run
+        env:
+          RUN: ${{ inputs.kernel_run }}
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          [[ "$RUN" =~ ^[1-9][0-9]*$ ]]
+          gh api "repos/$GITHUB_REPOSITORY/actions/runs/$RUN" |
+            jq -e --arg repo "$GITHUB_REPOSITORY" '
+              .path == ".github/workflows/kernel.yml" and .conclusion == "success"
+              and .head_repository.full_name == $repo
+              and (.event == "workflow_dispatch" or .event == "push")
+              and (.head_branch == "main" or .head_branch == "refactor/openvcp-v2")'
+      - uses: actions/download-artifact@v4
+        if: inputs.kernel_run
+        with:
+          github-token: ${{ github.token }}
+          run-id: ${{ inputs.kernel_run }}
+          name: openvcp-kernel-x86_64
+          path: stage/kernel
       - name: Assemble Openvcp standalone
         run: |
           mkdir -p stage/kernel
-          if [ "${{ inputs.custom_kernel }}" = true ]; then
+          if [ "${{ inputs.custom_kernel || inputs.kernel_run != '' }}" = true ]; then
             test -s stage/kernel/vmlinuz-openvcp
             sh tests/alpine/kernel-modules.sh stage/kernel
             test -d "stage/kernel/lib/modules/$(cat stage/kernel/kernel-release)"
@@ -176,7 +204,7 @@ jobs:
           python3 -B tests/alpine/test_verify_rootfs.py
           python3 -B tests/alpine/test_kvm_boot.py
           args=()
-          if [ "${{ inputs.custom_kernel }}" = true ]; then
+          if [ "${{ inputs.custom_kernel || inputs.kernel_run != '' }}" = true ]; then
             args+=(--custom-kernel)
           fi
           python3 tests/alpine/verify_rootfs.py out/openvcp-rootfs.tar.gz "${args[@]}"
@@ -189,5 +217,19 @@ jobs:
         with:
           name: openvcp-standalone-lab-x86_64
           path: out/
+          retention-days: 3
+          compression-level: 0
+      - name: Build and boot diagnostic ISO with BIOS and UEFI
+        if: inputs.custom_kernel || inputs.kernel_run
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends grub-pc-bin grub-efi-amd64-bin xorriso mtools ovmf qemu-system-x86 seabios
+          sh os/iso/build.sh out iso
+          sh tests/alpine/iso-boot.sh iso /usr/share/OVMF/OVMF_CODE_4M.fd
+      - uses: actions/upload-artifact@v4
+        if: inputs.custom_kernel || inputs.kernel_run
+        with:
+          name: openvcp-lab-iso-x86_64
+          path: iso/
           retention-days: 3
           compression-level: 0
