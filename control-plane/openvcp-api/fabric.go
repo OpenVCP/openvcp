@@ -13,10 +13,31 @@ import (
 type Fabric struct {
 	Inventory func(context.Context, string) (json.RawMessage, error)
 	Metrics   func(context.Context) (json.RawMessage, error)
+	Resources func(context.Context, string) (json.RawMessage, error)
 	Create    func(context.Context, string, string) string
 	Delete    func(context.Context, string, string) string
 	Update    func(context.Context, string, string, string) string
 	Audit     func(context.Context, Scope, string, string, string) error
+}
+
+func (f Fabric) resources() func(http.ResponseWriter, *http.Request, Scope) {
+	return func(w http.ResponseWriter, r *http.Request, _ Scope) {
+		name := r.PathValue("name")
+		if !localName.MatchString(name) {
+			reply(w, 400, map[string]string{"detail": "invalid local name"})
+			return
+		}
+		if f.Resources == nil {
+			unavailable(w)
+			return
+		}
+		payload, err := f.Resources(r.Context(), name)
+		if err != nil || !json.Valid(payload) {
+			unavailable(w)
+			return
+		}
+		reply(w, 200, payload)
+	}
 }
 
 func (f Fabric) metrics() func(http.ResponseWriter, *http.Request, Scope) {

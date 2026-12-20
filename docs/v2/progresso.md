@@ -29,6 +29,10 @@
   única leitura de `/proc`; o Manager Go expõe `/api/v1/memory` e
   `/api/v1/compute`. Só depois dessa implementação e dos testes foram
   removidos `MemoryController.java` e `ComputeController.java`.
+- Sexto lote: o Engine Rust passou a expor `pool-resources` e o Manager Go
+  publica `/api/v1/storage-pools/{name}/resources`. `StoragePoolController.java`
+  ainda não foi removido porque NFS, Ceph, update e metadados persistentes
+  continuam sem paridade nativa.
 - A matriz completa da retirada Java está em [java-migration.md](java-migration.md).
   DHCP/DNS/NAT/VLAN/bond/VXLAN/OVS/OVN e mutações destrutivas de disco continuam
   explicitamente fora do escopo nativo até haver paridade testada.

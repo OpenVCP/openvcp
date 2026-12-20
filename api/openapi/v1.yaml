@@ -579,6 +579,26 @@ paths:
         '403': {description: Requer ADMIN}
         '404': {description: Pool inexistente}
         '503': {description: Driver ou auditoria indisponível}
+  /api/v1/storage-pools/{name}/resources:
+    get:
+      operationId: getStoragePoolResources
+      description: Capacidade do diretório gerenciado pelo driver Rust. Não consulta Incus.
+      security: [{bearer: []}]
+      parameters:
+        - name: name
+          in: path
+          required: true
+          schema: {type: string, pattern: '^[a-z][a-z0-9-]{0,9}$'}
+      responses:
+        '200':
+          description: Capacidade do pool
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/StoragePoolResources'}
+        '400': {description: Nome inválido}
+        '401': {description: Sessão inválida}
+        '403': {description: Requer ADMIN}
+        '503': {description: Pool indisponível}
 components:
   securitySchemes:
     bearer: {type: http, scheme: bearer, bearerFormat: JWT}
@@ -658,6 +678,14 @@ components:
             migration: {type: boolean}
             backup: {type: boolean}
             encryption: {type: boolean}
+    StoragePoolResources:
+      type: object
+      required: [totalBytes, usedBytes]
+      properties:
+        totalBytes: {type: integer, minimum: 0, format: int64}
+        usedBytes: {type: integer, minimum: 0, format: int64}
+        inodesTotal: {type: integer, nullable: true, format: int64}
+        inodesUsed: {type: integer, nullable: true, format: int64}
     FabricCreateResult:
       type: object
       required: [name, status, driver]

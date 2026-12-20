@@ -23,6 +23,7 @@ de compatibilidade até que cada rota tenha uma implementação nativa testada.
 | Tenants, VDCs, recursos de projeto e quotas | OpenCCP Go | Controllers Java removidos do OpenVCP por separação de domínio |
 | `GET /api/v1/memory` | Engine Rust `metrics-json` + API Go | IMPLEMENTED; controller Java removido |
 | `GET /api/v1/compute` | Engine Rust `metrics-json` + API Go | IMPLEMENTED; controller Java removido |
+| `GET /api/v1/storage-pools/{name}/resources` | Engine Rust `pool-resources` + API Go | IMPLEMENTED para pools locais; StoragePool Java ainda preservado |
 
 ## Fronteira de segurança
 
@@ -77,3 +78,7 @@ Loopback é recusado. O papel SQL aceita apenas os alvos e resultados previstos.
   produz uma amostra estruturada única de `/proc` (`metrics-json`), consumida
   pelos endpoints Go `/memory` e `/compute`; ambos os controllers Java foram
   removidos somente depois dos testes desse contrato.
+- O Engine Rust agora lê capacidade dos pools de diretório locais com
+  `pool-resources`; a rota Go é compatível com `/resources`. `StoragePoolController.java`
+  continua presente porque criação/update, NFS, Ceph e metadados persistentes
+  ainda não possuem paridade nativa completa.

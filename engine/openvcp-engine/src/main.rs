@@ -121,6 +121,17 @@ fn main() -> ExitCode {
             };
         }
     }
+    if let [cmd, name] = args.as_slice() {
+        if cmd == "pool-resources" {
+            return match fabric::resources(name.to_str().unwrap_or_default()) {
+                Ok(data) => {
+                    println!("{data}");
+                    ExitCode::SUCCESS
+                }
+                Err(_) => ExitCode::FAILURE,
+            };
+        }
+    }
     if args == ["disks"] {
         return match disks::collect() {
             Ok(report) => {
@@ -156,7 +167,7 @@ fn main() -> ExitCode {
     }
     if args != ["preflight"] {
         eprintln!(
-            "usage: openvcp-engine preflight|metrics|metrics-json|disks|status <machine|container> <name>"
+            "usage: openvcp-engine preflight|metrics|metrics-json|disks|pool-resources <name>|status <machine|container> <name>"
         );
         return ExitCode::from(2);
     }

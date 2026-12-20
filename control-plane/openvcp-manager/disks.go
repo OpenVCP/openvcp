@@ -22,6 +22,15 @@ func localMetrics(parent context.Context) (json.RawMessage, error) {
 	return localInventory(parent, "metrics-json")
 }
 
+func localPoolResources(parent context.Context, name string) (json.RawMessage, error) {
+	ctx, cancel := context.WithTimeout(parent, 5*time.Second)
+	defer cancel()
+	cmd := exec.CommandContext(ctx, "/usr/libexec/openvcp/openvcp-engine", "pool-resources", name)
+	cmd.Env = []string{"LC_ALL=C"}
+	cmd.WaitDelay = time.Second
+	return cmd.Output()
+}
+
 func localInventory(parent context.Context, kind string) (json.RawMessage, error) {
 	switch kind {
 	case "disks", "networks", "interfaces", "pools", "routes", "metrics-json":

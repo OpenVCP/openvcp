@@ -94,6 +94,38 @@ fn create_pool(dir: &Path, name: &str) -> io::Result<()> {
     }
     fs::DirBuilder::new().mode(0o700).create(dir.join(name))
 }
+fn pool_resources(name: &str) -> io::Result<Value> {
+    if !valid(name) {
+        return Err(invalid());
+    }
+    let path = Path::new(POOLS).join(name);
+    if !path.is_dir() {
+        return Err(io::Error::new(io::ErrorKind::NotFound, "pool not found"));
+    }
+    let output = Command::new("df")
+        .env_clear()
+        .env("LC_ALL", "C")
+        .args(["-Pk", path.to_str().ok_or_else(invalid)?])
+        .output()?;
+    if !output.status.success() {
+        return Err(invalid());
+    }
+    let text = String::from_utf8(output.stdout).map_err(|_| invalid())?;
+    let row = text.lines().nth(1).ok_or_else(invalid)?;
+    let fields = row.split_whitespace().collect::<Vec<_>>();
+    if fields.len() < 5 {
+        return Err(invalid());
+    }
+    let total = fields[1]
+        .parse::<u64>()
+        .map_err(|_| invalid())?
+        .saturating_mul(1024);
+    let used = fields[2]
+        .parse::<u64>()
+        .map_err(|_| invalid())?
+        .saturating_mul(1024);
+    Ok(json!({"totalBytes":total,"usedBytes":used,"inodesTotal":null,"inodesUsed":null}))
+}
 fn bridge(name: &str) -> io::Result<()> {
     if !valid(name) {
         return Err(invalid());
@@ -247,6 +279,10 @@ pub fn inventory(kind: &str) -> io::Result<Value> {
         _ => return Err(invalid()),
     }
     Ok(json!({"data":data}))
+}
+
+pub fn resources(name: &str) -> io::Result<Value> {
+    pool_resources(name)
 }
 // The private socket carries "<verb> <kind> <name>" only. Never a device,
 // path, uplink or route supplied by a caller.

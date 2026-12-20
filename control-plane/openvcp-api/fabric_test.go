@@ -243,3 +243,22 @@ func TestNativeMetricsGate(t *testing.T) {
 		}
 	}
 }
+
+func TestStorageResourcesGate(t *testing.T) {
+	f := new(fixture)
+	handler := WithFabric(f, f, nil, nil, Fabric{
+		Resources: func(_ context.Context, name string) (json.RawMessage, error) {
+			if name != "lab" {
+				t.Fatal(name)
+			}
+			return json.RawMessage(`{"totalBytes":1024,"usedBytes":128}`), nil
+		},
+	})
+	req := httptest.NewRequest("GET", "/api/v1/storage-pools/lab/resources", nil)
+	req.Header.Set("Authorization", "Bearer valid")
+	w := httptest.NewRecorder()
+	handler.ServeHTTP(w, req)
+	if w.Code != 200 || !strings.Contains(w.Body.String(), `"usedBytes":128`) {
+		t.Fatalf("%d %s", w.Code, w.Body.String())
+	}
+}
