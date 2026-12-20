@@ -27,6 +27,7 @@ type Fabric struct {
 	HostnameSet      func(context.Context, string) (json.RawMessage, error)
 	TimezoneGet      func(context.Context) (json.RawMessage, error)
 	TimezoneSet      func(context.Context, string) (json.RawMessage, error)
+	ProcessSignal    func(context.Context, string, string) (json.RawMessage, error)
 	Create           func(context.Context, string, string) string
 	Delete           func(context.Context, string, string) string
 	Update           func(context.Context, string, string, string) string
@@ -158,6 +159,43 @@ func (f Fabric) timezoneSet() func(http.ResponseWriter, *http.Request, Scope) {
 		}
 		if err != nil {
 			reply(w, 503, map[string]string{"detail": "timezone update failed"})
+			return
+		}
+		reply(w, 200, payload)
+	}
+}
+func (f Fabric) processSignal() func(http.ResponseWriter, *http.Request, Scope) {
+	return func(w http.ResponseWriter, r *http.Request, s Scope) {
+		if f.ProcessSignal == nil || f.Audit == nil {
+			unavailable(w)
+			return
+		}
+		pid := r.PathValue("pid")
+		var req struct {
+			Signal  string `json:"signal"`
+			Confirm bool   `json:"confirm"`
+		}
+		dec := json.NewDecoder(http.MaxBytesReader(w, r.Body, 1024))
+		dec.DisallowUnknownFields()
+		if dec.Decode(&req) != nil || dec.Decode(new(any)) != io.EOF || !req.Confirm || req.Signal == "" {
+			reply(w, 400, map[string]string{"detail": "signal and confirm are required"})
+			return
+		}
+		if err := f.Audit(r.Context(), s, "process.signal", pid, "requested"); err != nil {
+			unavailable(w)
+			return
+		}
+		payload, err := f.ProcessSignal(r.Context(), pid, req.Signal)
+		result := "updated"
+		if err != nil {
+			result = "failed"
+		}
+		if auditErr := f.Audit(context.WithoutCancel(r.Context()), s, "process.signal", pid, result); auditErr != nil {
+			reply(w, 503, map[string]string{"detail": "signal audit failed"})
+			return
+		}
+		if err != nil {
+			reply(w, 503, map[string]string{"detail": "signal failed"})
 			return
 		}
 		reply(w, 200, payload)

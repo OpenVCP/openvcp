@@ -67,6 +67,9 @@ func localTimezoneGet(parent context.Context) (json.RawMessage, error) {
 func localTimezoneSet(parent context.Context, timezone string) (json.RawMessage, error) {
 	return localEngineCommand(parent, "timezone-set", timezone)
 }
+func localProcessSignal(parent context.Context, pid, signal string) (json.RawMessage, error) {
+	return localEngineCommand(parent, "process-signal", pid, signal)
+}
 
 func localService(parent context.Context, name, operation string) (json.RawMessage, error) {
 	return localEngineCommand(parent, "service-action", name, operation)
