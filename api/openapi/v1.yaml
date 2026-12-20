@@ -630,6 +630,37 @@ paths:
         '401': {description: Sessão inválida}
         '403': {description: Requer ADMIN}
         '503': {description: OpenRC indisponível ou ação falhou}
+  /api/v1/packages:
+    get:
+      operationId: listPackages
+      description: Pacotes instalados inventariados pelo APK no Alpine através do Engine Rust.
+      security: [{bearer: []}]
+      responses:
+        '200':
+          description: Pacotes instalados
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                properties:
+                  data: {type: array, items: {$ref: '#/components/schemas/Package'}}
+        '401': {description: Sessão inválida}
+        '403': {description: Requer ADMIN}
+        '503': {description: APK indisponível}
+  /api/v1/packages/{name}:
+    get:
+      operationId: getPackage
+      description: Detalhe de um pacote instalado via APK.
+      security: [{bearer: []}]
+      parameters:
+        - {name: name, in: path, required: true, schema: {type: string}}
+      responses:
+        '200': {description: Detalhe do pacote}
+        '400': {description: Nome inválido ou pacote indisponível}
+        '401': {description: Sessão inválida}
+        '403': {description: Requer ADMIN}
+        '503': {description: APK indisponível}
 components:
   securitySchemes:
     bearer: {type: http, scheme: bearer, bearerFormat: JWT}
@@ -727,6 +758,14 @@ components:
         active: {type: string}
         enabled: {type: string}
         result: {type: string}
+    Package:
+      type: object
+      required: [name, version, arch, summary]
+      properties:
+        name: {type: string}
+        version: {type: string}
+        arch: {type: string}
+        summary: {type: string}
     FabricCreateResult:
       type: object
       required: [name, status, driver]

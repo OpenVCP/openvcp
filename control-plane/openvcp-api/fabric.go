@@ -16,10 +16,30 @@ type Fabric struct {
 	Resources func(context.Context, string) (json.RawMessage, error)
 	Services  func(context.Context) (json.RawMessage, error)
 	Service   func(context.Context, string, string) (json.RawMessage, error)
+	Packages  func(context.Context) (json.RawMessage, error)
+	Package   func(context.Context, string) (json.RawMessage, error)
 	Create    func(context.Context, string, string) string
 	Delete    func(context.Context, string, string) string
 	Update    func(context.Context, string, string, string) string
 	Audit     func(context.Context, Scope, string, string, string) error
+}
+
+func (f Fabric) packageList() func(http.ResponseWriter, *http.Request, Scope) {
+	return func(w http.ResponseWriter, r *http.Request, _ Scope) {
+		if f.Packages == nil { unavailable(w); return }
+		payload, err := f.Packages(r.Context())
+		if err != nil || !json.Valid(payload) { unavailable(w); return }
+		reply(w, 200, payload)
+	}
+}
+func (f Fabric) packageDetail() func(http.ResponseWriter, *http.Request, Scope) {
+	return func(w http.ResponseWriter, r *http.Request, _ Scope) {
+		if f.Package == nil { unavailable(w); return }
+		name := r.PathValue("name")
+		payload, err := f.Package(r.Context(), name)
+		if err != nil || !json.Valid(payload) { reply(w, 400, map[string]string{"detail":"invalid or unavailable package"}); return }
+		reply(w, 200, payload)
+	}
 }
 
 func (f Fabric) serviceList() func(http.ResponseWriter, *http.Request, Scope) {

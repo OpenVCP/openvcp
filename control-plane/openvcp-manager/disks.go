@@ -34,6 +34,12 @@ func localPoolResources(parent context.Context, name string) (json.RawMessage, e
 func localServices(parent context.Context) (json.RawMessage, error) {
 	return localEngineCommand(parent, "services")
 }
+func localPackages(parent context.Context) (json.RawMessage, error) {
+	return localEngineCommand(parent, "packages")
+}
+func localPackage(parent context.Context, name string) (json.RawMessage, error) {
+	return localEngineCommand(parent, "package", name)
+}
 
 func localService(parent context.Context, name, operation string) (json.RawMessage, error) {
 	return localEngineCommand(parent, "service-action", name, operation)
