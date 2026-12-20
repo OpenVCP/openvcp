@@ -28,12 +28,16 @@ No prompt `ovc>`, digite somente os argumentos. Substitua USUARIO pela conta cri
 ```text
 auth login USUARIO
 ns list --output json
+st disk list
+st disk info vda --output json
+net interface list
+net interface info lo
 audit list --output json
 sys health
 poweroff
 ```
 
-O nó pode levar alguns segundos até o primeiro heartbeat. Use `auth logout` ao sair. O comando local `poweroff` requer uma sessão administrativa válida. A console usa uma conta Linux dedicada, sem shell interativo para o operador. As operações de máquinas e contêineres não estão liberadas nesse menu. O Manager, nginx e o agente operam em loopback. A interface web não é publicada na rede externa.
+As consultas de dispositivos leem o sysfs local. O disco vda contém o próprio appliance e precisa ser preservado. O nó pode levar alguns segundos até o primeiro heartbeat. Use `auth logout` ao sair. O comando local `poweroff` requer uma sessão administrativa válida. A console usa uma conta Linux dedicada, sem shell interativo para o operador. As operações de máquinas e contêineres não estão liberadas nesse menu. O Manager, nginx e o agente operam em loopback. A interface web não é publicada na rede externa.
 
 ## Persistência e recuperação
 

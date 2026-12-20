@@ -31,6 +31,8 @@ test "$(command -v ovc)" = /usr/bin/ovc
 ovc mc --help | grep -F "ovc mc create"
 ovc ct --help | grep -F "ovc ct create"
 ovc metrics | grep -F openvcp_host_memory_bytes
+ovc net interface info lo --output json | grep -F '"name":"lo"'
+ovc st disk list --output json >/dev/null
 test -x /sbin/openrc
 test -x /usr/bin/qemu-system-x86_64
 test -x /usr/bin/qemu-img

@@ -77,6 +77,20 @@ def boot(root, firmware, code, password, first):
             expect(b"Password: ")
             send(password)
             expect(b"ovc> ")
+            # Read actual guest sysfs through the restricted console on both boots.
+            for resource, name in ((b"st disk", "vda"), (b"net interface", "lo")):
+                for action in (b"list", b"info " + name.encode()):
+                    send(resource + b" " + action + b" --output json")
+                    line = re.search(rb'^\[\{.*\}\]', expect(b"ovc> "), re.M)
+                    rows = json.loads(line[0]) if line else []
+                    matches = [row for row in rows if row.get("name") == name]
+                    if len(matches) != 1 or (action != b"list" and len(rows) != 1):
+                        raise RuntimeError("unexpected device inventory")
+                    row = matches[0]
+                    if name == "vda" and (row["sizeBytes"] != 2306 * 1024**2 or row["readOnly"]):
+                        raise RuntimeError("wrong boot disk capacity or access")
+                    if name == "lo" and (row["mtu"] <= 0 or row["ifIndex"] <= 0):
+                        raise RuntimeError("invalid loopback interface")
             send(b"audit list --output json")
             audit = expect(b"ovc> ")
             if audit.count(b"bootstrap.admin") != 1:

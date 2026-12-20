@@ -1,9 +1,9 @@
 diff --git a/cmd/ovc/commands.go b/cmd/ovc/commands.go
 new file mode 100644
-index 0000000..8162745
+index 0000000..3c3e0be
 --- /dev/null
 +++ b/cmd/ovc/commands.go
-@@ -0,0 +1,146 @@
+@@ -0,0 +1,154 @@
 +//go:build linux && amd64 && !android
 +
 +package main
@@ -11,10 +11,12 @@ index 0000000..8162745
 +import (
 +	"context"
 +	"errors"
++	"os"
 +	"strings"
 +
 +	"github.com/OpenVCP/ovc/internal/commands/ct"
 +	"github.com/OpenVCP/ovc/internal/commands/hw"
++	"github.com/OpenVCP/ovc/internal/commands/inventory"
 +	"github.com/OpenVCP/ovc/internal/commands/local"
 +	"github.com/OpenVCP/ovc/internal/commands/mc"
 +	"github.com/OpenVCP/ovc/internal/commands/ns"
@@ -33,6 +35,8 @@ index 0000000..8162745
 +  ns       Compute nodes
 +  sys      Appliance management
 +  hw       Hardware information
++  st       Local block devices
++  net      Local network interfaces
 +  auth     Authentication
 +  task     Task management
 +  ev       Events
@@ -41,14 +45,15 @@ index 0000000..8162745
 +  ovc <namespace> --help
 +  ovc --version
 +  ovc hosts | metrics
-+  --output table | json | yaml  (mc list, ct list, ns list, task list, ev list, audit list, hw, uptime, hostname)
++  --output table | json | yaml  (mc list, ct list, ns list, task list, ev list, audit list, st, net, hw, uptime, hostname)
 +
 +OpenVCP | 100% Brasileiro`
 +
 +var topics = map[string]string{
 +	"machine": mc.Help, "container": ct.Help,
-+	"ns":    "ovc ns list [--output table|json|yaml]",
-+	"sys":   "ovc sys version\novc sys health\novc sys preflight\novc sys uptime\novc sys hostname get",
++	"ns":  "ovc ns list [--output table|json|yaml]",
++	"sys": "ovc sys version\novc sys health\novc sys preflight\novc sys uptime\novc sys hostname get",
++	"st":  inventory.StorageHelp, "net": inventory.NetworkHelp,
 +	"hw":    "ovc hw cpu info\novc hw memory info",
 +	"auth":  "ovc auth login USUÁRIO\novc auth logout",
 +	"task":  "ovc task list [--limit 1..500] [--output table|json|yaml]\novc task statistics",
@@ -128,6 +133,9 @@ index 0000000..8162745
 +			return errors.New("formato indisponível")
 +		}
 +	}
++	if len(args) > 0 && (args[0] == "st" || args[0] == "net") {
++		return inventory.Query(os.DirFS("/sys"), c.out, format, args)
++	}
 +	switch strings.Join(args, " ") {
 +	case "ns list":
 +		return ns.List(ctx, c.out, format, c)
@@ -152,7 +160,7 @@ index 0000000..8162745
 +}
 diff --git a/cmd/ovc/dispatch.go b/cmd/ovc/dispatch.go
 new file mode 100644
-index 0000000..b7d73fe
+index 0000000..acf7959
 --- /dev/null
 +++ b/cmd/ovc/dispatch.go
 @@ -0,0 +1,119 @@
@@ -200,7 +208,7 @@ index 0000000..b7d73fe
 +		fmt.Fprintln(c.out, text)
 +		return nil
 +	}
-+	if len(args) > 0 && (args[0] == "hw" || args[0] == "sys" || args[0] == "ns" || len(args) > 1 && args[1] == "list" && (args[0] == "machine" || args[0] == "container")) {
++	if len(args) > 0 && (args[0] == "st" || args[0] == "net" || args[0] == "hw" || args[0] == "sys" || args[0] == "ns" || len(args) > 1 && args[1] == "list" && (args[0] == "machine" || args[0] == "container")) {
 +		return c.query(ctx, args)
 +	}
 +	if len(args) >= 3 && args[1] == "list" {
@@ -661,10 +669,10 @@ index 1846d98..1d69105 100644
 +}
 diff --git a/cmd/ovc/native_test.go b/cmd/ovc/native_test.go
 new file mode 100644
-index 0000000..3c70bd5
+index 0000000..aa58a3b
 --- /dev/null
 +++ b/cmd/ovc/native_test.go
-@@ -0,0 +1,56 @@
+@@ -0,0 +1,73 @@
 +//go:build linux && amd64 && !android
 +
 +package main
@@ -718,6 +726,23 @@ index 0000000..3c70bd5
 +		}
 +		if yaml.Unmarshal(out.Bytes(), &rows) != nil || len(rows) != 1 || rows[0]["hostname"] == nil {
 +			t.Fatal(out.String())
++		}
++	}
++}
++
++func TestInventoryHelpAndInvalidOptions(t *testing.T) {
++	var out bytes.Buffer
++	app := cli{out: &out}
++	for _, name := range []string{"st disk", "net interface"} {
++		out.Reset()
++		if err := app.run(context.Background(), strings.Fields(name+" --help")); err != nil || !strings.Contains(out.String(), name+" list") || !strings.Contains(out.String(), name+" info") {
++			t.Fatal(name, err, out.String())
++		}
++		for _, suffix := range []string{" list --output xml", " create", " info", " list --yes"} {
++			out.Reset()
++			if app.run(context.Background(), strings.Fields(name+suffix)) == nil || out.Len() != 0 {
++				t.Fatal(name, suffix)
++			}
 +		}
 +	}
 +}
@@ -1199,6 +1224,177 @@ index 0000000..425163f
 +	}
 +	return nil, nil, errors.New("informação de hardware indisponível")
 +}
+diff --git a/internal/commands/inventory/inventory.go b/internal/commands/inventory/inventory.go
+new file mode 100644
+index 0000000..fb7f85f
+--- /dev/null
++++ b/internal/commands/inventory/inventory.go
+@@ -0,0 +1,117 @@
++// Package inventory reads kernel metadata. It never opens block devices.
++package inventory
++
++import (
++	"errors"
++	"fmt"
++	"io"
++	"io/fs"
++	"strconv"
++	"strings"
++
++	"github.com/OpenVCP/ovc/internal/output"
++)
++
++const StorageHelp = "ovc st disk list [--output table|json|yaml]\novc st disk info NOME [--output table|json|yaml]"
++const NetworkHelp = "ovc net interface list [--output table|json|yaml]\novc net interface info NOME [--output table|json|yaml]"
++
++func read(sys fs.FS, path string) (string, error) {
++	b, err := fs.ReadFile(sys, path)
++	if err != nil {
++		return "", err
++	}
++	s := strings.TrimSpace(string(b))
++	if s == "" {
++		return "", fmt.Errorf("atributo ausente: %s", path)
++	}
++	return s, nil
++}
++
++func number(sys fs.FS, path string) (uint64, error) {
++	s, err := read(sys, path)
++	if err != nil {
++		return 0, err
++	}
++	return strconv.ParseUint(s, 10, 64)
++}
++
++func disk(sys fs.FS, name string) (output.Row, error) {
++	base := "block/" + name + "/"
++	sectors, err := number(sys, base+"size")
++	if err != nil {
++		return nil, err
++	}
++	// Linux reports sysfs size in 512-byte units regardless of logical block size.
++	if sectors > ^uint64(0)/512 {
++		return nil, errors.New("capacidade inválida")
++	}
++	ro, err := number(sys, base+"ro")
++	if err != nil {
++		return nil, err
++	}
++	if ro > 1 {
++		return nil, errors.New("estado de escrita inválido")
++	}
++	return output.Row{"name": name, "sizeBytes": sectors * 512, "readOnly": ro == 1}, nil
++}
++
++func network(sys fs.FS, name string) (output.Row, error) {
++	base := "class/net/" + name + "/"
++	state, err := read(sys, base+"operstate")
++	if err != nil {
++		return nil, err
++	}
++	mtu, err := number(sys, base+"mtu")
++	if err != nil {
++		return nil, err
++	}
++	index, err := number(sys, base+"ifindex")
++	if err != nil {
++		return nil, err
++	}
++	return output.Row{"name": name, "ifIndex": index, "state": state, "mtu": mtu}, nil
++}
++
++func Query(sys fs.FS, w io.Writer, format string, args []string) error {
++	if len(args) != 3 && len(args) != 4 {
++		return errors.New("use list ou info NOME")
++	}
++	var dir string
++	var columns []string
++	var inspect func(fs.FS, string) (output.Row, error)
++	switch {
++	case args[0] == "st" && args[1] == "disk":
++		dir, columns, inspect = "block", []string{"name", "sizeBytes", "readOnly"}, disk
++	case args[0] == "net" && args[1] == "interface":
++		dir, columns, inspect = "class/net", []string{"name", "ifIndex", "state", "mtu"}, network
++	default:
++		return errors.New("consulta local desconhecida")
++	}
++	target := ""
++	if len(args) == 4 && args[2] == "info" && args[3] != "" {
++		target = args[3]
++	} else if len(args) != 3 || args[2] != "list" {
++		return errors.New("use list ou info NOME")
++	}
++	entries, err := fs.ReadDir(sys, dir)
++	if err != nil {
++		return err
++	}
++	var rows []output.Row
++	for _, entry := range entries {
++		// Only look up names enumerated by the kernel, never an input path.
++		name := entry.Name()
++		if target != "" && target != name {
++			continue
++		}
++		row, err := inspect(sys, name)
++		if err != nil {
++			return fmt.Errorf("inventário de %s: %w", name, err)
++		}
++		rows = append(rows, row)
++	}
++	if target != "" && len(rows) == 0 {
++		return errors.New("dispositivo não encontrado")
++	}
++	return output.Write(w, format, columns, rows)
++}
+diff --git a/internal/commands/inventory/inventory_test.go b/internal/commands/inventory/inventory_test.go
+new file mode 100644
+index 0000000..d130197
+--- /dev/null
++++ b/internal/commands/inventory/inventory_test.go
+@@ -0,0 +1,42 @@
++package inventory
++
++import (
++	"bytes"
++	"strings"
++	"testing"
++	"testing/fstest"
++)
++
++func TestInventory(t *testing.T) {
++	sys := fstest.MapFS{
++		"block/vda/size":         {Data: []byte("8388608\n")},
++		"block/vda/ro":           {Data: []byte("1\n")},
++		"class/net/lo/ifindex":   {Data: []byte("1")},
++		"class/net/lo/mtu":       {Data: []byte("65536")},
++		"class/net/lo/operstate": {Data: []byte("unknown\n")},
++	}
++	for _, tc := range []struct{ cmd, format, want string }{
++		{"st disk list", "json", `[{"name":"vda","readOnly":true,"sizeBytes":4294967296}]`},
++		{"st disk info vda", "table", "4294967296"},
++		{"net interface list", "yaml", "mtu: 65536"},
++		{"net interface info lo", "json", `"state":"unknown"`},
++	} {
++		var out bytes.Buffer
++		if err := Query(sys, &out, tc.format, strings.Fields(tc.cmd)); err != nil || !strings.Contains(out.String(), tc.want) {
++			t.Fatal(tc, err, out.String())
++		}
++	}
++	for _, line := range []string{"st disk info ../../etc", "st disk info /dev/vda", "st disk info absent", "st disk info", "st disk list vda", "st osd remove vda", "net interface create lo", "net interface list --yes", "net interface info ."} {
++		var out bytes.Buffer
++		if Query(sys, &out, "json", strings.Fields(line)) == nil || out.Len() != 0 {
++			t.Fatal(line)
++		}
++	}
++	for _, size := range []string{"", "-1", "36028797018963968"} {
++		sys["block/vda/size"].Data = []byte(size)
++		var out bytes.Buffer
++		if Query(sys, &out, "json", strings.Fields("st disk list")) == nil || out.Len() != 0 {
++			t.Fatal(size)
++		}
++	}
++}
 diff --git a/internal/commands/local/list.go b/internal/commands/local/list.go
 new file mode 100644
 index 0000000..a7c6250
@@ -1565,10 +1761,10 @@ index 0000000..01d59c2
 +func Name(s string) bool { return name.MatchString(s) }
 diff --git a/README.md b/README.md
 new file mode 100644
-index 0000000..7409ec6
+index 0000000..1ae8e93
 --- /dev/null
 +++ b/README.md
-@@ -0,0 +1,131 @@
+@@ -0,0 +1,147 @@
 +# ovc · CLI interna do OpenVCP
 +
 +[![Testes da CLI](https://github.com/OpenVCP/ovc/actions/workflows/ci.yml/badge.svg)](https://github.com/OpenVCP/ovc/actions/workflows/ci.yml)
@@ -1598,6 +1794,21 @@ index 0000000..7409ec6
 +| Administrar contêineres locais | `ovc ct --help` | OpenVCP |
 +| Ver nós, hosts e histórico | `ovc auth --help`, `ovc ns --help` | OpenVCP com Manager |
 +| Consultar espaço para cópias | `ovc bk storage` | OpenVCP Backup |
++
++## Inventário local de armazenamento e rede
++
++No perfil OpenVCP, consulte o kernel sem abrir discos ou modificar a rede. Para `info`, use o nome retornado por `list`. O exemplo pressupõe o disco vda do perfil UEFI instalado e a interface de loopback lo.
++
++```sh
++ovc st disk list
++ovc st disk info vda --output json
++ovc net interface list --output yaml
++ovc net interface info lo
++```
++
++A consulta de blocos lê /sys/block e pode incluir dispositivos virtuais, loop e discos do sistema. sizeBytes representa o tamanho lógico em bytes. readOnly informa a restrição de escrita do kernel. Uma linha na lista não autoriza reaproveitar o dispositivo como OSD. A consulta de interfaces lê índice, estado operacional e MTU em /sys/class/net. O estado unknown é preservado.
++
++O gerenciamento de pools Ceph e de redes distribuídas está no [roadmap HCI](https://github.com/OpenVCP/.github/blob/main/ROADMAP.md).
 +
 +## Máquinas locais
 +
@@ -1674,6 +1885,7 @@ index 0000000..7409ec6
 +
 +| Consultas | Sem `--output` | Com JSON ou YAML explícito |
 +|---|---|---|
++| `st disk list`, `st disk info NOME`, `net interface list`, `net interface info NOME` | Tabela | Lista de dispositivos |
 +| `mc list`, `ct list`, `ns list` | Tabela | Lista de registros |
 +| `sys uptime`, `sys hostname get`, `hw cpu info`, `hw memory info` | Tabela | Lista com um registro |
 +| `task list`, `ev list`, `audit list` | Objeto JSON com campo `data` | Lista de registros sem o envelope |
