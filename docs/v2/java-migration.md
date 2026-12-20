@@ -20,6 +20,7 @@ de compatibilidade até que cada rota tenha uma implementação nativa testada.
 | `GET /api/v1/events` | Store PostgreSQL + API Go | IMPLEMENTED; controller Java removido |
 | `GET /api/v1/tasks` e `/statistics` | Store PostgreSQL + API Go | IMPLEMENTED; controller Java removido |
 | `/api/v1/metrics` proxy | Engine Rust/serviço Go de observabilidade | Java removido; proxy legado estava incompatível |
+| Tenants, VDCs, recursos de projeto e quotas | OpenCCP Go | Controllers Java removidos do OpenVCP por separação de domínio |
 
 ## Fronteira de segurança
 
@@ -63,3 +64,9 @@ Loopback é recusado. O papel SQL aceita apenas os alvos e resultados previstos.
   observabilidade e por expor uma rota incompatível com o contrato Gin atual.
   Métricas do host são coletadas nativamente por `openvcp-engine metrics`; as
   consultas históricas continuam no appliance de observabilidade Go.
+- `TenantController.java`, `VdcController.java`, `VdcResourceController.java` e
+  `QuotaController.java` foram removidos do OpenVCP. Esses endpoints pertencem
+  ao OpenCCP conforme `pt/openccp.md`; o OpenVCP continua responsável apenas
+  pela infraestrutura e pelos workloads do cluster. O esqueleto Go do OpenCCP
+  mantém os contratos correspondentes como `NOT_IMPLEMENTED`, sem inventar
+  dados ou executar cargas de clientes.

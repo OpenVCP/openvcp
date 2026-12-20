@@ -20,6 +20,11 @@
 - Terceiro lote: `MetricsController.java` foi removido. Era um proxy Spring
   incompatível com o serviço Go de observabilidade; a coleta local permanece
   no Engine Rust, sem dependência Java.
+- Quarto lote alinhado a `pt/openccp.md`: `TenantController.java`,
+  `VdcController.java`, `VdcResourceController.java` e `QuotaController.java`
+  foram removidos do OpenVCP. Multi-tenancy, VDC e quotas passam a ser
+  responsabilidade exclusiva do OpenCCP Go; o OpenVCP não cria dados fictícios
+  nem executa isolamento de tenants.
 - A matriz completa da retirada Java está em [java-migration.md](java-migration.md).
   DHCP/DNS/NAT/VLAN/bond/VXLAN/OVS/OVN e mutações destrutivas de disco continuam
   explicitamente fora do escopo nativo até haver paridade testada.
