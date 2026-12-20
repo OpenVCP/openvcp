@@ -117,13 +117,6 @@
         <module>openvcp-auth</module>
         <module>openvcp-rbac</module>
         <module>openvcp-inventory</module>
-        <module>openvcp-scheduler</module>
-        <module>openvcp-cluster</module>
-        <module>openvcp-storage</module>
-        <module>openvcp-network</module>
-        <module>openvcp-tasks</module>
-        <module>openvcp-events</module>
-        <module>openvcp-reconciler</module>
         <module>openvcp-integration-tests</module>
     </modules>
 
