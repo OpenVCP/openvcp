@@ -24,7 +24,7 @@
         <flyway.version>10.17.0</flyway.version>
         <mapstruct.version>1.5.5.Final</mapstruct.version>
         <lombok.version>1.18.30</lombok.version>
-        <testcontainers.version>1.19.7</testcontainers.version>
+        <testcontainers.version>2.0.5</testcontainers.version>
         <jacoco.version>0.8.11</jacoco.version>
         <spotbugs.version>4.8.3</spotbugs.version>
         <checkstyle.version>3.3.1</checkstyle.version>
