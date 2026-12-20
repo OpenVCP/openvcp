@@ -52,3 +52,5 @@ O boot de laboratório monta cgroups v2 e exige cpu, memory e pids. Dentro do ra
 ## Conferência do sistema de arquivos
 
 Antes do boot, a CI executa `python3 tests/alpine/verify_rootfs.py out/openvcp-rootfs.tar.gz`. Para o kernel próprio acrescente `--custom-kernel`. A leitura em fluxo verifica programas, permissões, arquivos essenciais e indícios de estado persistido ou chaves PEM. A exceção para blocos PEM embutidos no GnuTLS exige caminho e SHA-256 exatos do binário Alpine da execução 50572228660. Revise o pacote de origem se mudar. Essa checagem parcial complementa a varredura de segredos e não autentica o artefato.
+
+Para conferir o pacote de kernel antes da montagem, execute `sh tests/alpine/kernel-modules.sh /caminho/do/artefato` com kmod e gzip instalados. O teste resolve os módulos pelo índice do pacote e compara nome e versão de compilação. Não carrega módulos nem comprova aceleração física.

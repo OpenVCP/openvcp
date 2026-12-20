@@ -180,6 +180,7 @@ jobs:
           mkdir -p stage/kernel
           if [ "${{ inputs.custom_kernel }}" = true ]; then
             test -s stage/kernel/vmlinuz-openvcp
+            sh tests/alpine/kernel-modules.sh stage/kernel
             test -d "stage/kernel/lib/modules/$(cat stage/kernel/kernel-release)"
           else
             touch stage/kernel/reference

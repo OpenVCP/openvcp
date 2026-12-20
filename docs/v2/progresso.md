@@ -98,3 +98,9 @@
 ### Correção do endereço oficial
 
 Repositório OpenVCP/openvcp (ID 1503893069). Caminho dos módulos, Protobuf, links e os-release atualizados. Testes e vet do plano de controle passaram. Agente legado compilado sem testes próprios.
+
+### Boot com kernel 6.18.68-openvcp
+
+- Execução 50567029809 no repositório anterior concluída em emulação, com marcador de sucesso no job 156051276148. É uma revisão anterior à separação dos repositórios.
+- tests/alpine/kernel-modules.sh validou nove módulos do pacote dessa execução e rejeitou uma cópia de teste com o módulo AMD no lugar do Intel. Verificação incluída em .github/workflows/native.yml antes de montar o perfil próprio. Procedimento em os/README.md.
+- A CI geral da main 50573711459 continua bloqueada por HTTP 429 do Maven Central no Trivy. Pendente repetir o ciclo de kernel na organização e testar aceleração em infraestrutura autorizada.
