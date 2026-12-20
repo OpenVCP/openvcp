@@ -1,4 +1,4 @@
-# OpenVCP — Arquitetura Definitiva (update4-0.md)
+# OpenVCP: Arquitetura Definitiva (update4-0.md)
 
 > Padrão definitivo da stack OpenVCP. Documento vivo que orienta o
 > desenvolvimento de todas as camadas.
@@ -34,13 +34,13 @@ OpenVCP
 | **OpenVCP DB**         | Banco de dados                                           | **LXC** |
 | **OpenVCP UI**         | Interface                                                | **LXC** |
 | **OpenVCP Observability** | Monitoramento (recebe métricas do Agent)               | **LXC** |
-| **LXC**                | Tecnologia para containers                               | — |
-| **KVM**                | Tecnologia para VMs                                      | — |
+| **LXC**                | Tecnologia para containers                               |: |
+| **KVM**                | Tecnologia para VMs                                      |: |
 
 ## Regras
 
-- **OpenVP é o HOST Linux** — não existe container `openvp`.
-- **OpenVDC é lógico** — não existe container `openvdc`.
+- **OpenVP é o HOST Linux**: não existe container `openvp`.
+- **OpenVDC é lógico**: não existe container `openvdc`.
 - Apenas **4 serviços permanecem como LXC**: `openvcp-api`, `openvcp-db`,
   `openvcp-observability`, `openvcp-ui`.
 - **OpenVCP Manager** e **OpenVCP Agent** rodam como serviços no **host**.

@@ -49,67 +49,67 @@ backend/openvcp-manager/
 - API versioning (header/URL)
 
 ### openvcp-auth
-- `SecurityConfig` — filter chain, JWT/OIDC/LDAP config
-- `JwtTokenProvider` — token generation/validation
-- `OidcConfig` — OIDC client registration
-- `LdapConfig` — LDAP authentication provider
-- `AuthenticationController` — `/login`, `/refresh`, `/logout`
-- `UserDetailsService` — loads user from DB
+- `SecurityConfig`: filter chain, JWT/OIDC/LDAP config
+- `JwtTokenProvider`: token generation/validation
+- `OidcConfig`: OIDC client registration
+- `LdapConfig`: LDAP authentication provider
+- `AuthenticationController`: `/login`, `/refresh`, `/logout`
+- `UserDetailsService`: loads user from DB
 
 ### openvcp-rbac
-- `PermissionEvaluator` — custom Spring Security permission evaluation
+- `PermissionEvaluator`: custom Spring Security permission evaluation
 - `Role`, `Permission`, `Policy` entities
-- `AuthorizationService` — `hasPermission(user, resource, action)`
-- `TenantContextHolder` — current tenant/project thread-local
+- `AuthorizationService`: `hasPermission(user, resource, action)`
+- `TenantContextHolder`: current tenant/project thread-local
 - AOP `@PreAuthorize` with SpEL expressions
 
 ### openvcp-inventory
-- `InventoryService` — aggregated views (hosts, instances, networks, storage)
-- `InventoryRepository` — custom queries, projections
+- `InventoryService`: aggregated views (hosts, instances, networks, storage)
+- `InventoryRepository`: custom queries, projections
 - Scheduled sync from Agents (via gRPC)
 - Cache invalidation on events
 
 ### openvcp-scheduler
 - `PlacementStrategy` interface (spread, binpack, custom)
-- `ResourceAccounting` — tracks allocated vs capacity
-- `AffinityEngine` — hard/soft affinity/anti-affinity
-- `SchedulerService` — `selectHost(instanceSpec)` returns host
+- `ResourceAccounting`: tracks allocated vs capacity
+- `AffinityEngine`: hard/soft affinity/anti-affinity
+- `SchedulerService`: `selectHost(instanceSpec)` returns host
 
 ### openvcp-cluster
-- `ClusterService` — membership, leadership, health
-- `FencingService` — STONITH (IPMI, Redfish, PDU)
-- `QuorumService` — PostgreSQL advisory locks / etcd
-- `LeaderElection` — `@Scheduled` heartbeat, leader tasks
+- `ClusterService`: membership, leadership, health
+- `FencingService`: STONITH (IPMI, Redfish, PDU)
+- `QuorumService`: PostgreSQL advisory locks / etcd
+- `LeaderElection`: `@Scheduled` heartbeat, leader tasks
 
 ### openvcp-storage
-- `StoragePoolService` — CRUD, capacity, driver abstraction
-- `VolumeService` — lifecycle, snapshots, backups, cloning
-- `StorageDriver` SPI — `DirDriver`, `LvmDriver`, `ZfsDriver`, `CephDriver`
-- `BackupService` — export, import, schedule, retention
+- `StoragePoolService`: CRUD, capacity, driver abstraction
+- `VolumeService`: lifecycle, snapshots, backups, cloning
+- `StorageDriver` SPI: `DirDriver`, `LvmDriver`, `ZfsDriver`, `CephDriver`
+- `BackupService`: export, import, schedule, retention
 
 ### openvcp-network
-- `NetworkService` — CRUD, IPAM allocation, security groups
-- `OvnClient` — OVN NB DB operations (logical switches, routers, ACLs)
-- `IpamService` — pools, allocations, reservations, DHCP options
-- `SecurityGroupService` — rules, default deny, applied to instances
+- `NetworkService`: CRUD, IPAM allocation, security groups
+- `OvnClient`: OVN NB DB operations (logical switches, routers, ACLs)
+- `IpamService`: pools, allocations, reservations, DHCP options
+- `SecurityGroupService`: rules, default deny, applied to instances
 
 ### openvcp-tasks
-- `Task` entity — id, type, status, progress, input, output, error
-- `TaskQueue` — DB-based (future: Kafka), priority, retries
-- `TaskExecutor` — runs tasks, streams progress via WebSocket
-- `TaskController` — REST endpoints for task management
+- `Task` entity: id, type, status, progress, input, output, error
+- `TaskQueue`: DB-based (future: Kafka), priority, retries
+- `TaskExecutor`: runs tasks, streams progress via WebSocket
+- `TaskController`: REST endpoints for task management
 
 ### openvcp-events
-- `Event` entity — immutable, append-only
-- `EventStore` — write-once, indexed by correlation ID
-- `EventPublisher` — Spring ApplicationEvent + WebSocket broadcast
-- `AuditService` — compliance queries, retention
+- `Event` entity: immutable, append-only
+- `EventStore`: write-once, indexed by correlation ID
+- `EventPublisher`: Spring ApplicationEvent + WebSocket broadcast
+- `AuditService`: compliance queries, retention
 
 ### openvcp-reconciler
-- `DesiredStateRepository` — reads from Git (future) + DB
-- `ActualStateCollector` — gathers from Agents/Incus
-- `DriftDetector` — compares, produces `DriftReport`
-- `ReconciliationEngine` — creates tasks to remediate drift
+- `DesiredStateRepository`: reads from Git (future) + DB
+- `ActualStateCollector`: gathers from Agents/Incus
+- `DriftDetector`: compares, produces `DriftReport`
+- `ReconciliationEngine`: creates tasks to remediate drift
 - Scheduled (`@Scheduled`) + event-driven (on config change)
 
 ## Database Design
@@ -263,8 +263,8 @@ WantedBy=multi-user.target
 ```
 
 ### Health Endpoints
-- `GET /actuator/health` — liveness
-- `GET /actuator/health/readiness` — readiness (DB, Redis, Agent connectivity)
-- `GET /actuator/health/liveness` — liveness
-- `GET /actuator/prometheus` — metrics
-- `GET /actuator/info` — build info
+- `GET /actuator/health`: liveness
+- `GET /actuator/health/readiness`: readiness (DB, Redis, Agent connectivity)
+- `GET /actuator/health/liveness`: liveness
+- `GET /actuator/prometheus`: metrics
+- `GET /actuator/info`: build info

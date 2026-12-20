@@ -53,17 +53,17 @@ We use Conventional Commits:
 ```
 
 Types:
-- `feat` — New feature
-- `fix` — Bug fix
-- `docs` — Documentation changes
-- `refactor` — Code refactoring
-- `test` — Adding/updating tests
-- `build` — Build system changes
-- `ci` — CI/CD changes
-- `perf` — Performance improvements
-- `style` — Code style changes
-- `chore` — Maintenance tasks
-- `security` — Security fixes
+- `feat`: New feature
+- `fix`: Bug fix
+- `docs`: Documentation changes
+- `refactor`: Code refactoring
+- `test`: Adding/updating tests
+- `build`: Build system changes
+- `ci`: CI/CD changes
+- `perf`: Performance improvements
+- `style`: Code style changes
+- `chore`: Maintenance tasks
+- `security`: Security fixes
 
 Scopes: `backend`, `frontend`, `agent`, `cli`, `terraform`, `appliance`, `docs`, `infra`, `api`
 
@@ -89,7 +89,7 @@ All PRs must:
 #### General
 - No mock/fake data in production code (see [inicio.md](inicio.md))
 - All data must come from real sources
-- Explicit error handling — never silence errors
+- Explicit error handling: never silence errors
 - Document all public APIs
 
 #### Backend (Spring Boot)

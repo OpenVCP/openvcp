@@ -32,7 +32,7 @@
 
 ### Transport
 - **Protocol**: HTTP/2 gRPC
-- **TLS**: Mutual TLS (mTLS) — both sides verify certificates
+- **TLS**: Mutual TLS (mTLS): both sides verify certificates
 - **CA**: Manager operates internal CA, issues certs to Agents
 - **Port**: 9090 (configurable)
 - **Health**: gRPC Health Checking Protocol (`grpc.health.v1.Health`)
@@ -55,7 +55,7 @@
 ### Local (Unix Socket)
 - **Socket**: `/var/lib/openvcp/engine.sock`
 - **Protocol**: HTTP/1.1 over Unix domain socket
-- **Authentication**: Peer credentials (SO_PEERCRED) — Agent runs in `openvcp-engine` group
+- **Authentication**: Peer credentials (SO_PEERCRED): Agent runs in `openvcp-engine` group
 
 ### Remote (HTTPS)
 - **Endpoint**: `https://openvcp-engine-cluster:8443`
@@ -108,8 +108,8 @@ Application sets `app.current_tenant` via `SET LOCAL` on each transaction.
 | `lock:scheduler:{resource}` | 30s | Distributed lock |
 | `lock:reconciler:{resource}` | 60s | Reconciliation lock |
 | `ratelimit:{ip}:{endpoint}` | 1m | Rate limiting counter |
-| `pubsub:events` | — | Real-time event broadcast |
-| `pubsub:tasks:{taskId}` | — | Task progress updates |
+| `pubsub:events` |: | Real-time event broadcast |
+| `pubsub:tasks:{taskId}` |: | Task progress updates |
 
 ## Metrics Export
 

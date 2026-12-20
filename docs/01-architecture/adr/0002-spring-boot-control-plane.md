@@ -15,14 +15,14 @@ OpenVCP Manager needs a robust, enterprise-grade framework for the control plane
 Use **Spring Boot 3.x with Java 21** for the control plane.
 
 ## Rationale
-- **Enterprise standard** — widely used in production infrastructure platforms
-- **Spring Security** — comprehensive OAuth2, OIDC, LDAP, JWT, RBAC support
-- **Spring Data JPA** — mature ORM, Flyway migrations, PostgreSQL optimization
-- **Actuator** — health, metrics, Prometheus built-in
-- **OpenAPI/Swagger** — SpringDoc generates spec automatically
-- **Multi-module Maven** — clean separation of concerns (auth, rbac, inventory, etc.)
-- **Team familiarity** — Java/Spring skills widely available
-- **Long-term support** — Java 21 LTS, Spring Boot 3.x lifecycle
+- **Enterprise standard**: widely used in production infrastructure platforms
+- **Spring Security**: comprehensive OAuth2, OIDC, LDAP, JWT, RBAC support
+- **Spring Data JPA**: mature ORM, Flyway migrations, PostgreSQL optimization
+- **Actuator**: health, metrics, Prometheus built-in
+- **OpenAPI/Swagger**: SpringDoc generates spec automatically
+- **Multi-module Maven**: clean separation of concerns (auth, rbac, inventory, etc.)
+- **Team familiarity**: Java/Spring skills widely available
+- **Long-term support**: Java 21 LTS, Spring Boot 3.x lifecycle
 
 ## Consequences
 - **Positive**: Rich ecosystem, enterprise patterns, strong typing, excellent tooling

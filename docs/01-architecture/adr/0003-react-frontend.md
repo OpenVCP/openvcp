@@ -15,14 +15,14 @@ OpenVCP UI needs a modern, maintainable frontend framework. Options:
 Use **React 18 + TypeScript + Vite** for the frontend.
 
 ## Rationale
-- **TypeScript** — strict typing catches bugs early, essential for complex domain models
-- **React 18** — concurrent features, automatic batching, Server Components ready
-- **TanStack Query** — best-in-class server state management (caching, deduping, retries)
-- **Zustand** — minimal client state (auth, UI, tenant context)
-- **Vite** — fast HMR, optimized builds, TypeScript native
-- **Ant Design** — enterprise component library, customizable with design tokens
-- **Lucide Icons** — consistent, clean icon set
-- **Vitest + Playwright** — modern testing stack
+- **TypeScript**: strict typing catches bugs early, essential for complex domain models
+- **React 18**: concurrent features, automatic batching, Server Components ready
+- **TanStack Query**: best-in-class server state management (caching, deduping, retries)
+- **Zustand**: minimal client state (auth, UI, tenant context)
+- **Vite**: fast HMR, optimized builds, TypeScript native
+- **Ant Design**: enterprise component library, customizable with design tokens
+- **Lucide Icons**: consistent, clean icon set
+- **Vitest + Playwright**: modern testing stack
 
 ## Consequences
 - **Positive**: Large talent pool, rich ecosystem, excellent DX, type safety

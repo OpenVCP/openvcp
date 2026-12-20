@@ -3,9 +3,9 @@
 ## Explicitly Out of Scope
 
 ### Application Orchestration
-- **Kubernetes management** — OpenVCP manages the infrastructure Kubernetes runs on, not Kubernetes itself. Integrate with Cluster API, Rancher, OpenShift.
-- **Service mesh** — Istio, Linkerd, Consul are application-layer concerns.
-- **Serverless/FaaS** — Knative, OpenFaaS run on top of infrastructure we provide.
+- **Kubernetes management**: OpenVCP manages the infrastructure Kubernetes runs on, not Kubernetes itself. Integrate with Cluster API, Rancher, OpenShift.
+- **Service mesh**: Istio, Linkerd, Consul are application-layer concerns.
+- **Serverless/FaaS**: Knative, OpenFaaS run on top of infrastructure we provide.
 
 ### CI/CD Pipelines
 - We do not build a CI/CD system. Integrate with GitHub Actions, GitLab CI, Jenkins, Tekton.
@@ -20,7 +20,7 @@
 - We manage on-premises/edge infrastructure. Cloud integration via Terraform provider.
 
 ### Monitoring/Logging Replacement
-- We integrate with Prometheus, Loki, Tempo, Grafana — we don't rebuild them.
+- We integrate with Prometheus, Loki, Tempo, Grafana: we don't rebuild them.
 - We provide dashboards, alerts, and data pipelines.
 
 ### Backup Application Data

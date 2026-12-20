@@ -1,6 +1,6 @@
 # OpenVCP Branding Specification
 
-> Open Virtual Compute Platform — Frontend Design & Branding Specification
+> Open Virtual Compute Platform: Frontend Design & Branding Specification
 
 **Version:** 1.0  
 **Status:** Draft  
@@ -574,7 +574,7 @@ Icons should be:
 - simple
 - outline based
 - consistent
-- 16–20px in application UI
+- 16 a 20px in application UI
 
 Examples:
 - Server

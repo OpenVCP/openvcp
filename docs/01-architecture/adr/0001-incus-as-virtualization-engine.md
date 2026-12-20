@@ -18,12 +18,12 @@ Use **Incus** as the virtualization engine.
 
 ## Rationale
 - **Single binary** manages both VMs (QEMU/KVM) and Containers (LXC)
-- **REST API** with Go client library — easy integration
+- **REST API** with Go client library: easy integration
 - **Projects** provide native multi-tenancy at engine level
 - **Clustering** built-in for HA
 - **Active development** (fork of LXD, community-driven)
-- **License** (Apache 2.0 / BSD-3) — permissive
-- **No vendor lock-in** — standard Linux technologies
+- **License** (Apache 2.0 / BSD-3): permissive
+- **No vendor lock-in**: standard Linux technologies
 - **OpenVCP Agent** can be a thin Go wrapper around Incus client
 
 ## Consequences

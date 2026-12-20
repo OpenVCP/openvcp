@@ -23,7 +23,7 @@ We will acknowledge receipt within 48 hours and provide a timeline for assessmen
 - All API access requires valid JWT tokens
 - RBAC with fine-grained permissions
 - mTLS for service-to-service communication
-- No default credentials — all credentials must be configured
+- No default credentials: all credentials must be configured
 
 ### Secrets Management
 - **Never commit secrets to Git** (enforced by CI)

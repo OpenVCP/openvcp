@@ -6,14 +6,14 @@
 The Agent runs on every host managed by OpenVCP. It is the bridge between the Control Plane (Manager) and the Virtualization Engine (Incus).
 
 ### Responsibilities
-1. **Host Registration** — Register with Manager, receive configuration
-2. **Heartbeat** — Periodic health/status reports
-3. **Incus Operations** — Proxy instance/network/storage commands
-4. **Network Management** — Configure OVN, bridges, VLANs, VXLAN
-5. **Storage Management** — Volume lifecycle, snapshots, backups
-6. **Metrics Collection** — Host, instance, network, storage metrics
-7. **Task Execution** — Run long-running operations, stream progress
-8. **Self-Update** — Pull new version from Manager, restart
+1. **Host Registration**: Register with Manager, receive configuration
+2. **Heartbeat**: Periodic health/status reports
+3. **Incus Operations**: Proxy instance/network/storage commands
+4. **Network Management**: Configure OVN, bridges, VLANs, VXLAN
+5. **Storage Management**: Volume lifecycle, snapshots, backups
+6. **Metrics Collection**: Host, instance, network, storage metrics
+7. **Task Execution**: Run long-running operations, stream progress
+8. **Self-Update**: Pull new version from Manager, restart
 
 ### Architecture
 ```

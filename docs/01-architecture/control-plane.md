@@ -87,11 +87,11 @@ Progress via:
 ### Authentication & Authorization
 
 #### Authentication
-- **JWT** (HS256/RS256) — stateless, short-lived (15m access, 7d refresh)
-- **OIDC** — Keycloak, Auth0, Azure AD, Okta, generic
-- **LDAP/AD** — Bind authentication, group sync
-- **Local** — bcrypt password hash (fallback)
-- **mTLS** — Service-to-service (Manager↔Agent)
+- **JWT** (HS256/RS256): stateless, short-lived (15m access, 7d refresh)
+- **OIDC**: Keycloak, Auth0, Azure AD, Okta, generic
+- **LDAP/AD**: Bind authentication, group sync
+- **Local**: bcrypt password hash (fallback)
+- **mTLS**: Service-to-service (Manager↔Agent)
 
 #### Authorization (RBAC)
 - **Roles**: Global (admin, operator, viewer) + Tenant/Project scoped
@@ -200,18 +200,18 @@ service AgentService {
 See `docs/11-database/data-model.md` for complete ERD.
 
 ### Key Tables
-- `tenants` — Top-level isolation
-- `projects` — Logical grouping within tenant
-- `users`, `roles`, `permissions`, `policies` — RBAC
-- `clusters`, `hosts`, `resource_pools` — Infrastructure
-- `instances` — VMs and Containers (polymorphic)
-- `images`, `templates` — Workload definitions
-- `networks`, `ip_pools`, `ip_allocations`, `security_groups` — Networking
-- `storage_pools`, `volumes`, `snapshots`, `backups` — Storage
-- `tasks`, `task_logs` — Async operations
-- `events` — Immutable audit trail
-- `alarms` — Active alerts
-- `settings` — Global/tenant configuration
+- `tenants`: Top-level isolation
+- `projects`: Logical grouping within tenant
+- `users`, `roles`, `permissions`, `policies`: RBAC
+- `clusters`, `hosts`, `resource_pools`: Infrastructure
+- `instances`: VMs and Containers (polymorphic)
+- `images`, `templates`: Workload definitions
+- `networks`, `ip_pools`, `ip_allocations`, `security_groups`: Networking
+- `storage_pools`, `volumes`, `snapshots`, `backups`: Storage
+- `tasks`, `task_logs`: Async operations
+- `events`: Immutable audit trail
+- `alarms`: Active alerts
+- `settings`: Global/tenant configuration
 
 ### Multi-Tenancy Strategy
 - **Row-level security** (RLS) policies in PostgreSQL

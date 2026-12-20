@@ -105,7 +105,7 @@ The OpenVCP Appliance is a pre-packaged, hardened Linux distribution that includ
 - All services run as dedicated non-root users
 - systemd hardening: `ProtectSystem=strict`, `PrivateTmp=yes`, `NoNewPrivileges=yes`
 - mTLS for all inter-service communication
-- No default passwords — all generated on first boot
+- No default passwords: all generated on first boot
 
 ### Network
 - Management interface: dedicated NIC/VLAN

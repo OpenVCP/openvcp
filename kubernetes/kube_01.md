@@ -1,8 +1,8 @@
-# OpenVCP Manager — Implementação da camada Kubernetes/K3s
+# OpenVCP Manager: Implementação da camada Kubernetes/K3s
 
 ## CONTEXTO DO PROJETO
 
-Você está trabalhando no projeto **OpenVCP — Open Virtual Container Platform**.
+Você está trabalhando no projeto **OpenVCP: Open Virtual Container Platform**.
 
 O OpenVCP é uma plataforma de infraestrutura baseada em:
 
@@ -1273,7 +1273,7 @@ A documentação deve refletir apenas funcionalidades realmente implementadas.
 
 # 35. ORDEM DE IMPLEMENTAÇÃO
 
-## Fase 1 — Análise
+## Fase 1: Análise
 
 Antes de alterar qualquer código:
 
@@ -1305,7 +1305,7 @@ Tests
 
 ---
 
-## Fase 2 — Design
+## Fase 2: Design
 
 Definir:
 
@@ -1322,7 +1322,7 @@ UI contract
 
 ---
 
-## Fase 3 — Domain
+## Fase 3: Domain
 
 Implementar:
 
@@ -1334,7 +1334,7 @@ KubernetesNode
 
 ---
 
-## Fase 4 — Database
+## Fase 4: Database
 
 Criar:
 
@@ -1344,7 +1344,7 @@ Flyway migrations
 
 ---
 
-## Fase 5 — Services
+## Fase 5: Services
 
 Implementar:
 
@@ -1356,7 +1356,7 @@ NodeService
 
 ---
 
-## Fase 6 — K3s
+## Fase 6: K3s
 
 Implementar:
 
@@ -1369,7 +1369,7 @@ K3s validation
 
 ---
 
-## Fase 7 — Incus
+## Fase 7: Incus
 
 Integrar com:
 
@@ -1380,7 +1380,7 @@ OpenVCP Agent
 
 ---
 
-## Fase 8 — Kubernetes API
+## Fase 8: Kubernetes API
 
 Implementar leitura real de:
 
@@ -1398,7 +1398,7 @@ PVC
 
 ---
 
-## Fase 9 — Reconciliation
+## Fase 9: Reconciliation
 
 Implementar:
 
@@ -1408,13 +1408,13 @@ KubernetesClusterReconciler
 
 ---
 
-## Fase 10 — REST API
+## Fase 10: REST API
 
 Expor APIs seguindo os padrões existentes.
 
 ---
 
-## Fase 11 — Tests
+## Fase 11: Tests
 
 Executar:
 

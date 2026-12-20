@@ -4,9 +4,9 @@
 
 | Term | Definition |
 |------|------------|
-| **OpenVCP** | Open Virtual Compute Platform — the overall platform |
-| **OpenVP** | Open Virtualization Platform — workload management (VMs, containers) |
-| **OpenVDC** | Open Virtual Data Center — infrastructure management (datacenters, clusters, hosts) |
+| **OpenVCP** | Open Virtual Compute Platform: the overall platform |
+| **OpenVP** | Open Virtualization Platform: workload management (VMs, containers) |
+| **OpenVDC** | Open Virtual Data Center: infrastructure management (datacenters, clusters, hosts) |
 | **Incus** | The virtualization engine (LXC + QEMU/KVM) |
 | **Control Plane** | OpenVCP Manager (Spring Boot) + API + Database |
 | **Data Plane** | OpenVCP Agents + Incus hosts |

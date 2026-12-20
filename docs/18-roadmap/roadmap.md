@@ -7,7 +7,7 @@
 - **v1.x**: Feature completion, stability, ecosystem
 - **v2.0.0**: Federation, multi-site, advanced automation
 
-## MVP (v0.1.0) — "Foundation"
+## MVP (v0.1.0): "Foundation"
 
 **Target**: Q1 2025
 
@@ -38,7 +38,7 @@
 
 ---
 
-## v1.0.0 — "Production Ready"
+## v1.0.0: "Production Ready"
 
 **Target**: Q3 2025
 
@@ -77,7 +77,7 @@
 - [ ] Flux/ArgoCD integration (optional)
 
 ### Automation
-- [ ] OpenVCP CLI (Go) — `ovc` binary per ovc.md specification
+- [ ] OpenVCP CLI (Go): `ovc` binary per ovc.md specification
   - [ ] Phase 1: root, version, config, host, instance, lxc, vm, exec, shell, image, network, storage, profile, snapshot
   - [ ] Phase 2: remote, project, task, event, system, OpenVCP API client
   - [ ] Phase 3: cluster, migration, backup, observability, GitOps, Terraform
@@ -100,7 +100,7 @@
 
 ---
 
-## v1.1.0 — "Operations"
+## v1.1.0: "Operations"
 
 **Target**: Q4 2025
 
@@ -126,7 +126,7 @@
 
 ---
 
-## v1.2.0 — "Automation"
+## v1.2.0: "Automation"
 
 **Target**: Q1 2026
 
@@ -150,7 +150,7 @@
 
 ---
 
-## v2.0.0 — "Federation"
+## v2.0.0: "Federation"
 
 **Target**: 2026+
 
@@ -187,7 +187,7 @@ This repository is at **pre-MVP bootstrap** phase:
 
 ## Adjustments (2026-09-15)
 
-### Template upload — rootfs-only archives
+### Template upload: rootfs-only archives
 - [x] **Fix**: upload aborts with `Template must be a .tar.gz archive containing metadata.yaml` when the file has no `metadata.yaml` at its root.
 - [ ] **Next**: relax the extension/format gate so Incus handles split-pair (`metadata.tar.xz` + `rootfs.squashfs`) and unified archives the user actually uploads (e.g. VyOS `rootfs.tar.gz`), instead of only unified-with-metadata tarballs.
 - [ ] **Feedback**: show a progress bar / status during large-archive uploads so the user can tell the file is still being transferred (currently the button spins with no indication).

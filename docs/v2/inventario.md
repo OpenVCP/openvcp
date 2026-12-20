@@ -459,71 +459,71 @@ Dependências diretas declaradas, sem resolver escopos, herança ou transitivas.
 
 ### openvcp-manager
 
-Dependências — nenhuma direta
+Dependências: nenhuma direta
 
 ### openvcp-api-gateway
 
-Dependências — openvcp-common, openvcp-database, openvcp-auth, openvcp-rbac, openvcp-inventory, openvcp-scheduler, openvcp-cluster, openvcp-storage, openvcp-network, openvcp-tasks, openvcp-events, openvcp-reconciler, spring-boot-starter-web, spring-boot-starter-websocket, spring-boot-starter-actuator, spring-boot-starter-validation, springdoc-openapi-starter-webmvc-ui, micrometer-registry-prometheus, micrometer-tracing-bridge-brave, zipkin-reporter-brave
+Dependências: openvcp-common, openvcp-database, openvcp-auth, openvcp-rbac, openvcp-inventory, openvcp-scheduler, openvcp-cluster, openvcp-storage, openvcp-network, openvcp-tasks, openvcp-events, openvcp-reconciler, spring-boot-starter-web, spring-boot-starter-websocket, spring-boot-starter-actuator, spring-boot-starter-validation, springdoc-openapi-starter-webmvc-ui, micrometer-registry-prometheus, micrometer-tracing-bridge-brave, zipkin-reporter-brave
 
-Fontes — OpenVcpManagerApplication
+Fontes: OpenVcpManagerApplication
 
 ### openvcp-auth
 
-Dependências — openvcp-common, openvcp-database, spring-boot-starter-security, spring-boot-starter-oauth2-resource-server, spring-boot-starter-oauth2-client, spring-security-ldap, nimbus-jose-jwt, jjwt-api, jjwt-impl, jjwt-jackson
+Dependências: openvcp-common, openvcp-database, spring-boot-starter-security, spring-boot-starter-oauth2-resource-server, spring-boot-starter-oauth2-client, spring-security-ldap, nimbus-jose-jwt, jjwt-api, jjwt-impl, jjwt-jackson
 
-Fontes — AuthController, JwtAuthenticationFilter, JwtService, JwtProperties, PasswordEncoderConfig, ChangePasswordRequest, LoginRequest, LoginResponse, UserController, UserSummaryDto
+Fontes: AuthController, JwtAuthenticationFilter, JwtService, JwtProperties, PasswordEncoderConfig, ChangePasswordRequest, LoginRequest, LoginResponse, UserController, UserSummaryDto
 
 ### openvcp-cluster
 
-Dependências — openvcp-common, openvcp-database, openvcp-inventory, spring-boot-starter, spring-data-redis
+Dependências: openvcp-common, openvcp-database, openvcp-inventory, spring-boot-starter, spring-data-redis
 
 ### openvcp-common
 
-Dependências — spring-boot-starter, spring-boot-starter-validation, spring-boot-starter-web, mapstruct, lombok, jackson-datatype-jsr310
+Dependências: spring-boot-starter, spring-boot-starter-validation, spring-boot-starter-web, mapstruct, lombok, jackson-datatype-jsr310
 
 ### openvcp-database
 
-Dependências — openvcp-common, spring-boot-starter-data-jpa, spring-boot-starter-jdbc, postgresql, flyway-core, flyway-database-postgresql, hibernate-core, mapstruct, lombok
+Dependências: openvcp-common, spring-boot-starter-data-jpa, spring-boot-starter-jdbc, postgresql, flyway-core, flyway-database-postgresql, hibernate-core, mapstruct, lombok
 
-Fontes — ApiKeyEntity, AuditLogEntity, BackupPolicyEntity, ClusterEntity, DatacenterEntity, EventEntity, HostEntity, IntegrationEntity, KubernetesClusterEntity, KubernetesNodeEntity, KubernetesNodePoolEntity, LogEntity, RecoveryPointEntity, RoleEntity, SnapshotEntity, StoragePoolEntity, TaskEntity, TenantEntity, UserEntity, UserGroupEntity, VdcEntity, ZoneEntity, ApiKeyRepository, AuditLogRepository, BackupPolicyRepository, ClusterRepository, DatacenterRepository, EventRepository, HostRepository, IntegrationRepository, KubernetesClusterRepository, KubernetesNodePoolRepository, KubernetesNodeRepository, LogRepository, RecoveryPointRepository, RoleRepository, SnapshotRepository, StoragePoolRepository, TaskRepository, TenantRepository, UserGroupRepository, UserRepository, VdcRepository, ZoneRepository
+Fontes: ApiKeyEntity, AuditLogEntity, BackupPolicyEntity, ClusterEntity, DatacenterEntity, EventEntity, HostEntity, IntegrationEntity, KubernetesClusterEntity, KubernetesNodeEntity, KubernetesNodePoolEntity, LogEntity, RecoveryPointEntity, RoleEntity, SnapshotEntity, StoragePoolEntity, TaskEntity, TenantEntity, UserEntity, UserGroupEntity, VdcEntity, ZoneEntity, ApiKeyRepository, AuditLogRepository, BackupPolicyRepository, ClusterRepository, DatacenterRepository, EventRepository, HostRepository, IntegrationRepository, KubernetesClusterRepository, KubernetesNodePoolRepository, KubernetesNodeRepository, LogRepository, RecoveryPointRepository, RoleRepository, SnapshotRepository, StoragePoolRepository, TaskRepository, TenantRepository, UserGroupRepository, UserRepository, VdcRepository, ZoneRepository
 
 ### openvcp-events
 
-Dependências — openvcp-common, openvcp-database, spring-boot-starter, spring-data-redis
+Dependências: openvcp-common, openvcp-database, spring-boot-starter, spring-data-redis
 
 ### openvcp-integration-tests
 
-Dependências — openvcp-api-gateway, spring-boot-starter-test, spring-boot-starter-web, testcontainers, postgresql, redis, junit-jupiter, junit-jupiter, assertj-core, mockito-junit-jupiter
+Dependências: openvcp-api-gateway, spring-boot-starter-test, spring-boot-starter-web, testcontainers, postgresql, redis, junit-jupiter, junit-jupiter, assertj-core, mockito-junit-jupiter
 
 ### openvcp-inventory
 
-Dependências — openvcp-common, openvcp-database, openvcp-auth, spring-boot-starter-cache, spring-boot-starter-websocket, spring-data-redis
+Dependências: openvcp-common, openvcp-database, openvcp-auth, spring-boot-starter-cache, spring-boot-starter-websocket, spring-data-redis
 
-Fontes — IncusProperties, KubernetesProperties, WebSocketConfig, ApiKeyController, AuditController, BackupController, CephController†, ClusterController, ComputeController, ConsoleWebSocketHandler, DashboardController, DatacenterController, DiskController†, EventController, FirewallController, HostController, ImageController, InstanceController, IntegrationController, IpAddressController, KubernetesClusterController, LogController, LogsController†, MemoryController, MetricsController, MountsController†, NetworkController, ObservabilityController, PackagesController†, ProfileController, QuotaController, ResourcePoolController, RoleController, RoutingController, SchedulesController†, ServicesController, SnapshotController, StoragePoolController, SystemController†, TaskController, TemplateController, TenantController, UsersController†, VdcController, VdcResourceController, VolumeController, ZfsController†, ZoneController, BackupScheduler, IncusClient, KubernetesClusterService, KubernetesProvisioningService, OpenVcpBackupEngine, OsCommandRunner†, PbsClient, ResourceAuditService, TelemetryService
+Fontes: IncusProperties, KubernetesProperties, WebSocketConfig, ApiKeyController, AuditController, BackupController, CephController†, ClusterController, ComputeController, ConsoleWebSocketHandler, DashboardController, DatacenterController, DiskController†, EventController, FirewallController, HostController, ImageController, InstanceController, IntegrationController, IpAddressController, KubernetesClusterController, LogController, LogsController†, MemoryController, MetricsController, MountsController†, NetworkController, ObservabilityController, PackagesController†, ProfileController, QuotaController, ResourcePoolController, RoleController, RoutingController, SchedulesController†, ServicesController, SnapshotController, StoragePoolController, SystemController†, TaskController, TemplateController, TenantController, UsersController†, VdcController, VdcResourceController, VolumeController, ZfsController†, ZoneController, BackupScheduler, IncusClient, KubernetesClusterService, KubernetesProvisioningService, OpenVcpBackupEngine, OsCommandRunner†, PbsClient, ResourceAuditService, TelemetryService
 
 ### openvcp-network
 
-Dependências — openvcp-common, openvcp-database, openvcp-inventory, spring-boot-starter
+Dependências: openvcp-common, openvcp-database, openvcp-inventory, spring-boot-starter
 
 ### openvcp-rbac
 
-Dependências — openvcp-common, openvcp-database, openvcp-auth, spring-boot-starter-aop, spring-security-acl
+Dependências: openvcp-common, openvcp-database, openvcp-auth, spring-boot-starter-aop, spring-security-acl
 
 ### openvcp-reconciler
 
-Dependências — openvcp-common, openvcp-database, openvcp-inventory, openvcp-tasks, spring-boot-starter, spring-data-redis
+Dependências: openvcp-common, openvcp-database, openvcp-inventory, openvcp-tasks, spring-boot-starter, spring-data-redis
 
 ### openvcp-scheduler
 
-Dependências — openvcp-common, openvcp-database, openvcp-inventory, spring-boot-starter
+Dependências: openvcp-common, openvcp-database, openvcp-inventory, spring-boot-starter
 
 ### openvcp-storage
 
-Dependências — openvcp-common, openvcp-database, openvcp-inventory, spring-boot-starter
+Dependências: openvcp-common, openvcp-database, openvcp-inventory, spring-boot-starter
 
 ### openvcp-tasks
 
-Dependências — openvcp-common, openvcp-database, spring-boot-starter, spring-boot-starter-websocket, spring-data-redis
+Dependências: openvcp-common, openvcp-database, spring-boot-starter, spring-boot-starter-websocket, spring-data-redis
 
 ## Acoplamento Java ao Incus
 

@@ -1,4 +1,4 @@
-# OpenVCP UI — Padrão Implementado
+# OpenVCP UI: Padrão Implementado
 
 > Documento vivo que descreve o padrão **atual** do frontend `openvcp-ui` conforme
 > implementado. Complementa `docs/09-frontend/react.md` (que é um plano/projeção)
@@ -83,12 +83,12 @@ Per `componentes.md`:
 
 ## 5. Componentes Reutilizáveis
 
-- `PageHeader` — cabeçalho de página (título, subtítulo, ações).
-- `EmptyState` — estado vazio / mensagem de endpoint não implementado.
-- `DataTablePage<T>` — consome um endpoint da API do Manager e renderiza uma
+- `PageHeader`: cabeçalho de página (título, subtítulo, ações).
+- `EmptyState`: estado vazio / mensagem de endpoint não implementado.
+- `DataTablePage<T>`: consome um endpoint da API do Manager e renderiza uma
   `Card` + `Table`. Lida com `response.data.data ?? response.data`, loading e
   estado vazio. É a base das telas de listagem.
-- `ErrorBoundary` — captura erros de renderização.
+- `ErrorBoundary`: captura erros de renderização.
 
 ### Assinatura de `DataTablePage`
 ```tsx

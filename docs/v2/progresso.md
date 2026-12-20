@@ -3,8 +3,8 @@
 - Fase 0 registrada em [auditoria.md](auditoria.md) e [inventario.md](inventario.md). Alterações desta etapa restritas a esses dois arquivos e progresso.md.
 - Verificações de leitura do Git, PVE, imagens e identificação offline dos três sistemas. Conferência de controllers, pares REST únicos e sequência Flyway contra os fontes. Sem build, testes de aplicação, alteração de infraestrutura ou validação do banco.
 - Pendências de evidência incluem a conversa externa, conteúdo e backups dos discos, divergência RAW, memória disponível, SSH e KVM nos guests. Rocky 10.2 nas três VMs. Nenhuma autorização de instalação presumida.
-- Próxima tarefa de código em Alpine x86_64 com musl e OpenRC — testes de contrato de POST /api/v1/auth/login e GET /api/v1/hosts consumido pelo React, com casos de negação e verificação de ausência de segredos. Cobrir a console com testes de acesso antes da abertura de sessão Incus. Resolver a sobreposição de GET /api/v1/metrics e /latest entre Java e Gin antes do corte.
-- Decisões operacionais pendentes — versão Alpine e mídia verificada, destino e teste dos backups, janela com capacidade, estratégia de preservação e autorização por VM. Manter os discos atuais até aprovação. ISO própria depois da prova do motor nativo.
+- Próxima tarefa de código em Alpine x86_64 com musl e OpenRC: testes de contrato de POST /api/v1/auth/login e GET /api/v1/hosts consumido pelo React, com casos de negação e verificação de ausência de segredos. Cobrir a console com testes de acesso antes da abertura de sessão Incus. Resolver a sobreposição de GET /api/v1/metrics e /latest entre Java e Gin antes do corte.
+- Decisões operacionais pendentes: versão Alpine e mídia verificada, destino e teste dos backups, janela com capacidade, estratégia de preservação e autorização por VM. Manter os discos atuais até aprovação. ISO própria depois da prova do motor nativo.
 
 ## Fase 1 · limite HTTP
 
@@ -37,7 +37,7 @@
 
 - control-plane/openvcp-manager, openvcp-auth, openvcp-api e internal/postgres usam Go 1.26, pgxpool, bcrypt e golang-jwt. Mantidas tabelas Flyway V1, V8 e V10. Sem escrita de domínio ou alteração de migrations. Ver [guia de validação](../../control-plane/README.md).
 - go test e go vet locais passaram com Go 1.26.12. PostgreSQL local ausente, integração configurada em .github/workflows/native.yml para cluster efêmero com peer, sem TCP e sem a seed V2.
-- Inventário global restrito ao ADMIN atual e no JWT. Sem associação host–tenant no esquema. Não encaminhar tráfego até comparar com o Java, verificar as permissões, proteger a borda e resolver diferenças de inventário ao vivo.
+- Inventário global restrito ao ADMIN atual e no JWT. Sem associação host-tenant no esquema. Não encaminhar tráfego até comparar com o Java, verificar as permissões, proteger a borda e resolver diferenças de inventário ao vivo.
 
 ## Fase 3 · consulta local de estado
 
@@ -111,7 +111,7 @@ Repositório OpenVCP/openvcp (ID 1503893069). Caminho dos módulos, Protobuf, li
 - tests/alpine/kvm_boot.py exige KVM ativo confirmado via QMP antes de iniciar a vCPU e valida o boot pelo console serial. os/README.md documenta o procedimento. .github/workflows/native.yml executa somente os testes unitários de test_kvm_boot.py.
 - Dez testes Python passaram. Verificados SHA256SUMS, kernel, initramfs e rootfs da execução 50567029809. Pendente autorização específica para o teste em hardware. Boot emulado não comprova KVM.
 
-### Boot com aceleração KVM no ve-one — 20/12/2026
+### Boot com aceleração KVM no ve-one: 20/12/2026
 
 Teste autorizado do artefato 50567029809 com tests/alpine/kvm_boot.py da revisão c70b477. Processo sem root (nobody, grupo kvm, no-new-privs), 1 vCPU host, 2048 MiB, sem discos ou rede. SHA256SUMS passou para os três arquivos. O monitor confirmou aceleração antes de liberar a vCPU. O processo terminou com código zero.
 
@@ -130,7 +130,7 @@ a7b71c5fddd233ad0576ca7200d280ac97173e0c8c7ae004953348063bafc684  vmlinuz-openvc
 
 As VMs 2091, 2092 e 2093 estavam paradas antes e depois. O teste comprova KVM no host. A próxima validação é iniciar uma carga com KVM dentro do appliance. ROADMAP.md e profile/README.md da organização distinguem os dois marcos.
 
-### KVM aninhado e LXC em RAM — 20/12/2026
+### KVM aninhado e LXC em RAM: 20/12/2026
 
 - Teste autorizado no ve-one com o artefato 50567029809. O kernel 6.18.68-openvcp concluiu o boot em dois níveis com KVM confirmado via QMP. A ovc observou a VM interna em execução. O contêiner iniciou, escreveu o marcador de prontidão, passou nas verificações de UID e cgroups v2 e parou. As VMs 2091 a 2093 permaneceram paradas nas verificações antes e depois.
 - tests/alpine/nested_boot.py e nested-probe.sh montam o laboratório. kvm_boot.py exige os dois marcadores e test_kvm_boot.py rejeita evidências parciais. Onze testes Python passaram. A montagem inicial precisou descarregar o buffer antes de anexar o CPIO. A consulta de estado da VM recebeu até três tentativas. Procedimento em os/README.md.
@@ -153,56 +153,56 @@ As VMs 2091, 2092 e 2093 estavam paradas antes e depois. O teste comprova KVM no
 - Laboratório KVM no ve-one com a CLI atualizada no ramdisk da execução 50623201791. Criação, início, pausa, retomada e estados de máquina com mc e ciclo LXC com ct passaram. As três VMs existentes continuaram desligadas. A ISO de diagnóstico permanece distinta de um instalador persistente.
 - CI da CLI 50624966603 e CI do appliance 50624970215 concluídas com sucesso, incluindo BIOS e UEFI. ISO 17365867283 verificada localmente em .projects/artifacts/50624970215.
 
-## 2026-12-20 — CLI nativa f1bfd32
+## 2026-12-20: CLI nativa f1bfd32
 
 - Atualizados cli/openvcp-cli, entradas de reconstrução e sincronização em os/alpine, os/README.md e tests/alpine/nested-probe.sh. A reconstrução inclui os pacotes internal. O perfil Backup usa a mesma revisão.
 - Passaram go vet, go test, build estático, recusa fora do appliance, restrições Windows/macOS e teste de capacidade e bloqueio de computação em chroot do Backup.
-- No ve-one, sobreposição temporária da CLI e Engine no initramfs local, kernel 6.18.68-openvcp. Passaram boot KVM aninhado, criação por flags, listagem de máquinas, pausa e retomada, LXC não privilegiado, listagem YAML e confirmação de force-stop. VMs 2091–2093 desligadas antes e depois. Sem nova ISO.
+- No ve-one, sobreposição temporária da CLI e Engine no initramfs local, kernel 6.18.68-openvcp. Passaram boot KVM aninhado, criação por flags, listagem de máquinas, pausa e retomada, LXC não privilegiado, listagem YAML e confirmação de force-stop. VMs 2091 a 2093 desligadas antes e depois. Sem nova ISO.
 - Compatibilidade exige acrescentar --yes nos scripts de parada forçada. Próximo passo é validar ns list e autenticação com Manager e nós reais. Seleção de nó e rede dependem de suporte no Engine e Manager.
 
-## 2026-12-20 — Histórico administrativo da ovc 6a8f160
+## 2026-12-20: Histórico administrativo da ovc 6a8f160
 
 - Atualizados cli/openvcp-cli, os/alpine/sync-ovc.sh, revisão, patch e hashes. A reconstrução inclui o README da CLI usado pelo teste de sessão documentada. Backup acompanha a revisão.
 - Passaram verificação de módulos, vet, testes da CLI e openvcp-api, compilação estática e consulta de capacidade do Backup em chroot.
 - task list, ev list e audit list preservam o envelope padrão e aceitam --limit e --output. A sessão do README usa transporte HTTP de teste. Próxima validação pendente com Manager e PostgreSQL reais.
 
-## 2026-12-20 — Login e autorização no boot de laboratório
+## 2026-12-20: Login e autorização no boot de laboratório
 
 - Atualizados tests/alpine/{session.go,init-test,boot.sh,verify_rootfs.py,test_verify_rootfs.py}, os/alpine/standalone/Dockerfile, os/README.md e .github/workflows/native.yml.
-- Boot KVM descartável no ve-one com kernel 6.18.68-openvcp, CLI 6a8f160 e init de teste sobrepostos ao artefato local. PostgreSQL e Manager reais. Passaram login por PTY, sessão 0600, hosts, limite e ordenação de tarefas, estatísticas, eventos YAML, auditoria em tabela, HTTP 403 após revogação de ADMIN e logout. VMs 2091–2093 paradas antes e depois.
+- Boot KVM descartável no ve-one com kernel 6.18.68-openvcp, CLI 6a8f160 e init de teste sobrepostos ao artefato local. PostgreSQL e Manager reais. Passaram login por PTY, sessão 0600, hosts, limite e ordenação de tarefas, estatísticas, eventos YAML, auditoria em tabela, HTTP 403 após revogação de ADMIN e logout. VMs 2091 a 2093 paradas antes e depois.
 - Passaram go vet do auxiliar, 11 testes Python e conferência do rootfs local. O diagnóstico usa credenciais efêmeras. Nenhum bootstrap de administrador persistente foi instalado. A ISO de laboratório usa o ramdisk de teste. Nenhuma ISO foi gerada localmente.
 - Próxima etapa é validar ns list com agente autenticado por mTLS. O Manager isolado ainda não possui matrícula de compute.
 
-## 2026-12-20 — Inventário mTLS do appliance
+## 2026-12-20: Inventário mTLS do appliance
 
 - tests/alpine/init-test, tests/alpine/boot.sh e os/README.md agora cobrem matrícula por URI, CAs distintas em RAM, heartbeat gRPC em loopback e consulta da CLI autenticada.
-- No ve-one, boot descartável com KVM e PostgreSQL real. O agente apareceu ONLINE em ns list com CPU, memória e disco. Encerramento do agente e Manager por PID antes do banco. Sem alterações nas VMs 2091–2093.
+- No ve-one, boot descartável com KVM e PostgreSQL real. O agente apareceu ONLINE em ns list com CPU, memória e disco. Encerramento do agente e Manager por PID antes do banco. Sem alterações nas VMs 2091 a 2093.
 - Limites atuais incluem um único agente local, sem reserva de capacidade ou persistência após reboot. Próxima etapa é validar matrículas e serviços OpenRC entre appliances separados.
 
-## 2026-12-20 — OpenRC no boot standalone
+## 2026-12-20: OpenRC no boot standalone
 
 - Alterados os/alpine/standalone/{Dockerfile,nginx.conf}, tests/alpine/{init-test,boot.sh,iso-boot.sh} e os/README.md. O serviço Alpine espera /run/nginx/nginx.pid. O PID anterior fazia o OpenRC indicar falha mesmo com o processo em execução.
 - Scripts passaram em sh -n e o init recusou execução fora do PID 1. Boot KVM descartável em ve-one com kernel 6.18.68-openvcp, CLI 6a8f160, configuração nginx e init sobrepostos em RAM. OpenRC 0.63 iniciou os quatro serviços. Após reiniciar Manager e agente, ns list voltou a ONLINE e a consulta de auditoria preservou a sessão. Revogação de ADMIN e desligamento ordenado passaram.
-- VMs 2091–2093 desligadas antes e depois. Sem acesso aos discos dessas VMs. O PID 1 é de diagnóstico. Próxima etapa é separar o provisionamento inicial da inicialização recorrente e testar persistência em armazenamento descartável.
+- VMs 2091 a 2093 desligadas antes e depois. Sem acesso aos discos dessas VMs. O PID 1 é de diagnóstico. Próxima etapa é separar o provisionamento inicial da inicialização recorrente e testar persistência em armazenamento descartável.
 
 ### Regressão aninhada de 505fafe
 
 No ve-one, o ramdisk temporário com as alterações acima foi carregado nos dois níveis. A VM de 2048 MiB executou o Engine e a ovc para criar, iniciar, pausar e retomar a VM de 960 MiB. O console da VM interna confirmou o marcador de ciclo OpenRC completo. Passaram também o ciclo LXC sem privilégios e o desligamento do appliance externo. As três VMs existentes permaneceram paradas. A memória do ensaio não define mínimo de produção.
 
-## 2026-12-20 — Bootstrap e contrato de appliances
+## 2026-12-20: Bootstrap e contrato de appliances
 
 - 191830c e 85cf59e incluem o bootstrap Go, imagem UEFI offline, init persistente, teste de dois boots, workflow Alpine e documentação em os/installer. A análise em docs/v2/appliances.md cobre os três produtos, VCPUI e o bloqueio da retirada de Java.
-- Passaram go mod verify, go vet e go test do Control Plane, testes Python do verificador e dois boots UEFI KVM com imagem construída localmente a partir do rootfs de laboratório atualizado. A primeira tentativa revelou o carregamento incorreto de GPT/FAT e outra detectou eco do código. Ambos foram corrigidos e o ensaio foi repetido com código novo. Testadas recusas, sessão, desligamento autenticado, auditoria única e identidade persistente. VMs 2091–2093 mantidas desligadas.
+- Passaram go mod verify, go vet e go test do Control Plane, testes Python do verificador e dois boots UEFI KVM com imagem construída localmente a partir do rootfs de laboratório atualizado. A primeira tentativa revelou o carregamento incorreto de GPT/FAT e outra detectou eco do código. Ambos foram corrigidos e o ensaio foi repetido com código novo. Testadas recusas, sessão, desligamento autenticado, auditoria única e identidade persistente. VMs 2091 a 2093 mantidas desligadas.
 - Pendente validar perfis e console restrita de ponta a ponta, recuperação de falha de energia e migração do legado. A imagem é para laboratório e não instala sobre discos existentes.
 
-## 2026-12-20 — HCI e migração do inventário de discos
+## 2026-12-20: HCI e migração do inventário de discos
 
 - Roadmap da organização atualizado em 17ed22c e c4c1941. O escopo inclui SDS, SDN, Backup independente, prioridades, exemplos, VLANs e 39 comandos. CLI 50e7577 e appliance b67aec6 passaram nos [dois boots UEFI](https://github.com/OpenVCP/openvcp/actions/runs/50667296174) com consultas de disco e interface. Backup 58c943f manteve o perfil separado.
 - e1217f9 move a origem do SQL nativo para migrations e o papel de banco para o appliance. Conferidas 22 migrations byte a byte na origem e no classpath gerado por Maven. Saíram do reator Maven e do gateway sete módulos que continham apenas POMs (cluster, storage, network, scheduler, tasks, events e reconciler). As árvores de dependências de execução antes e depois continham as mesmas 140 bibliotecas externas. Esse teste não é uma compilação completa do backend.
 - 8fe9e98 e 12d1be2 adicionam discos ao Engine Rust, API Go, OpenAPI e testes Alpine. Passaram cargo fmt, clippy, 12 testes Rust locais, inventário sem privilégios, go vet, testes Go e [CI Alpine](https://github.com/OpenVCP/openvcp/actions/runs/50668008309). A CI confirmou inventário com ADMIN e recusa após revogação. O sandbox local impediu sockets Unix no primeiro teste QMP. A repetição autorizada passou.
 - Restam 102 fontes Java rastreadas. O DiskController local inclui mutações sem paridade e foi preservado. Próximas ações são validar campos de dispositivos reais na API instalada, proteger discos de sistema e migrar redes por contrato. Nenhum disco foi formatado e nenhuma configuração de rede foi alterada por esta fase.
 
-## 2026-12-20 — OpenCCP, contrato de fabric e rede única
+## 2026-12-20: OpenCCP, contrato de fabric e rede única
 
 - OpenCCP (Open Cloud Computing Platform) entrou no ecossistema como quarto appliance: a camada de cloud, multi-tenant e recursos (IaaS). Somente o OpenCCP tem multi-tenancy; OpenVCP, Backup e Observability permanecem sem modelo de tenants. O OpenCCP não executa VMs de clientes diretamente: consome as APIs dos appliances e gerencia distribuição, disponibilidade, comercialização e isolamento. O repositório OpenVCP/openccp foi inicializado com README.md e ROADMAP.md a partir de pt/openccp.md: 39 namespaces da OVC com prioridades, hierarquia Provider → Region → Zone → PVDC → VDC, dez papéis de RBAC, versões v0.1.0 (Cloud Foundation) a v1.0.0 (Enterprise Cloud) e os-release com ID=openccp. O roadmap da organização (c912b59 e 9663fdd), o perfil e pt/appliance.md declaram agora quatro appliances.
 - Os commits 028b20a, f331cd9, f48b6ab e 99671f2 não haviam sido registrados neste checkpoint. O Engine protege a árvore de blocos e acrescenta os drivers Local Directory e Bridge isolada com inventários de pools, interfaces e redes e restauração de bridges na inicialização. O Manager autoriza e audita a criação nativa pelo socket /run/openvcp-driver/control.sock, com driver fixo, validação de nome, confirmação e auditoria dupla. A VCPUI entrou na ovc e a persistência com controle de acesso foi exercida no Alpine. Os módulos common e rbac, apenas com POMs, saíram do reator, somando nove módulos POM-only aposentados desde c018881.
@@ -210,17 +210,17 @@ No ve-one, o ramdisk temporário com as alterações acima foi carregado nos doi
 - go test com OPENVCP_TEST_LOOPBACK, go vet, gofmt, build do probe com CGO_ENABLED=0, sh -n no init-test e leitura PyYAML passaram localmente com a toolchain Go 1.26.0. CI e boot de laboratório seguem pendentes.
 - Próximas ações do contrato de rede: rotas somente de leitura e as mutações de MTU, estado de interface, uplink e remoção apenas após paridade e autorização. Validar campos de dispositivos reais na API instalada e a persistência das reservas de cluster continuam abertas.
 
-## 2026-12-20 — Rotas de fabric, remoção autorizada e matriz de quatro perfis
+## 2026-12-20: Rotas de fabric, remoção autorizada e matriz de quatro perfis
 
-- O commit 281db91 conclui o ciclo de vida de fabric: `GET /api/v1/networks/routes` projeta a tabela de rotas do kernel em forma nativa estruturada — o legado Java devolve linhas brutas em `rule` — e `DELETE /api/v1/networks/{name}` e `DELETE /api/v1/storage-pools/{name}` removem recursos que o driver criou com confirmação, auditoria dupla e o allowlist SQL ampliado em manager-role.sql (`pool.delete`, `switch.delete` e o resultado `deleted`). Pools com dados sobrevivem à remoção e uplinks nunca são tocados. O socket privado do driver passou a transportar `<verb> <kind> <name>` e o Engine recusa qualquer outro formato, incluindo o protocolo antigo de dois tokens.
+- O commit 281db91 conclui o ciclo de vida de fabric: `GET /api/v1/networks/routes` projeta a tabela de rotas do kernel em forma nativa estruturada (o legado Java devolve linhas brutas em `rule`) e `DELETE /api/v1/networks/{name}` e `DELETE /api/v1/storage-pools/{name}` removem recursos que o driver criou com confirmação, auditoria dupla e o allowlist SQL ampliado em manager-role.sql (`pool.delete`, `switch.delete` e o resultado `deleted`). Pools com dados sobrevivem à remoção e uplinks nunca são tocados. O socket privado do driver passou a transportar `<verb> <kind> <name>` e o Engine recusa qualquer outro formato, incluindo o protocolo antigo de dois tokens.
 - A matriz de perfis recomendada em appliances.md foi implementada na CLI (OpenVCP/ovc 24824cf, pin em f09202c com patch e trinta hashes conferidos na reconstrução offline local): `openvcp`, `openccp`, `openvcp-backup` e `openvcp-observability` são reconhecidos nas formas citada e não citada; IDs duplicados ou desconhecidos são recusados. OpenCCP responde `NOT_IMPLEMENTED` nos namespaces planejados até o v0.1.0 (Cloud Foundation) e recusa comandos cruzados (`login`, `tui`, `nodes`, `ns`, `metrics`). Observabilidade nega até o appliance existir. `version`, `hw`, `sys hostname` e `sys uptime` seguem liberados nos quatro perfis e a invocação direta do binário fora do appliance continua recusada.
 - Laboratório somente de leitura em 20/12/2026: as VMs 2091, 2092 e 2093 foram confirmadas paradas por `qm status` antes dos incrementos. Nenhum disco foi tocado, nenhuma instalação iniciada e as demais VMs do host não foram consultadas além da listagem.
 - Validações locais: cargo fmt, clippy e 18 testes Rust sem a feature lxc; gofmt, go vet e go test com loopback nos dois repositórios; builds com CGO_ENABLED=0 do session-probe e da CLI reconstruída pelo patch; OpenAPI com quinze caminhos e doze schemas carregado com PyYAML. CI e boot com as novas rotas e a remoção seguem pendentes.
-- As mutações de rede além da remoção (MTU, estado de interface, uplink) continuam bloqueadas até paridade. A persistência das reservas de cluster exige migração, auditoria e reconciliação antes de autorizar execução — o desenho é o próximo incremento. Validar campos de dispositivos reais na API instalada depende de autorização de laboratório.
+- As mutações de rede além da remoção (MTU, estado de interface, uplink) continuam bloqueadas até paridade. A persistência das reservas de cluster exige migração, auditoria e reconciliação antes de autorizar execução: o desenho é o próximo incremento. Validar campos de dispositivos reais na API instalada depende de autorização de laboratório.
 
-## 2026-12-20 — Reservas de cluster duráveis
+## 2026-12-20: Reservas de cluster duráveis
 
 - A migration V23 acrescenta a tabela cluster_reservation ao schema nativo e o README de migrations registra a sexta versão concatenada pelo build Alpine e o caráter aditivo para o legado. As funções SQL openvcp_cluster_reserve e openvcp_cluster_release seguem o padrão do openvcp_driver_event: SECURITY DEFINER, search_path fixo, limites reimpsutos na própria função e REVOKE de PUBLIC. O papel openvcp ganha apenas SELECT na tabela e EXECUTE das duas funções. O /health/ready passa a validar a tabela no mesmo probe das demais.
-- O planner passou a expor Reservation, ReservationStore, UseStore e Restore. Reserve grava antes de entregar a proposta — gravação falha falha a reserva — e Release remove o registro durável antes de soltar a cópia em memória; remoção falha mantém a reserva, porque superestimar alocação é mais seguro que dividir capacidade. Restore no arranque ignora nós fora da matrícula, chaves inválidas e recursos zerados, preservando as linhas para revisão. O Manager adapta reservationStore sobre o postgres.Store e falha o arranque com listener de cluster se o Restore falhar.
-- Testes: falso store cobre gravação falha, replay idempotente, conflito de payload, release duplo e remoção falha; Restore cobre nó fantasma, chave vazia, tipo inválido, recursos zerados, erro de carga e store ausente. O teste de integração PostgreSQL executa round-trip real, replay, conflito, tipo inválido, release e reconsulta — só roda no CI com socket descartável, como os demais.
+- O planner passou a expor Reservation, ReservationStore, UseStore e Restore. Reserve grava antes de entregar a proposta (gravação falha falha a reserva) e Release remove o registro durável antes de soltar a cópia em memória; remoção falha mantém a reserva, porque superestimar alocação é mais seguro que dividir capacidade. Restore no arranque ignora nós fora da matrícula, chaves inválidas e recursos zerados, preservando as linhas para revisão. O Manager adapta reservationStore sobre o postgres.Store e falha o arranque com listener de cluster se o Restore falhar.
+- Testes: falso store cobre gravação falha, replay idempotente, conflito de payload, release duplo e remoção falha; Restore cobre nó fantasma, chave vazia, tipo inválido, recursos zerados, erro de carga e store ausente. O teste de integração PostgreSQL executa round-trip real, replay, conflito, tipo inválido, release e reconsulta: só roda no CI com socket descartável, como os demais.
 - Local: gofmt, go vet e go test com loopback passaram; as reservas de teste do planner rodam sem PostgreSQL. A integração SQL, o schema com V23 e o boot com Restore dependem da CI Alpine. Mutações de workload continuam bloqueadas: reservas duráveis não autorizam execução.

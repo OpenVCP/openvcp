@@ -49,7 +49,7 @@ OpenVCP Manager
           +-- Networking
 ```
 
-The underlying infrastructure is **real and observable**. OpenVCP acts purely as the management and orchestration layer — it never fabricates hosts, containers, storage, metrics, or operational state.
+The underlying infrastructure is **real and observable**. OpenVCP acts purely as the management and orchestration layer: it never fabricates hosts, containers, storage, metrics, or operational state.
 
 ---
 
@@ -131,11 +131,11 @@ Mock data is not part of the production architecture. Test fixtures are allowed 
 
 ### Explicit Feature State
 
-Unimplemented features are communicated explicitly — `NOT_IMPLEMENTED`, `UNAVAILABLE`, or HTTP `501 Not Implemented` — never silently.
+Unimplemented features are communicated explicitly: `NOT_IMPLEMENTED`, `UNAVAILABLE`, or HTTP `501 Not Implemented`; never silently.
 
 ### Incus as the Engine
 
-Incus remains the container and virtualization engine. OpenVCP provides the control plane, platform abstraction, orchestration, API, UI, and operational model around it — it does not replace it.
+Incus remains the container and virtualization engine. OpenVCP provides the control plane, platform abstraction, orchestration, API, UI, and operational model around it: it does not replace it.
 
 ### API-First
 
@@ -383,9 +383,9 @@ OpenVCP is in active development against real infrastructure.
 
 ## License
 
-Apache 2.0 — see [LICENSE](LICENSE)
+Apache 2.0: see [LICENSE](LICENSE)
 
 ---
 
-*OpenVCP — Open Virtual Container Platform*  
+*OpenVCP: Open Virtual Container Platform*  
 *Built on Incus. Designed for real infrastructure.*

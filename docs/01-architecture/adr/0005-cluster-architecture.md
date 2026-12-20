@@ -14,10 +14,10 @@ OpenVCP must support clustered deployments for HA and scale. Options:
 **Manager Cluster (3+ nodes)** with shared PostgreSQL (Patroni) and Redis (Sentinel/Cluster). Leader election via PostgreSQL advisory locks.
 
 ## Rationale
-- **No single point of failure** — control plane survives node loss
-- **Horizontal scaling** — read traffic distributed, write via leader
-- **Standard patterns** — Patroni for PostgreSQL HA, Redis Sentinel/Cluster
-- **Kubernetes-ready** — same patterns apply if deployed on K8s
+- **No single point of failure**: control plane survives node loss
+- **Horizontal scaling**: read traffic distributed, write via leader
+- **Standard patterns**: Patroni for PostgreSQL HA, Redis Sentinel/Cluster
+- **Kubernetes-ready**: same patterns apply if deployed on K8s
 
 ## Consequences
 - **Positive**: HA, scalability, standard operations
