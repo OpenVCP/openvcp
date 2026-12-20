@@ -41,6 +41,7 @@ jobs:
           OPENVCP_TEST_LOOPBACK=1 go test ./...
           go build -o /tmp/openvcp-agent-native ./cmd/openvcp-agent
           go build -o /tmp/openvcp-manager ./openvcp-manager
+          CGO_ENABLED=0 go build -o /tmp/session-probe ../tests/alpine/session.go
       - name: Restore pinned CLI sources offline
         run: sh os/alpine/prepare-ovc.sh
       - name: Openvcp CLI
@@ -111,7 +112,7 @@ jobs:
       - name: Stage native programs
         run: |
           mkdir -p /tmp/openvcp-bin
-          cp /tmp/ovc /tmp/openvcp-agent-native /tmp/openvcp-manager target/debug/openvcp-engine /tmp/openvcp-bin/
+          cp /tmp/session-probe /tmp/ovc /tmp/openvcp-agent-native /tmp/openvcp-manager target/debug/openvcp-engine /tmp/openvcp-bin/
           strip /tmp/openvcp-bin/*
       - uses: actions/upload-artifact@v4
         with:

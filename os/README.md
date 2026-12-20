@@ -37,9 +37,10 @@ docker run --rm -v "$PWD/out:/out:ro" -v "$PWD/tests/alpine/boot.sh:/boot.sh:ro"
   sh -ec 'apk add --no-cache qemu-system-x86_64 && sh /boot.sh'
 ```
 
-O PID 1 de teste monta os sistemas de arquivos em memória, habilita loopback, confere a identidade, executa `ovc version` e `ovc metrics`, inicia PostgreSQL via socket com peer, aplica apenas as tabelas necessárias ao Manager e cria uma chave efêmera. Não inclui a migration de credenciais iniciais. O teste executa o Manager sem root, consulta `ovc health`, verifica o título da console e desliga. O marcador esperado é `Openvcp standalone boot passed`. Os dados são perdidos ao desligar.
+O PID 1 de teste monta os sistemas de arquivos em memória, habilita loopback, confere a identidade, executa `ovc version` e `ovc metrics`, inicia PostgreSQL via socket com peer, aplica apenas as tabelas necessárias ao Manager e cria uma chave efêmera. Não inclui a migration de credenciais iniciais. O teste executa o Manager sem root, consulta `ovc health`, testa uma sessão administrativa temporária, verifica o título da console e desliga. O marcador esperado é `Openvcp standalone boot passed`. Os dados são perdidos ao desligar.
+O initramfs de diagnóstico, também usado pela ISO de laboratório, inclui o auxiliar de teste `session-probe`. Ele gera uma senha aleatória somente em RAM e a fornece pelo pseudoterminal de `ovc auth login`. O teste confere a sessão 0600, a ordenação e o limite das tarefas, eventos e auditoria. Ao retirar ADMIN exige HTTP 403 na mesma sessão, depois confirma o logout. O marcador é `Openvcp authenticated CLI and RBAC passed`. O arquivo openvcp-rootfs.tar.gz é gerado antes da inclusão do auxiliar e do init de teste.
 
-O teste não inicia o agente como compute matriculado, não configura uma conta administrativa e não exercita o boot normal dos serviços OpenRC. A criação de usuários, emissão segura de certificados locais, persistência, bootloader e recuperação precisam de bootstrap próprio antes de uma instalação real. Não grave esses arquivos diretamente em discos de produção.
+O teste não inicia o agente como compute matriculado, não mantém contas administrativas e não exercita o boot normal dos serviços OpenRC. A criação de usuários, emissão segura de certificados locais, persistência, bootloader e recuperação precisam de bootstrap próprio antes de uma instalação real. Não grave esses arquivos diretamente em discos de produção.
 
 ## Kernel Openvcp
 
@@ -90,7 +91,7 @@ Em um host de laboratório autorizado com virtualização aninhada habilitada, s
 python3 tests/alpine/nested_boot.py /caminho/do/artefato
 ```
 
-O script confere os hashes e acrescenta um arquivo CPIO a uma cópia temporária do initramfs. A primeira VM recebe 2048 MiB e uma vCPU. Somente nela o teste carrega o módulo do fabricante e concede o dispositivo ao usuário de teste openvcp-agent. Esse usuário inicia a segunda VM com 960 MiB da memória da primeira, usando o kernel e o initramfs originais. Ambos os níveis exigem KVM ativo pelo QMP e conclusão do boot pelo console serial. A CLI cria a definição, inicia a VM pelo Engine, pausa e retoma a execução. O Engine confere o tamanho do disco de dados pelo QMP antes de liberar a vCPU. Use uma imagem compilada com a CLI f1bfd32 ou posterior e o Engine correspondente.
+O script confere os hashes e acrescenta um arquivo CPIO a uma cópia temporária do initramfs. A primeira VM recebe 2048 MiB e uma vCPU. Somente nela o teste carrega o módulo do fabricante e concede o dispositivo ao usuário de teste openvcp-agent. Esse usuário inicia a segunda VM com 960 MiB da memória da primeira, usando o kernel e o initramfs originais. Ambos os níveis exigem KVM ativo pelo QMP e conclusão do boot pelo console serial. A CLI cria a definição, inicia a VM pelo Engine, pausa e retoma a execução. O Engine confere o tamanho do disco de dados pelo QMP antes de liberar a vCPU. Use uma imagem compilada com a CLI 6a8f160 ou posterior e o Engine correspondente.
 
 Após o desligamento da segunda VM, o teste cria em RAM um rootfs mínimo com BusyBox e usa a CLI local e o Engine com liblxc. Verifica execução com UID 100000 no appliance, memória de 64 MiB, 32 processos e meia CPU. Nenhuma interface externa ou disco do host é conectado.
 

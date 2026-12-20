@@ -48,6 +48,7 @@ RUN set -eu; \
     test -s /out/vmlinuz-openvcp
 RUN tar -czf /out/openvcp-rootfs.tar.gz .
 # Only the disposable boot test receives the diagnostic PID 1.
+COPY --chmod=0755 bin/session-probe /rootfs/session-probe
 COPY init-test /rootfs/init
 RUN chmod 0755 init && find . -print0 | cpio --null -o -H newc > /tmp/boot.cpio && \
     gzip -1c /tmp/boot.cpio > /out/initramfs-openvcp-test && \

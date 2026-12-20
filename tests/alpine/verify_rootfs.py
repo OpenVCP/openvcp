@@ -15,7 +15,7 @@ PROGRAMS = {
 }
 FILES = {"usr/share/openvcp/console/index.html", "usr/share/openvcp/schema.sql",
          "etc/alpine-release", "usr/lib/os-release"}
-FORBIDDEN = {"init", "etc/openvcp/manager.jwt", "etc/openvcp/nodes.json",
+FORBIDDEN = {"init", "session-probe", "run/boot-test.hash", "etc/openvcp/manager.jwt", "etc/openvcp/nodes.json",
              "etc/openvcp/compute.key", "etc/openvcp/manager.key", "run/manager.jwt"}
 KEY = re.compile(rb"-----BEGIN (?:[A-Z0-9 ]+ )?PRIVATE KEY-----\r?\n[A-Za-z0-9+/=]{16}")
 
@@ -34,7 +34,7 @@ def verify(archive, custom):
             # Alpine also ships a version file next to the PostgreSQL binaries.
             database = path.name == "PG_VERSION" and name not in {"usr/libexec/postgresql17/PG_VERSION", "usr/bin/PG_VERSION"}
             if name in FORBIDDEN or database or name.startswith(
-                ("var/lib/openvcp/agent/", "var/lib/openvcp/lxc/", "run/postgresql/")
+                ("var/lib/openvcp/agent/", "var/lib/openvcp/lxc/", "run/postgresql/", "run/cli-test/")
             ):
                 raise ValueError(f"unexpected runtime state: {name}")
             if name in expected:

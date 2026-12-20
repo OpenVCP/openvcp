@@ -165,3 +165,10 @@ As VMs 2091, 2092 e 2093 estavam paradas antes e depois. O teste comprova KVM no
 - Atualizados cli/openvcp-cli, os/alpine/sync-ovc.sh, revisão, patch e hashes. A reconstrução inclui o README da CLI usado pelo teste de sessão documentada. Backup acompanha a revisão.
 - Passaram verificação de módulos, vet, testes da CLI e openvcp-api, compilação estática e consulta de capacidade do Backup em chroot.
 - task list, ev list e audit list preservam o envelope padrão e aceitam --limit e --output. A sessão do README usa transporte HTTP de teste. Próxima validação pendente com Manager e PostgreSQL reais.
+
+## 2026-12-20 — Login e autorização no boot de laboratório
+
+- Atualizados tests/alpine/{session.go,init-test,boot.sh,verify_rootfs.py,test_verify_rootfs.py}, os/alpine/standalone/Dockerfile, os/README.md e .github/workflows/native.yml.
+- Boot KVM descartável no ve-one com kernel 6.18.68-openvcp, CLI 6a8f160 e init de teste sobrepostos ao artefato local. PostgreSQL e Manager reais. Passaram login por PTY, sessão 0600, hosts, limite e ordenação de tarefas, estatísticas, eventos YAML, auditoria em tabela, HTTP 403 após revogação de ADMIN e logout. VMs 2091–2093 paradas antes e depois.
+- Passaram go vet do auxiliar, 11 testes Python e conferência do rootfs local. O diagnóstico usa credenciais efêmeras. Nenhum bootstrap de administrador persistente foi instalado. A ISO de laboratório usa o ramdisk de teste. Nenhuma ISO foi gerada localmente.
+- Próxima etapa é validar ns list com agente autenticado por mTLS. O Manager isolado ainda não possui matrícula de compute.
