@@ -13,6 +13,10 @@
 - `NetworkController.java` foi removido do módulo Spring: as rotas cobertas
   agora têm implementação Go/Rust publicada. Os demais controllers Java e
   integrações Incus permanecem até cada contrato atingir paridade comprovada.
+- Segundo lote: `AuditController.java`, `EventController.java` e
+  `TaskController.java` foram removidos. O Manager Go já fornecia esses
+  envelopes e estatísticas a partir do PostgreSQL, com limites e autorização
+  cobertos por testes.
 - A matriz completa da retirada Java está em [java-migration.md](java-migration.md).
   DHCP/DNS/NAT/VLAN/bond/VXLAN/OVS/OVN e mutações destrutivas de disco continuam
   explicitamente fora do escopo nativo até haver paridade testada.

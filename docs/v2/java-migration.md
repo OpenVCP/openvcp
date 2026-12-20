@@ -16,6 +16,9 @@ de compatibilidade até que cada rota tenha uma implementação nativa testada.
 | `GET /api/v1/disks[/{device}]` | inventário `lsblk` no Engine Rust | IMPLEMENTED (somente leitura) |
 | `PUT /api/v1/networks/interfaces/{name}` | `set-mtu` no socket privado do Engine | IMPLEMENTED |
 | `POST /api/v1/networks/interfaces/{name}/state` | `set-state` no socket privado do Engine | IMPLEMENTED |
+| `GET /api/v1/audit` | Store PostgreSQL + API Go | IMPLEMENTED; controller Java removido |
+| `GET /api/v1/events` | Store PostgreSQL + API Go | IMPLEMENTED; controller Java removido |
+| `GET /api/v1/tasks` e `/statistics` | Store PostgreSQL + API Go | IMPLEMENTED; controller Java removido |
 
 ## Fronteira de segurança
 
@@ -51,3 +54,7 @@ Loopback é recusado. O papel SQL aceita apenas os alvos e resultados previstos.
   estado de interface e remoção protegida. O restante dos controladores Java
   ainda não foi removido porque continua dependendo de Incus ou de contratos
   sem paridade nativa.
+- `AuditController.java`, `EventController.java` e `TaskController.java` foram
+  removidos no lote seguinte. Os contratos de leitura são servidos pelo
+  Manager Go com o mesmo envelope `data`, limites de 1–500 e consultas SQL
+  parametrizadas.
