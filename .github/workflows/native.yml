@@ -51,7 +51,7 @@ jobs:
           go vet ./...
           go test ./...
           go build -o /tmp/ovc ./cmd/ovc
-          /tmp/ovc version
+          if /tmp/ovc version; then exit 1; fi
       - name: Exercise v1 with disposable PostgreSQL
         run: |
           export OPENVCP_TEST_SOCKET="$(mktemp -d /tmp/openvcp-pg.XXXXXXXX)"

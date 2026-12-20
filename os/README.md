@@ -58,7 +58,7 @@ Antes de instalar em disco, testar o initramfs persistente, BIOS/UEFI e recupera
 
 ## CLI versionada
 
-A CLI interna fica em `/usr/bin/ovc` no OpenVCP. `ovc mc` administra máquinas e `ovc ct` administra contêineres. As operações exigem identidade local do appliance. Ajuda e versão também funcionam durante o build. Os nomes longos continuam aceitos para scripts existentes.
+A CLI interna fica em `/usr/bin/ovc` no OpenVCP. `ovc mc` administra máquinas e `ovc ct` administra contêineres. As operações exigem identidade local do appliance. A CLI também integra o OpenVCP Backup, identificado por `ID=openvcp-backup`, onde os comandos de computação são recusados. A compilação é restrita a Linux x86_64. Os nomes longos continuam aceitos para scripts existentes.
 
 Use `git submodule update --init cli/openvcp-cli` com acesso a OpenVCP/ovc. Para atualizar, selecione a revisão publicada no submódulo limpo e execute `sh os/alpine/sync-ovc.sh`. Versione o ponteiro e os arquivos gerados juntos. A CI recompõe os fontes pelo histórico da separação e pelo patch gerado, verifica a revisão e os hashes SHA-256. O código da CLI é mantido em OpenVCP/ovc.
 
@@ -90,7 +90,7 @@ Em um host de laboratório autorizado com virtualização aninhada habilitada, s
 python3 tests/alpine/nested_boot.py /caminho/do/artefato
 ```
 
-O script confere os hashes e acrescenta um arquivo CPIO a uma cópia temporária do initramfs. A primeira VM recebe 2048 MiB e uma vCPU. Somente nela o teste carrega o módulo do fabricante e concede o dispositivo ao usuário de teste openvcp-agent. Esse usuário inicia a segunda VM com 960 MiB da memória da primeira, usando o kernel e o initramfs originais. Ambos os níveis exigem KVM ativo pelo QMP e conclusão do boot pelo console serial. A CLI cria a definição, inicia a VM pelo Engine, pausa e retoma a execução. O Engine confere o tamanho do disco de dados pelo QMP antes de liberar a vCPU. Use uma imagem compilada com a CLI cd1a1db ou posterior e o Engine correspondente.
+O script confere os hashes e acrescenta um arquivo CPIO a uma cópia temporária do initramfs. A primeira VM recebe 2048 MiB e uma vCPU. Somente nela o teste carrega o módulo do fabricante e concede o dispositivo ao usuário de teste openvcp-agent. Esse usuário inicia a segunda VM com 960 MiB da memória da primeira, usando o kernel e o initramfs originais. Ambos os níveis exigem KVM ativo pelo QMP e conclusão do boot pelo console serial. A CLI cria a definição, inicia a VM pelo Engine, pausa e retoma a execução. O Engine confere o tamanho do disco de dados pelo QMP antes de liberar a vCPU. Use uma imagem compilada com a CLI b5f87f0 ou posterior e o Engine correspondente.
 
 Após o desligamento da segunda VM, o teste cria em RAM um rootfs mínimo com BusyBox e usa a CLI local e o Engine com liblxc. Verifica execução com UID 100000 no appliance, memória de 64 MiB, 32 processos e meia CPU. Nenhuma interface externa ou disco do host é conectado.
 
