@@ -12,6 +12,7 @@ mod routing;
 mod services;
 mod storage;
 mod system;
+mod templates;
 mod workload;
 mod zfs;
 use std::fs;
@@ -246,6 +247,59 @@ fn main() -> ExitCode {
             }
             Err(_) => ExitCode::FAILURE,
         };
+    }
+    if args == ["templates"] {
+        return match templates::list(None) {
+            Ok(data) => {
+                println!("{data}");
+                ExitCode::SUCCESS
+            }
+            Err(_) => ExitCode::FAILURE,
+        };
+    }
+    if let [cmd, name] = args.as_slice() {
+        if cmd == "template-delete" {
+            return match templates::remove(name.to_str().unwrap_or_default()) {
+                Ok(data) => {
+                    println!("{data}");
+                    ExitCode::SUCCESS
+                }
+                Err(_) => ExitCode::FAILURE,
+            };
+        }
+    }
+    if let [cmd, name, alias, description] = args.as_slice() {
+        if cmd == "template-alias" {
+            return match templates::alias(
+                name.to_str().unwrap_or_default(),
+                alias.to_str().unwrap_or_default(),
+                description.to_str().unwrap_or_default(),
+            ) {
+                Ok(data) => {
+                    println!("{data}");
+                    ExitCode::SUCCESS
+                }
+                Err(_) => ExitCode::FAILURE,
+            };
+        }
+    }
+    if let [cmd, source, name, os, release, variant, description] = args.as_slice() {
+        if cmd == "template-import" {
+            return match templates::import(
+                source.to_str().unwrap_or_default(),
+                name.to_str().unwrap_or_default(),
+                os.to_str().unwrap_or_default(),
+                release.to_str().unwrap_or_default(),
+                variant.to_str().unwrap_or_default(),
+                description.to_str().unwrap_or_default(),
+            ) {
+                Ok(data) => {
+                    println!("{data}");
+                    ExitCode::SUCCESS
+                }
+                Err(_) => ExitCode::FAILURE,
+            };
+        }
     }
     if args == ["firewall"] {
         return match firewall::inventory() {
@@ -682,7 +736,7 @@ fn main() -> ExitCode {
     }
     if args != ["preflight"] {
         eprintln!(
-            "usage: openvcp-engine preflight|metrics|metrics-json|system|host-action <reboot|reset>|system-processes|sysctl-get <key>|sysctl-set <key> <value>|hostname-set <name>|timezone-get|timezone-set <zone>|packages|package <name>|package-action <action> <name>|package-update-all|services|service-action <name> <action>|disks|images [machine]|firewall|firewall-info <network>|firewall-apply <network> <json>|firewall-delete <network>|routing-info|routing-apply <json>|routing-delete|pool-update <name> <description>|mounts|ceph <status|health|mon|osd>|zfs <pools|datasets>|pool-resources <name>|volumes <pool>|volume-info <pool> <name>|volume create <pool> <name> <size_mib>|volume delete <pool> <name>|machines|machine-info <name>|machine-clone <source> <target>|machine-console <name>|machine-snapshots <name>|machine-snapshot-create <name> <snapshot>|machine-snapshot-restore <name> <snapshot>|machine-snapshot-delete <name> <snapshot>|containers|container-info <name>|status <machine|container> <name>"
+            "usage: openvcp-engine preflight|metrics|metrics-json|system|host-action <reboot|reset>|system-processes|sysctl-get <key>|sysctl-set <key> <value>|hostname-set <name>|timezone-get|timezone-set <zone>|packages|package <name>|package-action <action> <name>|package-update-all|services|service-action <name> <action>|disks|images [machine]|templates|template-import <archive> <name> <os> <release> <variant> <description>|template-delete <name>|template-alias <name> <alias> <description>|firewall|firewall-info <network>|firewall-apply <network> <json>|firewall-delete <network>|routing-info|routing-apply <json>|routing-delete|pool-update <name> <description>|mounts|ceph <status|health|mon|osd>|zfs <pools|datasets>|pool-resources <name>|volumes <pool>|volume-info <pool> <name>|volume create <pool> <name> <size_mib>|volume delete <pool> <name>|machines|machine-info <name>|machine-clone <source> <target>|machine-console <name>|machine-snapshots <name>|machine-snapshot-create <name> <snapshot>|machine-snapshot-restore <name> <snapshot>|machine-snapshot-delete <name> <snapshot>|containers|container-info <name>|status <machine|container> <name>"
         );
         return ExitCode::from(2);
     }

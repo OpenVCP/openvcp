@@ -56,6 +56,11 @@ type Fabric struct {
 	InstanceUpdate         func(context.Context, string, uint64, uint64) error
 	Images                 func(context.Context, string) (json.RawMessage, error)
 	ImageDelete            func(context.Context, string) error
+	Templates              func(context.Context, string) (json.RawMessage, error)
+	TemplateImport         func(context.Context, string, string, string, string, string, string) (json.RawMessage, error)
+	TemplateDelete         func(context.Context, string) error
+	TemplateAlias          func(context.Context, string, string, string) (json.RawMessage, error)
+	TemplateArchive        func(context.Context, string) ([]byte, error)
 	HostRuntime            func(context.Context, string) (json.RawMessage, error)
 	HostAction             func(context.Context, string, string) (json.RawMessage, error)
 	ConsoleDial            func(context.Context, string) (io.ReadWriteCloser, error)

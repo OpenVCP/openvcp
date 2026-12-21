@@ -6,6 +6,7 @@ import (
 	"errors"
 	"io"
 	"net"
+	"os"
 	"os/exec"
 	"strconv"
 	"time"
@@ -271,6 +272,43 @@ func localConsoleDial(parent context.Context, name string) (io.ReadWriteCloser, 
 func localImageDelete(parent context.Context, name string) error {
 	_, err := localEngineCommand(parent, "image-delete", name)
 	return err
+}
+func localTemplates(parent context.Context, kind string) (json.RawMessage, error) {
+	return localEngineCommand(parent, "templates")
+}
+func localTemplateImport(parent context.Context, name, osName, release, variant, description, data string) (json.RawMessage, error) {
+	file, err := os.CreateTemp("/run/openvcp", "template-upload-")
+	if err != nil {
+		return nil, err
+	}
+	path := file.Name()
+	defer os.Remove(path)
+	if _, err = file.WriteString(data); err != nil {
+		_ = file.Close()
+		return nil, err
+	}
+	if err = file.Close(); err != nil {
+		return nil, err
+	}
+	return localEngineCommand(parent, "template-import", path, name, osName, release, variant, description)
+}
+func localTemplateDelete(parent context.Context, name string) error {
+	_, err := localEngineCommand(parent, "template-delete", name)
+	return err
+}
+func localTemplateAlias(parent context.Context, name, alias, description string) (json.RawMessage, error) {
+	return localEngineCommand(parent, "template-alias", name, alias, description)
+}
+func localTemplateArchive(parent context.Context, name string) ([]byte, error) {
+	if name == "" {
+		return nil, errors.New("invalid template name")
+	}
+	for _, b := range []byte(name) {
+		if !((b >= 'a' && b <= 'z') || (b >= '0' && b <= '9') || b == '-') {
+			return nil, errors.New("invalid template name")
+		}
+	}
+	return os.ReadFile("/var/lib/openvcp/templates/" + name + ".archive")
 }
 func localFirewall(parent context.Context) (json.RawMessage, error) {
 	return localEngineCommand(parent, "firewall")
