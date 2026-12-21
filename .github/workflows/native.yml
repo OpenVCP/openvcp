@@ -35,6 +35,8 @@ jobs:
         with:
           persist-credentials: false
           fetch-depth: 0
+      - name: Mark workspace safe for Git checks
+        run: git config --global --add safe.directory "$GITHUB_WORKSPACE"
       - name: Verify official OpenVCP boot branding
         run: sh os/boot/verify-assets.sh
       - name: Verify native migration boundary
