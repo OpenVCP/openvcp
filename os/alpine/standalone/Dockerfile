@@ -14,6 +14,7 @@ COPY bin/openvcp-engine /usr/libexec/openvcp/
 COPY --chmod=0755 bin/openvcp-bootstrap /usr/libexec/openvcp/openvcp-bootstrap
 COPY console/ /usr/share/openvcp/console/
 COPY schema.sql /usr/share/openvcp/schema.sql
+COPY branding/ /usr/share/openvcp/branding/
 COPY openrc/ /tmp/services/
 COPY nginx.conf /etc/nginx/nginx.conf
 COPY os-release /usr/lib/os-release
@@ -25,10 +26,7 @@ RUN set -eu; \
     done; \
     install -m755 /tmp/services/openvcp-driver.initd /etc/init.d/openvcp-driver; \
     rm -r /tmp/services; \
-    ln -sf ../usr/lib/os-release /etc/os-release; \
-    printf 'openvcp\n' > /etc/hostname; \
-    printf 'Openvcp\n\n' > /etc/issue; \
-    printf 'Openvcp\n\nUse ovc help to list commands.\n' > /etc/motd; \
+    sh /usr/share/openvcp/branding/apply.sh /usr/share/openvcp/branding; \
     mkdir -p /run/nginx; nginx -t; ovc version; test -s /usr/share/openvcp/console/index.html; \
     test -f /etc/alpine-release; test -x /usr/bin/qemu-system-x86_64
 

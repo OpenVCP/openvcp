@@ -1,0 +1,10 @@
+NAME="OpenVCP OS"
+ID=openvcp
+ID_LIKE="linux"
+PRETTY_NAME="OpenVCP OS 2.0"
+VERSION_ID=2.0
+HOME_URL="https://github.com/OpenVCP/openvcp"
+SUPPORT_URL="https://github.com/OpenVCP/openvcp/issues"
+BUG_REPORT_URL="https://github.com/OpenVCP/openvcp/issues"
+OPENVCP_PRODUCT="Open Virtual Compute Platform"
+OPENVCP_APPLIANCE="openvcp"

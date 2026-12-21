@@ -1,6 +1,10 @@
-# Openvcp · perfil standalone
+# OpenVCP OS standalone appliance
 
-O objetivo é operar o plano de controle e o compute na mesma instalação Alpine x86_64. A montagem de laboratório combina o Manager e o agente Go, o Engine Rust, PostgreSQL 17, a console React servida por nginx, OpenRC e a [CLI ovc](https://github.com/OpenVCP/ovc). Sem dependência de um Manager remoto. Os nomes externos do produto são Openvcp e openvcp. Os componentes de terceiros preservam suas interfaces, licenças e identificação técnica.
+O objetivo é operar o plano de controle e o compute na mesma instalação OpenVCP OS x86_64. A base de pacotes é Alpine Linux, mas a identidade exposta pelo appliance é OpenVCP OS. A montagem de laboratório combina o Manager e o agente Go, o Engine Rust, PostgreSQL 17, a console React servida por nginx, OpenRC e a [CLI ovc](https://github.com/OpenVCP/ovc). Não existe dependência de um Manager remoto. Os componentes de terceiros preservam suas interfaces, licenças e identificação técnica.
+
+## Identidade do sistema
+
+O appliance utiliza os mecanismos Alpine necessários para APK, OpenRC, musl e compatibilidade de pacotes. A camada de apresentação do sistema usa identidade OpenVCP OS em `/etc/os-release`, hostname, console, motd, perfil de shell, bootloader e artefatos de instalação. A origem Alpine permanece documentada para transparência de segurança e manutenção.
 
 ## O que a CI monta
 
