@@ -9,6 +9,7 @@ import (
 	"net/http"
 	"strconv"
 	"strings"
+	"time"
 
 	scheduler "github.com/OpenVCP/openvcp/control-plane/openvcp-scheduler"
 )
@@ -409,6 +410,48 @@ func WithFabric(auth Auth, inventory Inventory, nodes Nodes, disks DiskReader, f
 			return
 		}
 		reply(w, 200, map[string]string{"message": "Host unregistered"})
+	})
+	protected("POST /api/v1/hosts/{name}/{action}", func(w http.ResponseWriter, r *http.Request, scope Scope) {
+		if fabric.HostAction == nil || fabric.Audit == nil {
+			unavailable(w)
+			return
+		}
+		name := strings.TrimSpace(r.PathValue("name"))
+		action := r.PathValue("action")
+		if !hostName.MatchString(name) || (action != "reboot" && action != "reset") {
+			reply(w, 400, map[string]string{"detail": "unsupported host action"})
+			return
+		}
+		var req struct {
+			Confirm bool `json:"confirm"`
+		}
+		dec := json.NewDecoder(http.MaxBytesReader(w, r.Body, 1024))
+		dec.DisallowUnknownFields()
+		if dec.Decode(&req) != nil || dec.Decode(new(any)) != io.EOF || !req.Confirm {
+			reply(w, 400, map[string]string{"detail": "host action requires {\"confirm\": true}"})
+			return
+		}
+		operation := "host." + action
+		if err := fabric.Audit(r.Context(), scope, operation, name, "requested"); err != nil {
+			unavailable(w)
+			return
+		}
+		payload, err := fabric.HostAction(r.Context(), name, action)
+		result := "failed"
+		if err == nil && json.Valid(payload) {
+			result = "started"
+		}
+		ctx, cancel := context.WithTimeout(context.WithoutCancel(r.Context()), 2*time.Second)
+		defer cancel()
+		if auditErr := fabric.Audit(ctx, scope, operation, name, result); auditErr != nil {
+			reply(w, 503, map[string]string{"detail": "check host state and audit before retrying"})
+			return
+		}
+		if result != "started" {
+			reply(w, 503, map[string]string{"detail": "native host action failed"})
+			return
+		}
+		reply(w, http.StatusAccepted, map[string]string{"message": "Host " + action + " requested"})
 	})
 	for resource, defaultLimit := range map[History]int{Tasks: 50, Events: 100, Audit: 100} {
 		protected("GET /api/v1/"+string(resource), func(w http.ResponseWriter, r *http.Request, scope Scope) {

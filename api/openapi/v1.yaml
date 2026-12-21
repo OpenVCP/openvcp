@@ -151,6 +151,32 @@ paths:
         '400': {description: Confirmação ausente}
         '403': {description: Permissão insuficiente}
         '404': {description: Host não encontrado}
+  /api/v1/hosts/{name}/{action}:
+    post:
+      operationId: hostAction
+      security: [{bearer: []}]
+      parameters:
+        - name: name
+          in: path
+          required: true
+          schema: {type: string}
+        - name: action
+          in: path
+          required: true
+          schema: {type: string, enum: [reboot, reset]}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [confirm]
+              properties:
+                confirm: {type: boolean, const: true}
+      responses:
+        '202': {description: Ação nativa iniciada}
+        '400': {description: Ação ou confirmação inválida}
+        '503': {description: Engine nativo indisponível}
   /api/v1/tasks:
     get:
       operationId: listTasks

@@ -215,6 +215,19 @@ func localImages(parent context.Context, imageType string) (json.RawMessage, err
 func localHostRuntime(parent context.Context, _ string) (json.RawMessage, error) {
 	return localEngineCommand(parent, "system")
 }
+func localHostAction(parent context.Context, name, action string) (json.RawMessage, error) {
+	payload, err := localHostRuntime(parent, name)
+	if err != nil {
+		return nil, err
+	}
+	var report struct {
+		Hostname string `json:"hostname"`
+	}
+	if err := json.Unmarshal(payload, &report); err != nil || report.Hostname != name {
+		return nil, errors.New("host is not the local native engine")
+	}
+	return localEngineCommand(parent, "host-action", action)
+}
 func localImageDelete(parent context.Context, name string) error {
 	_, err := localEngineCommand(parent, "image-delete", name)
 	return err

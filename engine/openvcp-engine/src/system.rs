@@ -160,6 +160,26 @@ pub fn set_hostname(hostname: &str) -> io::Result<Value> {
     }
     Ok(json!({"message":"Hostname updated","hostname":hostname}))
 }
+
+pub fn host_action(action: &str) -> io::Result<Value> {
+    let args: &[&str] = match action {
+        "reboot" => &[],
+        "reset" => &["-f"],
+        _ => {
+            return Err(io::Error::new(
+                io::ErrorKind::InvalidInput,
+                "unsupported host action",
+            ))
+        }
+    };
+    let output = Command::new("reboot").args(args).output()?;
+    if !output.status.success() {
+        return Err(io::Error::other(
+            String::from_utf8_lossy(&output.stderr).to_string(),
+        ));
+    }
+    Ok(json!({"message":format!("Host {action} requested"),"action":action}))
+}
 pub fn timezone_get() -> io::Result<Value> {
     let value = fs::read_to_string("/etc/timezone")
         .unwrap_or_else(|_| "UTC".to_owned())
@@ -271,5 +291,9 @@ mod tests {
                 || "../etc/passwd".contains("..")
         );
         assert!("America/Sao_Paulo".contains('/'));
+    }
+    #[test]
+    fn rejects_unallowlisted_host_actions() {
+        assert!(host_action("poweroff").is_err());
     }
 }

@@ -177,6 +177,26 @@ func TestHostMutationCompatibility(t *testing.T) {
 	}
 }
 
+func TestHostActionCompatibility(t *testing.T) {
+	f := &fixture{}
+	h := WithFabric(f, f, nil, nil, Fabric{
+		HostAction: func(_ context.Context, name, action string) (json.RawMessage, error) {
+			if name != "compute" || action != "reboot" {
+				t.Fatal("unexpected host action")
+			}
+			return json.RawMessage(`{"action":"reboot"}`), nil
+		},
+		Audit: func(context.Context, Scope, string, string, string) error { return nil },
+	})
+	w := httptest.NewRecorder()
+	r := httptest.NewRequest(http.MethodPost, "/api/v1/hosts/compute/reboot", strings.NewReader(`{"confirm":true}`))
+	r.Header.Set("Authorization", "Bearer valid")
+	h.ServeHTTP(w, r)
+	if w.Code != http.StatusAccepted || !strings.Contains(w.Body.String(), "reboot requested") {
+		t.Fatalf("host action: %d %s", w.Code, w.Body.String())
+	}
+}
+
 func (f *fixture) ListHistory(_ context.Context, s Scope, resource History, limit int) ([]map[string]any, error) {
 	f.calls++
 	if !s.PlatformAdmin {
