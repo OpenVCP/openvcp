@@ -147,7 +147,7 @@ func validMachineSpec(s MachineSpec) bool {
 
 func allowedMachineAction(action string) bool {
 	switch action {
-	case "start", "shutdown", "stop", "pause", "resume":
+	case "start", "shutdown", "stop", "pause", "resume", "restart":
 		return true
 	default:
 		return false

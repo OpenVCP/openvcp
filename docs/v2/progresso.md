@@ -1,5 +1,12 @@
 # Checkpoint de 19/12/2026
 
+## 2026-12-20: reinicialização nativa de máquinas
+
+- O ciclo VMM aceita `restart` no Manager Go e no Engine Rust. A ação é
+  validada, auditada e traduzida para `system_reset` pelo QMP, sem shell.
+- OpenAPI e allowlist SQL foram atualizados; o contrato exige ADMIN e
+  `confirm: true`.
+
 ## 2026-12-20: contrato nativo de inventário do VMM
 
 - O Engine Rust passou a expor `machines` e `machine-info <name>`, lendo apenas

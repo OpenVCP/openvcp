@@ -60,6 +60,7 @@ pub(super) fn control_with_disk(
         "start" | "resume" => "cont",
         "pause" => "stop",
         "shutdown" => "system_powerdown",
+        "restart" => "system_reset",
         _ => {
             return Err(io::Error::new(
                 io::ErrorKind::InvalidInput,

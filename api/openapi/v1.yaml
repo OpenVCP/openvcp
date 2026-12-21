@@ -375,7 +375,7 @@ paths:
         - name: action
           in: path
           required: true
-          schema: {type: string, enum: [start, shutdown, stop, pause, resume]}
+          schema: {type: string, enum: [start, shutdown, stop, pause, resume, restart]}
       requestBody:
         required: true
         content:
