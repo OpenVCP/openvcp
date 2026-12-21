@@ -528,6 +528,15 @@ paths:
         '401': {description: Sessão inválida}
         '403': {description: Requer ADMIN}
         '503': {description: nftables indisponível}
+  /api/v1/mounts:
+    get:
+      operationId: listMounts
+      security: [{bearer: []}]
+      responses:
+        '200': {description: Montagens reais do host via procfs, content: {application/json: {schema: {type: object}}}}
+        '401': {description: Sessão inválida}
+        '403': {description: Requer ADMIN}
+        '503': {description: procfs indisponível}
   /api/v1/networks:
     get:
       operationId: listNetworks

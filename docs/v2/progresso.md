@@ -9,6 +9,14 @@
   mutações: compilação de políticas, rollback atômico e isolamento por bridge
   ainda precisam de testes específicos no Alpine.
 
+## 2026-12-20: inventário nativo de montagens
+
+- O Engine Rust passou a ler `/proc/self/mountinfo`, decodificar escapes do
+  procfs e expor filesystem, origem, mountpoint e opções reais no comando
+  `mounts`.
+- O Manager Go publica `GET /api/v1/mounts`. O lote é somente leitura: não
+  aceita caminhos do cliente e não executa mount ou umount.
+
 ## 2026-12-20: inventário nativo de imagens
 
 - `ImageController.java` ganhou substituição nativa para leitura: o Engine Rust
