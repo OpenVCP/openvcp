@@ -28,10 +28,42 @@ type Fabric struct {
 	TimezoneGet      func(context.Context) (json.RawMessage, error)
 	TimezoneSet      func(context.Context, string) (json.RawMessage, error)
 	ProcessSignal    func(context.Context, string, string) (json.RawMessage, error)
+	Machines         func(context.Context) (json.RawMessage, error)
+	Machine          func(context.Context, string) (json.RawMessage, error)
 	Create           func(context.Context, string, string) string
 	Delete           func(context.Context, string, string) string
 	Update           func(context.Context, string, string, string) string
 	Audit            func(context.Context, Scope, string, string, string) error
+}
+
+func (f Fabric) machineList() func(http.ResponseWriter, *http.Request, Scope) {
+	return func(w http.ResponseWriter, r *http.Request, _ Scope) {
+		if f.Machines == nil {
+			unavailable(w)
+			return
+		}
+		payload, err := f.Machines(r.Context())
+		if err != nil || !json.Valid(payload) {
+			unavailable(w)
+			return
+		}
+		reply(w, http.StatusOK, payload)
+	}
+}
+
+func (f Fabric) machineInfo() func(http.ResponseWriter, *http.Request, Scope) {
+	return func(w http.ResponseWriter, r *http.Request, _ Scope) {
+		if f.Machine == nil {
+			unavailable(w)
+			return
+		}
+		payload, err := f.Machine(r.Context(), r.PathValue("name"))
+		if err != nil || !json.Valid(payload) {
+			unavailable(w)
+			return
+		}
+		reply(w, http.StatusOK, payload)
+	}
 }
 
 func (f Fabric) systemInfo() func(http.ResponseWriter, *http.Request, Scope) {

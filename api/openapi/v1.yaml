@@ -293,6 +293,43 @@ paths:
         '401': {description: Sessão inválida}
         '403': {description: Requer ADMIN}
         '503': {description: Engine indisponível}
+  /api/v1/machines:
+    get:
+      operationId: listMachines
+      security: [{bearer: []}]
+      responses:
+        '200':
+          description: Inventário de máquinas nativas do Engine Rust
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                properties:
+                  data:
+                    type: array
+                    items: {$ref: '#/components/schemas/NativeMachine'}
+        '401': {description: Sessão inválida}
+        '403': {description: Requer ADMIN}
+        '503': {description: Engine indisponível}
+  /api/v1/machines/{name}:
+    get:
+      operationId: getMachine
+      security: [{bearer: []}]
+      parameters:
+        - name: name
+          in: path
+          required: true
+          schema: {type: string, pattern: '^[a-z0-9][a-z0-9-]{0,62}$'}
+      responses:
+        '200':
+          description: Especificação e estado da máquina
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/NativeMachine'}
+        '401': {description: Sessão inválida}
+        '403': {description: Requer ADMIN}
+        '503': {description: Máquina ou Engine indisponível}
   /api/v1/networks:
     get:
       operationId: listNetworks
@@ -892,6 +929,18 @@ components:
         memUsed: {type: integer, minimum: 0, format: int64}
         memFree: {type: integer, minimum: 0, format: int64}
         uptimeSeconds: {type: number, nullable: true}
+    NativeMachine:
+      type: object
+      additionalProperties: false
+      required: [name, type, status, image, cpus, memory_mib, disk_mib]
+      properties:
+        name: {type: string}
+        type: {type: string, enum: [machine]}
+        status: {type: string, enum: [stopped]}
+        image: {type: string}
+        cpus: {type: integer, minimum: 1}
+        memory_mib: {type: integer, minimum: 256}
+        disk_mib: {type: integer, nullable: true, minimum: 16}
     Process:
       type: object
       required: [pid, ppid, user, cpu, mem, stat, etime, cmd]

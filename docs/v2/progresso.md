@@ -1,5 +1,21 @@
 # Checkpoint de 19/12/2026
 
+## 2026-12-20: contrato nativo de inventário do VMM
+
+- O Engine Rust passou a expor `machines` e `machine-info <name>`, lendo apenas
+  os manifests protegidos em `/var/lib/openvcp/machines` e reportando estado,
+  imagem, vCPU, memória e disco sem consultar Incus ou fabricar dados.
+- O Manager Go publica `GET /api/v1/machines` e `GET /api/v1/machines/{name}`;
+  ambas as rotas exigem sessão ADMIN, retornam o envelope nativo e recusam
+  falha do Engine como indisponibilidade. O OpenAPI e o teste de contrato foram
+  atualizados.
+- `InstanceController.java` permanece como compatibilidade para operações de
+  criação e ciclo de vida até os comandos nativos terem paridade completa.
+- Passaram `cargo test --offline --locked` (28 testes com sockets/KVM
+  autorizados) e `go test ./...` no módulo Control Plane. Próxima etapa:
+  conectar as mutações de máquina ao mesmo contrato, com auditoria e testes
+  reais antes de retirar o controller Java.
+
 ## 2026-12-20: primeira mutação de rede migrada para Rust
 
 - `engine/openvcp-engine/src/fabric.rs` agora restaura bridges de forma

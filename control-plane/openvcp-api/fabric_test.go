@@ -50,6 +50,34 @@ func TestFabricGate(t *testing.T) {
 	}
 }
 
+func TestNativeMachineContract(t *testing.T) {
+	const list = `{"data":[{"name":"alpine","type":"machine","status":"stopped","image":"alpine"}]}`
+	f := new(fixture)
+	handler := WithFabric(f, f, nil, nil, Fabric{
+		Machines: func(context.Context) (json.RawMessage, error) { return json.RawMessage(list), nil },
+		Machine: func(_ context.Context, name string) (json.RawMessage, error) {
+			if name != "alpine" {
+				t.Fatal(name)
+			}
+			return json.RawMessage(`{"name":"alpine","type":"machine","status":"stopped"}`), nil
+		},
+	})
+	for _, path := range []string{"/api/v1/machines", "/api/v1/machines/alpine"} {
+		req := httptest.NewRequest("GET", path, nil)
+		req.Header.Set("Authorization", "Bearer valid")
+		w := httptest.NewRecorder()
+		handler.ServeHTTP(w, req)
+		if w.Code != 200 || !strings.Contains(w.Body.String(), `"type":"machine"`) {
+			t.Fatalf("%s: %d %s", path, w.Code, w.Body.String())
+		}
+	}
+	unauthorized := httptest.NewRecorder()
+	handler.ServeHTTP(unauthorized, httptest.NewRequest("GET", "/api/v1/machines", nil))
+	if unauthorized.Code != 401 {
+		t.Fatal(unauthorized.Code)
+	}
+}
+
 func TestFabricDetail(t *testing.T) {
 	const networks = `{"data":[{"id":"lab","name":"lab","interface":"ovcp-lab","driver":"linux","type":"bridge","managed":true,"status":"created","mtu":1500,"usedBy":0,"dhcp":false,"nat":false}]}`
 	const pools = `{"data":[{"id":"lab","name":"lab","driver":"dir","type":"local","status":"created","source":"/var/lib/openvcp/pools/lab","capabilities":{"snapshot":false}}]}`

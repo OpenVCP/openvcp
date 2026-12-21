@@ -31,6 +31,7 @@ de compatibilidade até que cada rota tenha uma implementação nativa testada.
 | `GET/PUT /api/v1/system/sysctl` | Engine Rust procfs/sysctl + API Go | IMPLEMENTED; System Java ainda preservado para demais mutações |
 | `PUT /api/v1/system/hostname` | Engine Rust `hostname` + API Go | IMPLEMENTED; System Java ainda preservado para demais mutações |
 | `GET/PUT /api/v1/system/timezone` | Engine Rust zoneinfo + API Go | IMPLEMENTED; System Java ainda preservado para sinais |
+| `GET /api/v1/machines[/{name}]` | Engine Rust VMM (`machines`, `machine-info`) + API Go | IMPLEMENTED para inventário nativo; InstanceController Java preservado para mutações ainda sem paridade |
 | Sistema completo | Engine Rust + API Go | Contrato completo migrado; `SystemController.java` não é mais necessário |
 
 ## Fronteira de segurança

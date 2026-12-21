@@ -71,6 +71,14 @@ func localProcessSignal(parent context.Context, pid, signal string) (json.RawMes
 	return localEngineCommand(parent, "process-signal", pid, signal)
 }
 
+func localMachines(parent context.Context) (json.RawMessage, error) {
+	return localEngineCommand(parent, "machines")
+}
+
+func localMachine(parent context.Context, name string) (json.RawMessage, error) {
+	return localEngineCommand(parent, "machine-info", name)
+}
+
 func localService(parent context.Context, name, operation string) (json.RawMessage, error) {
 	return localEngineCommand(parent, "service-action", name, operation)
 }
