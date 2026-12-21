@@ -39,6 +39,11 @@
   ao VMM Rust, com confirmação e auditoria. Não há tradução de `raw.lxc`,
   dispositivos Incus ou imagens remotas; containers exigem rootfs preparado.
 
+- O Manager Go agora também atende aliases legados de ciclo de vida em
+  `/api/v1/instances/{name}` para start, stop, restart, reset, delete, clone e
+  state, encaminhando ações de VMs ao VMM Rust e exigindo confirmação/auditoria
+  nas mutações. Rename e update avançado permanecem bloqueados.
+
 - `VolumeController.java` foi removido do legado versionado neste lote. A
   implementação Rust/Go nativa passou a ser a fonte do contrato de volumes;
   `StoragePoolController.java` permanece por ainda conter NFS e metadados de

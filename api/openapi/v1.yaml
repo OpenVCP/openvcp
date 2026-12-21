@@ -379,6 +379,21 @@ paths:
         '401': {description: Sessão inválida}
         '403': {description: Requer ADMIN}
         '503': {description: Engine indisponível}
+  /api/v1/instances/{name}/{action}:
+    post:
+      operationId: legacyInstanceLifecycle
+      description: Alias compatível para ações nativas start, stop, restart e reset.
+      security: [{bearer: []}]
+      parameters:
+        - {name: name, in: path, required: true, schema: {type: string, pattern: '^[a-z][a-z0-9-]{0,62}$'}}
+        - {name: action, in: path, required: true, schema: {type: string, enum: [start, stop, restart, reset]}}
+      requestBody: {required: true, content: {application/json: {schema: {type: object, required: [confirm], properties: {confirm: {type: boolean, const: true}}}}}}
+      responses:
+        '200': {description: Operação aplicada}
+        '400': {description: Entrada inválida}
+        '401': {description: Sessão inválida}
+        '403': {description: Requer ADMIN}
+        '503': {description: Engine indisponível}
   /api/v1/machines/{name}:
     get:
       operationId: getMachine

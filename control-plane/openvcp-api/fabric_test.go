@@ -284,6 +284,30 @@ func TestNativeInstanceCreateContract(t *testing.T) {
 	}
 }
 
+func TestLegacyInstanceLifecycleAliases(t *testing.T) {
+	f := new(fixture)
+	var actions []string
+	handler := WithFabric(f, f, nil, nil, Fabric{
+		MachineAction: func(_ context.Context, name, action string) error {
+			actions = append(actions, name+":"+action)
+			return nil
+		},
+		Audit: func(context.Context, Scope, string, string, string) error { return nil },
+	})
+	for _, action := range []string{"start", "reset"} {
+		req := httptest.NewRequest("POST", "/api/v1/instances/vm-1/"+action, strings.NewReader(`{"confirm":true}`))
+		req.Header.Set("Authorization", "Bearer valid")
+		w := httptest.NewRecorder()
+		handler.ServeHTTP(w, req)
+		if w.Code != 200 {
+			t.Fatal(action, w.Code, w.Body.String())
+		}
+	}
+	if len(actions) != 2 || actions[0] != "vm-1:start" || actions[1] != "vm-1:reset" {
+		t.Fatal(actions)
+	}
+}
+
 func TestStorageCapabilitiesContract(t *testing.T) {
 	f := new(fixture)
 	handler := WithFabric(f, f, nil, nil, Fabric{StorageCapabilities: func(context.Context) (json.RawMessage, error) {

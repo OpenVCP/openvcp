@@ -16,11 +16,19 @@ func (f Fabric) machineClone() func(http.ResponseWriter, *http.Request, Scope) {
 		}
 		var q struct {
 			Target  string `json:"target"`
+			NewName string `json:"new_name"`
 			Confirm bool   `json:"confirm"`
 		}
 		d := json.NewDecoder(http.MaxBytesReader(w, r.Body, 1024))
 		d.DisallowUnknownFields()
-		if d.Decode(&q) != nil || d.Decode(new(any)) != io.EOF || !q.Confirm || !machineName.MatchString(q.Target) || q.Target == source {
+		if d.Decode(&q) != nil || d.Decode(new(any)) != io.EOF {
+			reply(w, 400, map[string]string{"detail": "valid target and confirm are required"})
+			return
+		}
+		if q.Target == "" {
+			q.Target = q.NewName
+		}
+		if !q.Confirm || !machineName.MatchString(q.Target) || q.Target == source {
 			reply(w, 400, map[string]string{"detail": "valid target and confirm are required"})
 			return
 		}

@@ -118,6 +118,9 @@ func localMachineAction(parent context.Context, name, action string) error {
 	if action == "resume" {
 		action = "cont"
 	}
+	if action == "reset" {
+		action = "restart"
+	}
 	_, err := localEngineCommand(parent, "machine", action, name)
 	return err
 }

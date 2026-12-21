@@ -45,6 +45,7 @@ de compatibilidade até que cada rota tenha uma implementação nativa testada.
 | `POST /api/v1/machines/{name}/clone` | Cópia offline de manifest/disco pelo Engine Rust + Manager Go auditado | IMPLEMENTED somente com origem parada; sem clone online ou incremental |
 | `GET /api/v1/instances[/{name}]` | Visão combinada nativa de VMs Rust e containers liblxc + aliases Go | IMPLEMENTED somente leitura e com filtro `type`; mutações do InstanceController ainda estão em migração |
 | `POST /api/v1/instances` | Manager Go → VMM Rust (`machine create`) | IMPLEMENTED para `type=virtual-machine` com campos nativos e confirmação; configuração Incus avançada e criação de container por imagem continuam bloqueadas |
+| `POST /api/v1/instances/{name}/{start|stop|restart|reset}`, `POST .../delete`, `POST .../clone`, `GET .../state` | Aliases Manager Go para ciclo de vida, clone e estado do VMM Rust | IMPLEMENTED para VMs nativas; rename, update de configuração e dispositivos Incus continuam pendentes |
 | Console serial de VM | Segundo canal Unix no QEMU + comando Engine `machine-console` | IMPLEMENTED para uso interno do appliance; sem exposição pública HTTP |
 | `GET /api/v1/firewall` | Engine Rust `nft -j list ruleset` + Manager Go | IMPLEMENTED somente leitura; mutações aguardam compilador nftables validado |
 | `GET /api/v1/mounts` | Engine Rust `/proc/self/mountinfo` + Manager Go | IMPLEMENTED somente leitura; mount/umount continuam fora do contrato |
