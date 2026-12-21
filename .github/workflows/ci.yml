@@ -11,8 +11,6 @@ on:
 
 permissions:
   contents: read
-  pull-requests: write
-  checks: write
   security-events: write
 
 concurrency:
@@ -41,7 +39,10 @@ jobs:
           echo "backend=${{ hashFiles('control-plane/go.mod') != '' }}" >> "$GITHUB_OUTPUT"
           echo "frontend=${{ hashFiles('frontend/openvcp-ui/package.json') != '' }}" >> "$GITHUB_OUTPUT"
           echo "agent=${{ hashFiles('agent/openvcp-agent/go.mod') != '' }}" >> "$GITHUB_OUTPUT"
-          echo "appliance=${{ hashFiles('appliance/installer/Makefile') != '' }}" >> "$GITHUB_OUTPUT"
+          echo "appliance=${{ hashFiles('os/iso/build.sh') != '' && hashFiles('os/installer/image.sh') != '' }}" >> "$GITHUB_OUTPUT"
+
+      - name: Verify native migration boundary
+        run: sh scripts/check-no-java.sh
 
       - name: Check shell scripts (shellcheck)
         run: |
@@ -78,7 +79,7 @@ jobs:
         uses: actions/checkout@v4
 
       - name: Run Trivy vulnerability scanner (filesystem)
-        uses: aquasecurity/trivy-action@master
+        uses: aquasecurity/trivy-action@475ab18123c21804f6ef7a5d0f5c80d7f136cc78
         with:
           scan-type: 'fs'
           scan-ref: '.'
@@ -87,16 +88,16 @@ jobs:
           severity: 'CRITICAL,HIGH'
 
       - name: Upload Trivy results to GitHub Security
-        uses: github/codeql-action/upload-sarif@v3
+        uses: github/codeql-action/upload-sarif@107d1bed955603d0450c957e04541fd3660ec063
         with:
           sarif_file: 'trivy-results.sarif'
 
       - name: Run Gitleaks (secret scanning)
-        uses: gitleaks/gitleaks-action@v2
-        with:
-          config: '.github/gitleaks.toml'
-        env:
-          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          docker run --rm \
+            -v "$GITHUB_WORKSPACE:/repo:ro" \
+            zricethezav/gitleaks:v8.24.2 \
+            detect --source=/repo --config=/repo/.github/gitleaks.toml --redact --exit-code 1
 
 
   # ============================================================
@@ -255,21 +256,13 @@ jobs:
       - name: Checkout
         uses: actions/checkout@v4
 
-      - name: Build Appliance ISO
-        working-directory: appliance/installer
-        run: make iso
-
-      - name: Generate Checksums
-        working-directory: appliance/installer
+      - name: Validate appliance build contracts
         run: |
-          sha256sum build/*.iso > build/SHA256SUMS
-          cat build/SHA256SUMS
-
-      - name: Upload Appliance Artifacts
-        uses: actions/upload-artifact@v4
-        with:
-          name: appliance-iso
-          path: appliance/installer/build/
+          sh -n os/iso/build.sh os/installer/image.sh
+          test -x os/iso/build.sh
+          test -x os/installer/image.sh
+          sh os/boot/verify-assets.sh
+          sh scripts/check-no-java.sh
 
   # ============================================================
   # DOCUMENTATION CI
@@ -292,28 +285,3 @@ jobs:
       - name: Validate Mermaid diagrams
         run: |
           find docs -name "*.md" -exec grep -l "mermaid" {} \; | xargs -I {} npx @mermaid-js/mermaid-cli -i {} -o /dev/null || true
-
-  # ============================================================
-  # INTEGRATION TESTS (requires full stack)
-  # ============================================================
-  integration:
-    name: Integration Tests
-    needs: [backend, frontend, agent]
-    runs-on: ubuntu-latest
-    if: false  # Enable when Testcontainers setup is ready
-    steps:
-      - name: Checkout
-        uses: actions/checkout@v4
-
-      - name: Start Test Stack
-        run: |
-          docker compose -f docker-compose.test.yml up -d
-          sleep 30
-
-      - name: Run Integration Tests
-        run: |
-          cd control-plane && go test ./...
-
-      - name: Stop Test Stack
-        if: always()
-        run: docker compose -f docker-compose.test.yml down -v

@@ -167,7 +167,10 @@ jobs:
         with:
           tag_name: ${{ needs.validate.outputs.version }}
           name: OpenVCP ${{ needs.validate.outputs.version }}
-          body_path: CHANGELOG.md
+          body: |
+            OpenVCP native release ${{ needs.validate.outputs.version }}.
+
+            Artifacts were built from the Go, Rust and Alpine pipelines.
           draft: false
           prerelease: ${{ contains(needs.validate.outputs.version, '-') }}
           files: |
