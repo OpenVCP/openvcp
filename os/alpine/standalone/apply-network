@@ -1,0 +1,68 @@
+#!/bin/sh
+# Apply the network contract persisted by the installer.
+set -eu
+
+CONFIG=/state/config/network.conf
+INTERFACE=eth0
+HOSTNAME_VALUE=OPENVCP
+ADDRESS=
+PREFIX=
+GATEWAY=
+DNS=
+
+value() {
+    key=$1
+    test -r "$CONFIG" || return 0
+    sed -n "s/^${key}=//p" "$CONFIG" | head -n 1
+}
+
+if test -r "$CONFIG"; then
+    INTERFACE=$(value INTERFACE)
+    HOSTNAME_VALUE=$(value HOSTNAME)
+    ADDRESS=$(value ADDRESS)
+    PREFIX=$(value PREFIX)
+    GATEWAY=$(value GATEWAY)
+    DNS=$(value DNS)
+fi
+
+case "$INTERFACE" in
+    ''|*[!A-Za-z0-9_.:-]*) echo "Invalid network interface" >&2; exit 1 ;;
+esac
+case "$HOSTNAME_VALUE" in
+    ''|*[!A-Za-z0-9._-]*) echo "Invalid hostname" >&2; exit 1 ;;
+esac
+if test -n "$PREFIX"; then
+    case "$PREFIX" in ''|*[!0-9]*) echo "Invalid prefix" >&2; exit 1 ;; esac
+    test "$PREFIX" -ge 1 2>/dev/null && test "$PREFIX" -le 32 || { echo "Prefix outside IPv4 range" >&2; exit 1; }
+fi
+
+printf '%s\n' "$HOSTNAME_VALUE" > /etc/hostname
+if test -n "$ADDRESS" && test -n "$PREFIX"; then
+    cat > /etc/network/interfaces <<EOF
+auto lo
+iface lo inet loopback
+
+auto $INTERFACE
+iface $INTERFACE inet static
+    address $ADDRESS
+    netmask $(awk -v p="$PREFIX" 'BEGIN { n=p; for (i=0;i<4;i++) { if (n>=8) { printf "255"; n-=8 } else if (n>0) { printf "%d", 256-(2^(8-n)); n=0 } else printf "0"; if (i<3) printf "." }}')
+EOF
+    test -z "$GATEWAY" || printf '    gateway %s\n' "$GATEWAY" >> /etc/network/interfaces
+else
+    printf 'auto lo\niface lo inet loopback\n' > /etc/network/interfaces
+fi
+
+if test -n "$DNS"; then
+    : > /etc/resolv.conf
+    old_ifs=$IFS
+    IFS=,
+    for server in $DNS; do
+        case "$server" in
+            ''|*[!0-9A-Fa-f:.]*) echo "Invalid DNS value" >&2; IFS=$old_ifs; exit 1 ;;
+            *) printf 'nameserver %s\n' "$server" >> /etc/resolv.conf ;;
+        esac
+    done
+    IFS=$old_ifs
+fi
+
+hostname "$HOSTNAME_VALUE"

@@ -21,5 +21,8 @@ if [ -x /sbin/init ]; then
     exec /sbin/init
 fi
 echo "OpenVCP initramfs cannot locate /sbin/init" >&2
-exec /bin/ovsh 2>/dev/null || exec /bin/sh
+if [ -x /usr/bin/ovsh ]; then
+    exec /usr/bin/ovsh
+fi
+exec /bin/ash
 

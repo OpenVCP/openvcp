@@ -18,7 +18,11 @@ blkid /dev/vda2 | grep -q ' LABEL="OPENVCPDATA"'
 mount -t ext4 -o nodev,nosuid,noexec /dev/vda2 /state
 chown root:root /state
 chmod 0755 /state
-printf 'auto lo\niface lo inet loopback\n' > /etc/network/interfaces
+if test -x /usr/libexec/openvcp/apply-network; then
+    /usr/libexec/openvcp/apply-network
+else
+    printf 'auto lo\niface lo inet loopback\n' > /etc/network/interfaces
+fi
 rc-update add localmount boot
 rc-update add networking boot
 openrc sysinit
@@ -76,6 +80,15 @@ else
 fi
 mount --bind /state/config /etc/openvcp
 mount --bind /state/runtime /var/lib/openvcp
+if test ! -s /etc/openvcp/web.pem || test ! -s /etc/openvcp/web.key; then
+    web_ip=$(ip -4 route get 1.1.1.1 2>/dev/null | awk '{print $7; exit}')
+    test -n "$web_ip" || web_ip=127.0.0.1
+    umask 077
+    openssl req -x509 -newkey ec -pkeyopt ec_paramgen_curve:P-256 -nodes -days 365 \
+        -subj "/CN=$web_ip" \
+        -addext "subjectAltName=IP:$web_ip,DNS:openvcp" \
+        -keyout /etc/openvcp/web.key -out /etc/openvcp/web.pem
+fi
 if test ! -f /state/ready; then
     test -f /state/pending
     # A crash after SQL COMMIT can leave the activation marker pending.

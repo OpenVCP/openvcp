@@ -19,8 +19,9 @@ COPY branding/ /usr/share/openvcp/branding/
 COPY openrc/ /tmp/services/
 COPY nginx.conf /etc/nginx/nginx.conf
 COPY os-release /usr/lib/os-release
+COPY apply-network /usr/libexec/openvcp/apply-network
 RUN set -eu; \
-    chmod 0755 /usr/bin/ovc /usr/bin/ovsh /usr/bin/ovsh-installer /usr/sbin/openvcp-* /usr/libexec/openvcp/openvcp-engine; \
+    chmod 0755 /usr/bin/ovc /usr/bin/ovsh /usr/bin/ovsh-installer /usr/sbin/openvcp-* /usr/libexec/openvcp/openvcp-engine /usr/libexec/openvcp/apply-network; \
     sed -i 's#^\(openvcp-login:[^:]*:[^:]*:[^:]*:[^:]*:/home/openvcp:\).*$#\1/usr/bin/ovsh#' /etc/passwd; \
     for name in openvcp-manager openvcp-agent-native; do \
       install -m755 /tmp/services/$name.initd /etc/init.d/$name; \
