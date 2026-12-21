@@ -37,7 +37,9 @@ func localPoolResources(parent context.Context, name string) (json.RawMessage, e
 func localStorageCapabilities(parent context.Context) (json.RawMessage, error) {
 	return localEngineCommand(parent, "storage-capabilities")
 }
-func localPoolUpdate(parent context.Context, name, description string) (json.RawMessage, error) { return localEngineCommand(parent, "pool-update", name, description) }
+func localPoolUpdate(parent context.Context, name, description string) (json.RawMessage, error) {
+	return localEngineCommand(parent, "pool-update", name, description)
+}
 
 func localVolumes(parent context.Context, pool string) (json.RawMessage, error) {
 	return localEngineCommand(parent, "volumes", pool)
@@ -104,7 +106,9 @@ func localMachines(parent context.Context) (json.RawMessage, error) {
 
 func localMachine(parent context.Context, name string) (json.RawMessage, error) {
 	payload, err := localEngineCommand(parent, "machine-info", name)
-	if err == nil { return payload, nil }
+	if err == nil {
+		return payload, nil
+	}
 	return localEngineCommand(parent, "container-info", name)
 }
 
@@ -125,16 +129,22 @@ func localMachineAction(parent context.Context, name, action string) error {
 		action = "restart"
 	}
 	_, err := localEngineCommand(parent, "machine", action, name)
-	if err == nil { return nil }
+	if err == nil {
+		return nil
+	}
 	containerAction := action
-	if action == "restart" || action == "reset" { containerAction = "shutdown" }
+	if action == "restart" || action == "reset" {
+		containerAction = "shutdown"
+	}
 	_, containerErr := localEngineCommand(parent, "container", containerAction, name)
 	return containerErr
 }
 
 func localMachineDelete(parent context.Context, name string) error {
 	_, err := localEngineCommand(parent, "machine", "delete", name)
-	if err == nil { return nil }
+	if err == nil {
+		return nil
+	}
 	_, containerErr := localEngineCommand(parent, "container", "delete", name)
 	return containerErr
 }
@@ -216,7 +226,9 @@ func localInstanceCreate(parent context.Context, spec api.InstanceSpec) error {
 
 func localInstanceUpdate(parent context.Context, name string, cpus, memory uint64) error {
 	_, err := localEngineCommand(parent, "machine", "update", name, strconv.FormatUint(cpus, 10), strconv.FormatUint(memory, 10))
-	if err == nil { return nil }
+	if err == nil {
+		return nil
+	}
 	_, containerErr := localEngineCommand(parent, "container", "update", name, strconv.FormatUint(cpus, 10), strconv.FormatUint(memory, 10), "32")
 	return containerErr
 }
@@ -277,17 +289,13 @@ func localMounts(parent context.Context) (json.RawMessage, error) {
 }
 
 func localRouting(parent context.Context) (json.RawMessage, error) {
-	payload, err := localInventory(parent, "routes")
-	if err != nil {
-		return nil, err
-	}
-	var report struct {
-		Data []json.RawMessage `json:"data"`
-	}
-	if err := json.Unmarshal(payload, &report); err != nil {
-		return nil, err
-	}
-	return json.Marshal(map[string]any{"source": "kernel", "managed": false, "routes": report.Data})
+	return localEngineCommand(parent, "routing-info")
+}
+func localRoutingApply(parent context.Context, body json.RawMessage) (json.RawMessage, error) {
+	return localEngineCommand(parent, "routing-apply", string(body))
+}
+func localRoutingDelete(parent context.Context) (json.RawMessage, error) {
+	return localEngineCommand(parent, "routing-delete")
 }
 func localCeph(parent context.Context, operation string) (json.RawMessage, error) {
 	return localEngineCommand(parent, "ceph", operation)

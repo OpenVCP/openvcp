@@ -345,6 +345,8 @@ func WithFabric(auth Auth, inventory Inventory, nodes Nodes, disks DiskReader, f
 	protected("GET /api/v1/firewall", fabric.firewallInfo())
 	protected("GET /api/v1/mounts", fabric.mountList())
 	protected("GET /api/v1/routing", fabric.routingInfo())
+	protected("PUT /api/v1/routing", fabric.routingApply())
+	protected("DELETE /api/v1/routing", fabric.routingDelete())
 	protected("GET /api/v1/ceph/{operation}", fabric.cephInfo())
 	protected("GET /api/v1/zfs/{operation}", fabric.zfsInfo())
 	protected("GET /api/v1/services", fabric.serviceList())

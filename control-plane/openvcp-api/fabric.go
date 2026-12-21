@@ -65,6 +65,8 @@ type Fabric struct {
 	FirewallDelete         func(context.Context, string) (json.RawMessage, error)
 	Mounts                 func(context.Context) (json.RawMessage, error)
 	Routing                func(context.Context) (json.RawMessage, error)
+	RoutingApply           func(context.Context, json.RawMessage) (json.RawMessage, error)
+	RoutingDelete          func(context.Context) (json.RawMessage, error)
 	Ceph                   func(context.Context, string) (json.RawMessage, error)
 	Zfs                    func(context.Context, string) (json.RawMessage, error)
 	PoolUpdate             func(context.Context, string, string) (json.RawMessage, error)
