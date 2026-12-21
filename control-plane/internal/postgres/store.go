@@ -264,6 +264,77 @@ func (s Store) DeleteCluster(ctx context.Context, scope api.Scope, id string) er
 	return nil
 }
 
+func redactAPIKey(hash string) string {
+	if len(hash) < 8 {
+		return ""
+	}
+	return "ovk_*" + hash[len(hash)-8:]
+}
+
+func (s Store) ListAPIKeys(ctx context.Context, scope api.Scope) ([]api.APIKey, error) {
+	if !scope.PlatformAdmin || scope.Subject == "" {
+		return nil, api.ErrForbidden
+	}
+	rows, err := s.Pool.Query(ctx, `SELECT id::text,name,key_hash,created,coalesce(last_used,created),status FROM api_key ORDER BY created DESC`)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var out []api.APIKey
+	for rows.Next() {
+		var k api.APIKey
+		var hash string
+		var created, last time.Time
+		if err := rows.Scan(&k.ID, &k.Name, &hash, &created, &last, &k.Status); err != nil {
+			return nil, err
+		}
+		k.Fingerprint = redactAPIKey(hash)
+		k.Created = created.UTC().Format(time.RFC3339Nano)
+		k.LastUsed = last.UTC().Format(time.RFC3339Nano)
+		out = append(out, k)
+	}
+	return out, rows.Err()
+}
+
+func (s Store) CreateAPIKey(ctx context.Context, scope api.Scope, name, hash string) (api.APIKey, error) {
+	if !scope.PlatformAdmin || scope.Subject == "" {
+		return api.APIKey{}, api.ErrForbidden
+	}
+	var k api.APIKey
+	var created time.Time
+	err := s.Pool.QueryRow(ctx, `INSERT INTO api_key(name,key_hash,status) VALUES($1,$2,'active') RETURNING id::text,name,key_hash,created,status`, name, hash).Scan(&k.ID, &k.Name, &hash, &created, &k.Status)
+	if err != nil {
+		return api.APIKey{}, err
+	}
+	k.Fingerprint = redactAPIKey(hash)
+	k.Created = created.UTC().Format(time.RFC3339Nano)
+	return k, nil
+}
+
+func (s Store) DeleteAPIKey(ctx context.Context, scope api.Scope, id string) error {
+	if !scope.PlatformAdmin || scope.Subject == "" {
+		return api.ErrForbidden
+	}
+	result, err := s.Pool.Exec(ctx, `UPDATE api_key SET status='revoked' WHERE id=$1::uuid AND status='active'`, id)
+	if err != nil {
+		return err
+	}
+	if result.RowsAffected() != 1 {
+		return pgx.ErrNoRows
+	}
+	return nil
+}
+
+func (s Store) LookupAPIKey(ctx context.Context, hash string) (auth.Account, error) {
+	var id string
+	var status string
+	err := s.Pool.QueryRow(ctx, `SELECT id::text,status FROM api_key WHERE key_hash=$1`, hash).Scan(&id, &status)
+	if err != nil || status != "active" {
+		return auth.Account{}, api.ErrCredentials
+	}
+	return auth.Account{User: api.User{ID: id, Username: "api-key"}, Enabled: true}, nil
+}
+
 // Select only the fields in the v1 DTOs. Table and column names never come
 // from the request. Keep the membership check inside each read snapshot.
 func (s Store) ListHistory(ctx context.Context, scope api.Scope, resource api.History, limit int) ([]map[string]any, error) {

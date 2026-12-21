@@ -3,6 +3,8 @@ package auth
 
 import (
 	"context"
+	"crypto/sha256"
+	"encoding/hex"
 	"errors"
 	"slices"
 	"strings"
@@ -23,6 +25,10 @@ type Accounts interface {
 	Lookup(context.Context, string) (Account, error)
 }
 
+type APIKeyLookup interface {
+	LookupAPIKey(context.Context, string) (Account, error)
+}
+
 type Service struct {
 	accounts Accounts
 	key      []byte
@@ -34,6 +40,7 @@ type claims struct {
 	jwt.RegisteredClaims
 	Roles  []string `json:"roles"`
 	UserID string   `json:"uid"`
+	Type   string   `json:"type,omitempty"`
 }
 
 func New(accounts Accounts, key []byte) (*Service, error) {
@@ -85,6 +92,20 @@ func (s *Service) Login(ctx context.Context, name, password string) (api.Session
 	return api.Session{Token: raw, User: account.User}, nil
 }
 
+func (s *Service) MintAPIKey(name string) (string, string, error) {
+	if len(name) == 0 || len(name) > 64 {
+		return "", "", errors.New("invalid API key name")
+	}
+	now := time.Now()
+	token := jwt.NewWithClaims(s.method, claims{RegisteredClaims: jwt.RegisteredClaims{Subject: "api-key:" + name, IssuedAt: jwt.NewNumericDate(now), ExpiresAt: jwt.NewNumericDate(now.Add(3650 * 24 * time.Hour))}, Roles: []string{"ADMIN"}, Type: "api-key"})
+	raw, err := token.SignedString(s.key)
+	if err != nil {
+		return "", "", err
+	}
+	h := sha256.Sum256([]byte(raw))
+	return raw, hex.EncodeToString(h[:]), nil
+}
+
 func (s *Service) AuthorizePlatform(ctx context.Context, raw string) (api.Scope, error) {
 	if len(raw) > 16384 {
 		return api.Scope{}, api.ErrCredentials
@@ -94,6 +115,18 @@ func (s *Service) AuthorizePlatform(ctx context.Context, raw string) (api.Scope,
 		jwt.WithValidMethods([]string{s.method.Alg()}), jwt.WithExpirationRequired(), jwt.WithIssuedAt())
 	if err != nil || !token.Valid || c.Subject == "" || c.IssuedAt == nil || !c.ExpiresAt.After(c.IssuedAt.Time) {
 		return api.Scope{}, api.ErrCredentials
+	}
+	if c.Type == "api-key" {
+		lookup, ok := s.accounts.(APIKeyLookup)
+		if !ok {
+			return api.Scope{}, api.ErrCredentials
+		}
+		h := sha256.Sum256([]byte(raw))
+		account, err := lookup.LookupAPIKey(ctx, hex.EncodeToString(h[:]))
+		if err != nil || !account.Enabled {
+			return api.Scope{}, api.ErrCredentials
+		}
+		return api.Scope{Subject: account.User.ID, PlatformAdmin: true}, nil
 	}
 	a, err := s.accounts.Lookup(ctx, c.Subject)
 	if err != nil {

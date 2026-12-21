@@ -178,6 +178,25 @@ type ClusterManager interface {
 	DeleteCluster(context.Context, Scope, string) error
 }
 
+type APIKey struct {
+	ID          string `json:"id"`
+	Name        string `json:"name"`
+	Fingerprint string `json:"fingerprint"`
+	Created     string `json:"created"`
+	LastUsed    string `json:"lastUsed"`
+	Status      string `json:"status"`
+}
+
+type APIKeyStore interface {
+	ListAPIKeys(context.Context, Scope) ([]APIKey, error)
+	CreateAPIKey(context.Context, Scope, string, string) (APIKey, error)
+	DeleteAPIKey(context.Context, Scope, string) error
+}
+
+type APIKeyIssuer interface {
+	MintAPIKey(string) (string, string, error)
+}
+
 type Nodes interface{ Snapshot() []scheduler.Status }
 
 func New(auth Auth, inventory Inventory) http.Handler {
@@ -331,6 +350,77 @@ func WithFabric(auth Auth, inventory Inventory, nodes Nodes, disks DiskReader, f
 			return
 		}
 		reply(w, 200, map[string][]Role{"data": roles})
+	})
+	protected("GET /api/v1/api-keys", func(w http.ResponseWriter, r *http.Request, scope Scope) {
+		store, ok := inventory.(APIKeyStore)
+		if !ok {
+			unavailable(w)
+			return
+		}
+		keys, err := store.ListAPIKeys(r.Context(), scope)
+		if errors.Is(err, ErrForbidden) {
+			reply(w, 403, map[string]string{"detail": "permission denied"})
+			return
+		}
+		if err != nil {
+			unavailable(w)
+			return
+		}
+		reply(w, 200, map[string][]APIKey{"data": keys})
+	})
+	protected("POST /api/v1/api-keys", func(w http.ResponseWriter, r *http.Request, scope Scope) {
+		store, storeOK := inventory.(APIKeyStore)
+		issuer, issuerOK := auth.(APIKeyIssuer)
+		if !storeOK || !issuerOK {
+			unavailable(w)
+			return
+		}
+		var req struct {
+			Name string `json:"name"`
+		}
+		dec := json.NewDecoder(http.MaxBytesReader(w, r.Body, 2048))
+		dec.DisallowUnknownFields()
+		if dec.Decode(&req) != nil || dec.Decode(new(any)) != io.EOF || !roleName.MatchString(req.Name) {
+			reply(w, 400, map[string]string{"detail": "invalid API key name"})
+			return
+		}
+		token, hash, err := issuer.MintAPIKey(req.Name)
+		if err != nil {
+			unavailable(w)
+			return
+		}
+		key, err := store.CreateAPIKey(r.Context(), scope, req.Name, hash)
+		if errors.Is(err, ErrForbidden) {
+			reply(w, 403, map[string]string{"detail": "permission denied"})
+			return
+		}
+		if err != nil {
+			reply(w, 409, map[string]string{"detail": "API key creation failed"})
+			return
+		}
+		reply(w, 201, map[string]string{"message": "API key created", "id": key.ID, "token": token, "fingerprint": key.Fingerprint, "hint": "Copy the token now; it is only shown once."})
+	})
+	protected("DELETE /api/v1/api-keys/{id}", func(w http.ResponseWriter, r *http.Request, scope Scope) {
+		store, ok := inventory.(APIKeyStore)
+		if !ok {
+			unavailable(w)
+			return
+		}
+		id := strings.TrimSpace(r.PathValue("id"))
+		if id == "" || len(id) > 64 {
+			reply(w, 400, map[string]string{"detail": "invalid API key id"})
+			return
+		}
+		err := store.DeleteAPIKey(r.Context(), scope, id)
+		if errors.Is(err, ErrForbidden) {
+			reply(w, 403, map[string]string{"detail": "permission denied"})
+			return
+		}
+		if err != nil {
+			reply(w, 404, map[string]string{"detail": "API key not found"})
+			return
+		}
+		reply(w, 200, map[string]string{"message": "API key revoked"})
 	})
 	protected("GET /api/v1/clusters", func(w http.ResponseWriter, r *http.Request, scope Scope) {
 		manager, ok := inventory.(ClusterManager)

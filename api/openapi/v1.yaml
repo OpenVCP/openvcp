@@ -140,6 +140,22 @@ paths:
       security: [{bearer: []}]
       parameters: [{name: id, in: path, required: true, schema: {type: string, format: uuid}}]
       responses: {'200': {description: Cluster removido}, '403': {description: Permissão insuficiente}, '404': {description: Cluster não encontrado}}
+  /api/v1/api-keys:
+    get:
+      operationId: listApiKeys
+      security: [{bearer: []}]
+      responses: {'200': {description: Chaves mascaradas}, '403': {description: Permissão insuficiente}}
+    post:
+      operationId: createApiKey
+      security: [{bearer: []}]
+      requestBody: {required: true, content: {application/json: {schema: {type: object, required: [name], properties: {name: {type: string, maxLength: 64}}}}}}
+      responses: {'201': {description: Chave criada e token exibido uma vez}, '400': {description: Nome inválido}, '403': {description: Permissão insuficiente}}
+  /api/v1/api-keys/{id}:
+    delete:
+      operationId: revokeApiKey
+      security: [{bearer: []}]
+      parameters: [{name: id, in: path, required: true, schema: {type: string, format: uuid}}]
+      responses: {'200': {description: Chave revogada}, '403': {description: Permissão insuficiente}, '404': {description: Chave não encontrada}}
   /api/v1/hosts/{name}:
     get:
       operationId: getHost
@@ -1712,6 +1728,16 @@ components:
         hosts: {type: array, items: {type: string}, maxItems: 256}
         status: {type: string}
         createdAt: {type: string, readOnly: true}
+    APIKey:
+      type: object
+      additionalProperties: false
+      properties:
+        id: {type: string, format: uuid}
+        name: {type: string}
+        fingerprint: {type: string}
+        created: {type: string}
+        lastUsed: {type: string}
+        status: {type: string}
     Task:
       type: object
       properties:
