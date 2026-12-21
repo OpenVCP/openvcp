@@ -387,6 +387,57 @@ paths:
         '401': {description: Sessão inválida}
         '403': {description: Requer ADMIN}
         '503': {description: Engine ou auditoria indisponível}
+  /api/v1/machines/{name}/snapshots:
+    get:
+      operationId: listMachineSnapshots
+      security: [{bearer: []}]
+      parameters: [{name: name, in: path, required: true, schema: {type: string, pattern: '^[a-z][a-z0-9-]{0,62}$'}}]
+      responses:
+        '200': {description: Snapshots offline da máquina, content: {application/json: {schema: {type: object, required: [data], properties: {data: {type: array, items: {$ref: '#/components/schemas/NativeSnapshot'}}}}}}}
+        '401': {description: Sessão inválida}
+        '403': {description: Requer ADMIN}
+        '503': {description: Engine indisponível}
+    post:
+      operationId: createMachineSnapshot
+      security: [{bearer: []}]
+      parameters: [{name: name, in: path, required: true, schema: {type: string, pattern: '^[a-z][a-z0-9-]{0,62}$'}}]
+      requestBody:
+        required: true
+        content: {application/json: {schema: {type: object, required: [name, confirm], properties: {name: {type: string, pattern: '^[a-z][a-z0-9-]{0,62}$'}, confirm: {type: boolean, const: true}}}}}
+      responses:
+        '201': {description: Snapshot criado}
+        '400': {description: Entrada inválida}
+        '401': {description: Sessão inválida}
+        '403': {description: Requer ADMIN}
+        '503': {description: Snapshot indisponível ou máquina em execução}
+  /api/v1/machines/{name}/snapshots/{snapshot}/restore:
+    post:
+      operationId: restoreMachineSnapshot
+      security: [{bearer: []}]
+      parameters:
+        - {name: name, in: path, required: true, schema: {type: string, pattern: '^[a-z][a-z0-9-]{0,62}$'}}
+        - {name: snapshot, in: path, required: true, schema: {type: string, pattern: '^[a-z][a-z0-9-]{0,62}$'}}
+      requestBody: {required: true, content: {application/json: {schema: {type: object, required: [confirm], properties: {confirm: {type: boolean, const: true}}}}}}
+      responses:
+        '200': {description: Snapshot restaurado}
+        '400': {description: Entrada inválida}
+        '401': {description: Sessão inválida}
+        '403': {description: Requer ADMIN}
+        '503': {description: Restauração indisponível ou máquina em execução}
+  /api/v1/machines/{name}/snapshots/{snapshot}:
+    delete:
+      operationId: deleteMachineSnapshot
+      security: [{bearer: []}]
+      parameters:
+        - {name: name, in: path, required: true, schema: {type: string, pattern: '^[a-z][a-z0-9-]{0,62}$'}}
+        - {name: snapshot, in: path, required: true, schema: {type: string, pattern: '^[a-z][a-z0-9-]{0,62}$'}}
+      requestBody: {required: true, content: {application/json: {schema: {type: object, required: [confirm], properties: {confirm: {type: boolean, const: true}}}}}}
+      responses:
+        '200': {description: Snapshot removido}
+        '400': {description: Entrada inválida}
+        '401': {description: Sessão inválida}
+        '403': {description: Requer ADMIN}
+        '503': {description: Engine indisponível}
   /api/v1/containers:
     get:
       operationId: listContainers
@@ -1178,6 +1229,15 @@ components:
         name: {type: string}
         type: {type: string, enum: [container]}
         status: {type: string, enum: [running, stopped, stopping, frozen]}
+    NativeSnapshot:
+      type: object
+      required: [name, machine, sizeBytes, type, state]
+      properties:
+        name: {type: string}
+        machine: {type: string}
+        sizeBytes: {type: integer, format: int64, minimum: 1}
+        type: {type: string, enum: [offline-copy]}
+        state: {type: string, enum: [available]}
     Process:
       type: object
       required: [pid, ppid, user, cpu, mem, stat, etime, cmd]

@@ -122,6 +122,21 @@ func localMachineDelete(parent context.Context, name string) error {
 	_, err := localEngineCommand(parent, "machine", "delete", name)
 	return err
 }
+func localMachineSnapshots(parent context.Context, name string) (json.RawMessage, error) {
+	return localEngineCommand(parent, "machine-snapshots", name)
+}
+func localMachineSnapshotCreate(parent context.Context, name, snap string) error {
+	_, err := localEngineCommand(parent, "machine-snapshot-create", name, snap)
+	return err
+}
+func localMachineSnapshotRestore(parent context.Context, name, snap string) error {
+	_, err := localEngineCommand(parent, "machine-snapshot-restore", name, snap)
+	return err
+}
+func localMachineSnapshotDelete(parent context.Context, name, snap string) error {
+	_, err := localEngineCommand(parent, "machine-snapshot-delete", name, snap)
+	return err
+}
 
 func localContainers(parent context.Context) (json.RawMessage, error) {
 	return localEngineCommand(parent, "containers")

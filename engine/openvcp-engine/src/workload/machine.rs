@@ -10,6 +10,7 @@ use std::process::{Command, Stdio};
 use std::time::Duration;
 
 const STORE: &str = "/var/lib/openvcp/machines";
+const SNAPSHOTS: &str = "/var/lib/openvcp/snapshots";
 const IMAGES: &str = "/usr/share/openvcp/images";
 
 struct Spec<'a> {
@@ -205,6 +206,95 @@ fn state(name: &Name<'_>) -> io::Result<String> {
         Err(error) if error.kind() == io::ErrorKind::NotFound => inactive(name),
         Err(error) => Err(error),
     }
+}
+
+fn snapshot_name(raw: &str) -> io::Result<Name<'_>> {
+    Name::parse(raw)
+}
+fn snapshot_root(machine: &Name<'_>) -> std::path::PathBuf {
+    Path::new(SNAPSHOTS).join(machine.0)
+}
+
+pub(crate) fn snapshots(raw: &str) -> io::Result<serde_json::Value> {
+    let machine = Name::parse(raw)?;
+    let root = snapshot_root(&machine);
+    if !root.is_dir() {
+        return Ok(json!({"data":[]}));
+    }
+    let mut data = Vec::new();
+    for entry in fs::read_dir(root)? {
+        let path = entry?.path();
+        if path.extension().and_then(|v| v.to_str()) != Some("raw") {
+            continue;
+        }
+        let name = path
+            .file_stem()
+            .and_then(|v| v.to_str())
+            .ok_or_else(invalid)?;
+        snapshot_name(name)?;
+        let meta = fs::metadata(&path)?;
+        data.push(json!({"name":name,"machine":machine.0,"sizeBytes":meta.len(),"type":"offline-copy","state":"available"}));
+    }
+    data.sort_by(|a, b| a["name"].as_str().cmp(&b["name"].as_str()));
+    Ok(json!({"data":data}))
+}
+
+pub(crate) fn snapshot_create(machine_raw: &str, snap_raw: &str) -> io::Result<()> {
+    let machine = Name::parse(machine_raw)?;
+    let snap = snapshot_name(snap_raw)?;
+    if state(&machine)? != "stopped" {
+        return Err(io::Error::new(
+            io::ErrorKind::WouldBlock,
+            "machine must be stopped",
+        ));
+    }
+    let disk = Path::new(STORE).join(format!("{}.raw", machine.0));
+    let meta = fs::metadata(&disk)
+        .map_err(|_| io::Error::new(io::ErrorKind::Unsupported, "snapshots require a data disk"))?;
+    if !meta.is_file() || meta.mode() & 0o077 != 0 {
+        return Err(io::Error::new(
+            io::ErrorKind::PermissionDenied,
+            "unsafe machine disk",
+        ));
+    }
+    let root = snapshot_root(&machine);
+    fs::create_dir_all(&root)?;
+    let target = root.join(format!("{}.raw", snap.0));
+    let tmp = root.join(format!(".{}.tmp", snap.0));
+    if target.exists() || tmp.exists() {
+        return Err(io::ErrorKind::AlreadyExists.into());
+    }
+    fs::copy(&disk, &tmp)?;
+    let file = OpenOptions::new().write(true).open(&tmp)?;
+    file.sync_all()?;
+    fs::rename(tmp, target)
+}
+
+pub(crate) fn snapshot_restore(machine_raw: &str, snap_raw: &str) -> io::Result<()> {
+    let machine = Name::parse(machine_raw)?;
+    let snap = snapshot_name(snap_raw)?;
+    if state(&machine)? != "stopped" {
+        return Err(io::Error::new(
+            io::ErrorKind::WouldBlock,
+            "machine must be stopped",
+        ));
+    }
+    let source = snapshot_root(&machine).join(format!("{}.raw", snap.0));
+    let target = Path::new(STORE).join(format!("{}.raw", machine.0));
+    if !source.is_file() || !target.is_file() {
+        return Err(io::ErrorKind::NotFound.into());
+    }
+    let tmp = target.with_extension("restore.tmp");
+    fs::copy(source, &tmp)?;
+    let file = OpenOptions::new().write(true).open(&tmp)?;
+    file.sync_all()?;
+    fs::rename(tmp, target)
+}
+
+pub(crate) fn snapshot_delete(machine_raw: &str, snap_raw: &str) -> io::Result<()> {
+    let machine = Name::parse(machine_raw)?;
+    let snap = snapshot_name(snap_raw)?;
+    fs::remove_file(snapshot_root(&machine).join(format!("{}.raw", snap.0)))
 }
 pub(crate) fn list() -> io::Result<serde_json::Value> {
     let dir = Path::new(STORE);

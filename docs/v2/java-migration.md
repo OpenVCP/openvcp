@@ -39,6 +39,7 @@ de compatibilidade até que cada rota tenha uma implementação nativa testada.
 | `GET/POST/DELETE /api/v1/storage-pools/{pool}/volumes[/{name}]` | Directory Storage Rust com arquivos RAW protegidos + Manager Go auditado | IMPLEMENTED para criação, inventário e remoção de volumes locais; resize, snapshots e discos de sistema continuam bloqueados |
 | Estado de máquinas no inventário | QMP `query-status` no Engine Rust | IMPLEMENTED; sockets ausentes retornam `stopped` e sockets ativos reportam o estado real |
 | `POST /api/v1/machines/{name}/restart` | QMP `system_reset` + Manager Go auditado | IMPLEMENTED |
+| `GET/POST/DELETE /api/v1/machines/{name}/snapshots[/{snapshot}]` | Cópia offline protegida do RAW no Engine Rust + Manager Go | IMPLEMENTED somente com máquina parada e disco RAW; sem snapshot online/incremental |
 | Sistema completo | Engine Rust + API Go | Contrato completo migrado; `SystemController.java` não é mais necessário |
 
 ## Fronteira de segurança

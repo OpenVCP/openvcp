@@ -7,6 +7,17 @@
 - OpenAPI e allowlist SQL foram atualizados; o contrato exige ADMIN e
   `confirm: true`.
 
+## 2026-12-20: snapshots nativos offline
+
+- O Engine Rust implementou `machine-snapshots`, criação, restauração e
+  remoção de snapshots offline. A operação exige VM parada, disco RAW regular,
+  nomes validados e gravação atômica por arquivo temporário + `fsync` + rename.
+  Snapshots de VMs sem disco ou em execução são recusados explicitamente.
+- O Manager Go publica os quatro contratos de snapshot com ADMIN, confirmação,
+  auditoria dupla e allowlist SQL. O OpenAPI define o tipo `offline-copy` e não
+  apresenta esse mecanismo como snapshot online, incremental ou QCOW2.
+- Passaram 29 testes Rust, `go test ./...` e validação YAML do OpenAPI.
+
 ## 2026-12-20: contrato nativo de inventário do VMM
 
 - O Engine Rust passou a expor `machines` e `machine-info <name>`, lendo apenas

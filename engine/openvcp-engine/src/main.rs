@@ -401,6 +401,36 @@ fn main() -> ExitCode {
                 Err(_) => ExitCode::FAILURE,
             };
         }
+        if cmd == "machine-snapshots" {
+            return match workload::machine::snapshots(name.to_str().unwrap_or_default()) {
+                Ok(data) => {
+                    println!("{data}");
+                    ExitCode::SUCCESS
+                }
+                Err(_) => ExitCode::FAILURE,
+            };
+        }
+    }
+    if let [cmd, name, snap] = args.as_slice() {
+        let result = match cmd.to_str().unwrap_or_default() {
+            "machine-snapshot-create" => workload::machine::snapshot_create(
+                name.to_str().unwrap_or_default(),
+                snap.to_str().unwrap_or_default(),
+            ),
+            "machine-snapshot-restore" => workload::machine::snapshot_restore(
+                name.to_str().unwrap_or_default(),
+                snap.to_str().unwrap_or_default(),
+            ),
+            "machine-snapshot-delete" => workload::machine::snapshot_delete(
+                name.to_str().unwrap_or_default(),
+                snap.to_str().unwrap_or_default(),
+            ),
+            _ => return ExitCode::from(2),
+        };
+        return match result {
+            Ok(()) => ExitCode::SUCCESS,
+            Err(_) => ExitCode::FAILURE,
+        };
     }
     if let [cmd, name] = args.as_slice() {
         if cmd == "package" {
@@ -429,7 +459,7 @@ fn main() -> ExitCode {
     }
     if args != ["preflight"] {
         eprintln!(
-            "usage: openvcp-engine preflight|metrics|metrics-json|system|system-processes|sysctl-get <key>|sysctl-set <key> <value>|hostname-set <name>|timezone-get|timezone-set <zone>|packages|package <name>|package-action <action> <name>|package-update-all|services|service-action <name> <action>|disks|pool-resources <name>|volumes <pool>|volume-info <pool> <name>|volume create <pool> <name> <size_mib>|volume delete <pool> <name>|machines|machine-info <name>|containers|container-info <name>|status <machine|container> <name>"
+            "usage: openvcp-engine preflight|metrics|metrics-json|system|system-processes|sysctl-get <key>|sysctl-set <key> <value>|hostname-set <name>|timezone-get|timezone-set <zone>|packages|package <name>|package-action <action> <name>|package-update-all|services|service-action <name> <action>|disks|pool-resources <name>|volumes <pool>|volume-info <pool> <name>|volume create <pool> <name> <size_mib>|volume delete <pool> <name>|machines|machine-info <name>|machine-snapshots <name>|machine-snapshot-create <name> <snapshot>|machine-snapshot-restore <name> <snapshot>|machine-snapshot-delete <name> <snapshot>|containers|container-info <name>|status <machine|container> <name>"
         );
         return ExitCode::from(2);
     }
