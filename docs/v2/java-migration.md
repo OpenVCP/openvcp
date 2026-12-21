@@ -79,6 +79,10 @@ Loopback é recusado. O papel SQL aceita apenas os alvos e resultados previstos.
 
 ## Controladores removidos
 
+- `ImageController.java` foi removido neste lote. O contrato de leitura de
+  imagens de VM está coberto pelo Engine Rust e pelo Manager Go, com validação
+  do repositório protegido. Catálogo de imagens LXC continua fora do escopo.
+
 - `NetworkController.java` foi removido em `refactor/openvcp-v2` após a API Go e
   o Engine Rust cobrirem o inventário, bridge local, rotas de leitura, MTU,
   estado de interface e remoção protegida. O restante dos controladores Java

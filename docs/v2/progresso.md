@@ -27,6 +27,14 @@
 - O socket permanece privado do appliance; não foi exposto como endpoint HTTP
   público. Passaram 32 testes Rust e `cargo clippy -D warnings`.
 
+## 2026-12-20: remoção do ImageController Java
+
+- `ImageController.java` foi removido do backend versionado após a paridade do
+  inventário de imagens de VM estar coberta em Rust/Go e OpenAPI.
+- `FirewallController`, `RoutingController`, `VolumeController`,
+  `SnapshotController` e `StoragePoolController` permanecem porque ainda têm
+  operações mutáveis ou recursos Incus sem paridade nativa comprovada.
+
 ## 2026-12-20: inventário nativo de montagens
 
 - O Engine Rust passou a ler `/proc/self/mountinfo`, decodificar escapes do
