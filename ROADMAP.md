@@ -8,9 +8,12 @@ execução real. Planejamento não é prova de implementação.
 
 - OpenVCP é a plataforma de virtualização e HCI: KVM/QEMU, LXC nativo, SDS,
   SDN local, agentes e appliances Alpine Linux.
-- OpenVNP (Open Virtual Network Platform) é uma camada opcional para SDN
-  avançado, políticas, redes distribuídas e edge networking.
-- OpenVCP deve funcionar integralmente sem OpenVNP instalado.
+- OpenVNP (Open Virtual Network Platform) é a camada SDN nativa e obrigatória
+  do ecossistema OpenVCP, responsável por políticas, redes distribuídas e
+  edge networking.
+- O OpenVCP deve carregar a capacidade SDN nativa do OpenVNP no próprio
+  appliance; o appliance externo OpenVNP será uma forma adicional de
+  gerenciamento, não uma dependência para o dataplane local.
 - OpenCCP é responsável por Cloud Computing, organizações, multi-tenancy,
   VDCs e quotas comerciais.
 - OVC é a única CLI oficial; não será criada uma CLI independente para
@@ -29,7 +32,7 @@ execução real. Planejamento não é prova de implementação.
 - [x] Compatibilidade parcial de `/api/v1/instances` com VMs e containers.
 - [ ] Paridade completa das mutações do `InstanceController`.
 - [ ] VLAN, NAT, DHCP, DNS e IPAM nativos completos.
-- [ ] Drivers SDS/SDN distribuídos e appliance OpenVNP.
+- [ ] Drivers SDS e SDN distribuídos, incluindo a camada nativa OpenVNP.
 - [ ] Validação de cluster real nos nós Alpine.
 
 ## Fases do OpenVCP
@@ -80,14 +83,17 @@ execução real. Planejamento não é prova de implementação.
 - [ ] Criar LXC e VM reais nos compute nodes e coletar métricas reais.
 - [ ] Não anunciar HA enquanto existir apenas um Manager.
 
-## OpenVNP — roadmap de SDN opcional
+## OpenVNP — camada SDN nativa do OpenVCP
 
-O conteúdo de `pt/openvnp.md` define o OpenVNP como produto do ecossistema,
-com código e identidade próprios, mas sem duplicar o domínio do OpenVCP.
+O conteúdo de `pt/openvnp.md` define o OpenVNP como produto do ecossistema e
+camada SDN nativa do OpenVCP, com código e identidade próprios, sem duplicar
+o domínio de computação, storage ou multi-tenancy.
 
 ### OpenVNP v0.1 — Foundation
 
 - [ ] Repositório `OpenVCP/openvnp` auditado e contratos congelados.
+- [ ] Módulos compartilhados integrados ao appliance OpenVCP desde a primeira
+  entrega funcional de rede.
 - [ ] Network Engine Rust modular e control plane Go modular.
 - [ ] Inventário real de interfaces, bridges, VLANs e namespaces.
 - [ ] API REST/OpenAPI, mTLS, RBAC, auditoria e modo `standalone`.
@@ -148,9 +154,10 @@ O MVP exige Control Plane no OPEN, dois compute nodes Alpine registrados,
 criação de LXC sem Incus, criação de VM KVM/QEMU, scheduler, métricas reais,
 auditoria persistente, identidade Mineral Iris e documentação reproduzível.
 
-OpenVNP não é requisito para esse MVP. Sua integração só será considerada
-concluída quando o OpenVCP continuar operacional sem o appliance externo e os
-testes demonstrarem isolamento, reconciliação, rollback e conectividade real.
+OpenVNP é requisito para o MVP de rede do OpenVCP. O appliance externo não é
+obrigatório para o modo local, mas a camada SDN nativa deve estar presente e
+testada no OpenVCP. A integração será considerada concluída quando os testes
+demonstrarem isolamento, reconciliação, rollback e conectividade real.
 
 ## Fonte incorporada
 
