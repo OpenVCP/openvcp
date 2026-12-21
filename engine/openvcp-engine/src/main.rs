@@ -5,6 +5,7 @@ mod fabric;
 mod metrics;
 mod packages;
 mod services;
+mod storage;
 mod system;
 mod workload;
 use std::fs;
@@ -227,6 +228,10 @@ fn main() -> ExitCode {
             }
             Err(_) => ExitCode::FAILURE,
         };
+    }
+    if args == ["storage-capabilities"] {
+        println!("{}", storage::capabilities());
+        return ExitCode::SUCCESS;
     }
     if args == ["system-processes"] {
         return match system::processes() {
