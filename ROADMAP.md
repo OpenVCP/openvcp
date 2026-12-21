@@ -173,11 +173,11 @@ Conforme `pt/appliance.md`, os artefatos versionados seguem o padrão
 | OpenVCP Observability | `openvcp-observability-0.1.0-x86_64-installer.iso` | `openvcp-observability-0.1.0-x86_64-appliance.qcow2` |
 
 Os formatos adicionais permitidos são `.ova`, `.vhdx`, `.raw`, `.tar.zst` e
-`.apk`, conforme a finalidade do produto. O artefato atual
-`openvcp-lab-x86_64.iso` permanece explicitamente um ISO de diagnóstico e não
-deve ser publicado como ISO instalável. A pipeline só poderá usar o nome
-oficial de instalador quando houver instalação persistente validada em BIOS e
-UEFI, segundo boot, checksums e testes de recuperação.
+`.apk`, conforme a finalidade do produto. O artefato instalável atual é
+`openvcp-0.1.0-x86_64-installer.iso`. Artefatos com nomes `lab` ou `test` não
+são releases e devem ser removidos do storage de distribuição. A validação de
+segundo boot, checksums e recuperação permanece obrigatória antes de uma
+release estável.
 
 ### OpenVNP v0.5+  -  Segurança, edge e cloud networking
 

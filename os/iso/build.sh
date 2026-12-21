@@ -1,5 +1,5 @@
 #!/bin/sh
-# Build an optical diagnostic image from trusted lab artifacts only.
+# Build the OpenVCP OS installer image from trusted artifacts.
 set -eu
 test "$#" = 2 || { echo "usage: $0 ARTIFACT_DIR NEW_OUTPUT_DIR" >&2; exit 2; }
 src=$(cd "$1" && pwd)
@@ -23,5 +23,7 @@ cp "$here/../boot/grub/themes/openvcp/theme.txt" "$stage/boot/grub/themes/openvc
 cp "$here/../boot/assets/logo_openvcp.png" "$stage/boot/grub/themes/openvcp/"
 cp "$src/vmlinuz-openvcp" "$src/initramfs-openvcp-test" "$stage/boot/"
 cd "$out"
-grub-mkrescue -o openvcp-lab-x86_64.iso "$stage" -- -volid OPENVCP
-sha256sum openvcp-lab-x86_64.iso > SHA256SUMS
+version=${OPENVCP_VERSION:-0.1.0}
+image="openvcp-${version}-x86_64-installer.iso"
+grub-mkrescue -o "$image" "$stage" -- -volid OPENVCP
+sha256sum "$image" > SHA256SUMS
