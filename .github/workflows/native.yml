@@ -99,7 +99,9 @@ jobs:
         run: |
           git clone --depth 1 https://github.com/OpenVCP/ovsh.git /tmp/ovsh
           cargo build --locked --release --manifest-path /tmp/ovsh/Cargo.toml -p ovsh-installer
+          cargo build --locked --release --manifest-path /tmp/ovsh/Cargo.toml -p ovsh
           install -m755 /tmp/ovsh/target/release/ovsh-installer /tmp/ovsh-installer
+          install -m755 /tmp/ovsh/target/release/ovsh /tmp/ovsh
 
       - name: Query real QMP with TCG and load liblxc
         run: |
@@ -121,7 +123,7 @@ jobs:
       - name: Stage native programs
         run: |
           mkdir -p /tmp/openvcp-bin
-          cp /tmp/openvcp-bootstrap /tmp/session-probe /tmp/ovc /tmp/ovsh-installer /tmp/openvcp-agent-native /tmp/openvcp-manager target/debug/openvcp-engine /tmp/openvcp-bin/
+          cp /tmp/openvcp-bootstrap /tmp/session-probe /tmp/ovc /tmp/ovsh /tmp/ovsh-installer /tmp/openvcp-agent-native /tmp/openvcp-manager target/debug/openvcp-engine /tmp/openvcp-bin/
           strip /tmp/openvcp-bin/*
       - uses: actions/upload-artifact@v4
         with:

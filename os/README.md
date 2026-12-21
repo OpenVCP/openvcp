@@ -19,6 +19,8 @@ O workflow native.yml compila os programas e a console no Alpine 3.23. O job sta
 | ovsh-installer | TUI Rust oficial para preflight e plano de instalação LAB/PREVIEW |
 O gerador em `os/initramfs/build.sh` cria o initramfs Alpine com `ovc`, `ovsh` e `ovsh-installer`.
 
+O rootfs standalone cria o usuário administrativo inicial `openvcp` e configura `/usr/bin/ovsh` como shell administrativa do appliance. A senha continua sendo definida no instalador e não existe credencial padrão.
+
 ## Validação Alpine via Podman
 
 O check do kernel pode ser executado em um container Alpine 3.23 descartável. O diretório do código é montado somente para leitura e a saída precisa apontar para um diretório novo.
