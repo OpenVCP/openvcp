@@ -333,6 +333,25 @@ func TestNativeInstanceUpdateContract(t *testing.T) {
 	}
 }
 
+func TestNativeImageDeleteContract(t *testing.T) {
+	f := new(fixture)
+	deleted := ""
+	handler := WithFabric(f, f, nil, nil, Fabric{
+		ImageDelete: func(_ context.Context, name string) error {
+			deleted = name
+			return nil
+		},
+		Audit: func(context.Context, Scope, string, string, string) error { return nil },
+	})
+	req := httptest.NewRequest("DELETE", "/api/v1/images/alpine", strings.NewReader(`{"confirm":true}`))
+	req.Header.Set("Authorization", "Bearer valid")
+	w := httptest.NewRecorder()
+	handler.ServeHTTP(w, req)
+	if w.Code != 200 || deleted != "alpine" {
+		t.Fatal(w.Code, w.Body.String(), deleted)
+	}
+}
+
 func TestStorageCapabilitiesContract(t *testing.T) {
 	f := new(fixture)
 	handler := WithFabric(f, f, nil, nil, Fabric{StorageCapabilities: func(context.Context) (json.RawMessage, error) {

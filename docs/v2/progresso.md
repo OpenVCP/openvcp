@@ -1,5 +1,12 @@
 # Checkpoint de 19/12/2026
 
+## 2026-12-21: remoção segura de imagens locais
+
+- O Engine Rust passou a remover imagens locais somente quando o diretório é
+  seguro e nenhum manifest de VM faz referência à imagem.
+- O Manager Go publica `DELETE /api/v1/images/{name}` com confirmação, RBAC e
+  auditoria dupla. Upload, aliases e imagens remotas continuam pendentes.
+
 ## 2026-12-20: execução controlada nativa via liblxc
 
 - O Engine Rust agora usa `attach_run_wait` da liblxc para executar somente

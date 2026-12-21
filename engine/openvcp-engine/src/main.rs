@@ -307,6 +307,14 @@ fn main() -> ExitCode {
             };
         }
     }
+    if let [cmd, name] = args.as_slice() {
+        if cmd == "image-delete" {
+            return match images::remove(name.to_str().unwrap_or_default()) {
+                Ok(()) => ExitCode::SUCCESS,
+                Err(_) => ExitCode::FAILURE,
+            };
+        }
+    }
     if args == ["metrics"] {
         return match metrics::collect(Path::new("/proc")) {
             Ok(data) => {

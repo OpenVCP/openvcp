@@ -3,6 +3,7 @@ use serde_json::{json, Value};
 use std::{fs, io, os::unix::fs::MetadataExt, path::Path};
 
 const STORE: &str = "/usr/share/openvcp/images";
+const MACHINES: &str = "/var/lib/openvcp/machines";
 
 fn valid(name: &str) -> bool {
     (1..=63).contains(&name.len())
@@ -52,6 +53,40 @@ pub fn list(filter: Option<&str>) -> io::Result<Value> {
     }
     data.sort_by(|a, b| a["name"].as_str().cmp(&b["name"].as_str()));
     Ok(json!({"data":data}))
+}
+
+pub fn remove(name: &str) -> io::Result<()> {
+    if !valid(name) {
+        return Err(io::Error::new(
+            io::ErrorKind::InvalidInput,
+            "invalid image name",
+        ));
+    }
+    let root = Path::new(STORE);
+    let image = root.join(name);
+    let meta = fs::symlink_metadata(&image)?;
+    if !meta.is_dir() || meta.uid() != 0 || meta.mode() & 0o022 != 0 {
+        return Err(io::Error::new(
+            io::ErrorKind::PermissionDenied,
+            "unsafe image directory",
+        ));
+    }
+    if let Ok(entries) = fs::read_dir(MACHINES) {
+        for entry in entries {
+            let path = entry?.path();
+            if path.extension().and_then(|v| v.to_str()) != Some("json") {
+                continue;
+            }
+            let manifest: Value = serde_json::from_reader(fs::File::open(path)?)?;
+            if manifest["image"].as_str() == Some(name) {
+                return Err(io::Error::new(
+                    io::ErrorKind::WouldBlock,
+                    "image is used by a machine",
+                ));
+            }
+        }
+    }
+    fs::remove_dir_all(image)
 }
 
 #[cfg(test)]

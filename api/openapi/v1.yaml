@@ -1065,6 +1065,19 @@ paths:
         '401': {description: Sessão inválida}
         '403': {description: Requer ADMIN}
         '503': {description: Engine indisponível}
+  /api/v1/images/{name}:
+    delete:
+      operationId: deleteNativeImage
+      security: [{bearer: []}]
+      parameters:
+        - {name: name, in: path, required: true, schema: {type: string, pattern: '^[a-z][a-z0-9-]{0,62}$'}}
+      requestBody: {required: true, content: {application/json: {schema: {type: object, required: [confirm], properties: {confirm: {type: boolean, const: true}}}}}}
+      responses:
+        '200': {description: Imagem removida}
+        '400': {description: Entrada inválida}
+        '401': {description: Sessão inválida}
+        '403': {description: Requer ADMIN}
+        '503': {description: Imagem em uso ou Engine indisponível}
   /api/v1/storage-capabilities:
     get:
       operationId: getStorageCapabilities
