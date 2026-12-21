@@ -58,6 +58,7 @@ type Fabric struct {
 	ImageDelete            func(context.Context, string) error
 	HostRuntime            func(context.Context, string) (json.RawMessage, error)
 	HostAction             func(context.Context, string, string) (json.RawMessage, error)
+	ConsoleDial            func(context.Context, string) (io.ReadWriteCloser, error)
 	Firewall               func(context.Context) (json.RawMessage, error)
 	Mounts                 func(context.Context) (json.RawMessage, error)
 	Routing                func(context.Context) (json.RawMessage, error)

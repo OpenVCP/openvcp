@@ -232,6 +232,19 @@ func localHostAction(parent context.Context, name, action string) (json.RawMessa
 	}
 	return localEngineCommand(parent, "host-action", action)
 }
+func localConsoleDial(parent context.Context, name string) (io.ReadWriteCloser, error) {
+	if name == "" || len(name) > 63 {
+		return nil, errors.New("invalid console name")
+	}
+	for _, b := range []byte(name) {
+		if !((b >= 'a' && b <= 'z') || (b >= '0' && b <= '9') || b == '-') {
+			return nil, errors.New("invalid console name")
+		}
+	}
+	ctx, cancel := context.WithTimeout(parent, 5*time.Second)
+	defer cancel()
+	return (&net.Dialer{}).DialContext(ctx, "unix", "/run/openvcp/console/"+name+".sock")
+}
 func localImageDelete(parent context.Context, name string) error {
 	_, err := localEngineCommand(parent, "image-delete", name)
 	return err

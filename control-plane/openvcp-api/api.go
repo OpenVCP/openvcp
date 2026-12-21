@@ -5,6 +5,7 @@ import (
 	"context"
 	"encoding/json"
 	"errors"
+	"golang.org/x/net/websocket"
 	"io"
 	"net/http"
 	"strconv"
@@ -258,6 +259,30 @@ func WithFabric(auth Auth, inventory Inventory, nodes Nodes, disks DiskReader, f
 			handle(w, r, scope)
 		})
 	}
+	mux.Handle("/ws/console/", websocket.Handler(func(ws *websocket.Conn) {
+		name := strings.TrimPrefix(ws.Request().URL.Path, "/ws/console/")
+		if !machineName.MatchString(name) || fabric.ConsoleDial == nil {
+			_ = ws.Close()
+			return
+		}
+		fields := strings.Fields(ws.Request().Header.Get("Authorization"))
+		if len(fields) != 2 || !strings.EqualFold(fields[0], "Bearer") {
+			_ = ws.Close()
+			return
+		}
+		if _, err := auth.AuthorizePlatform(ws.Request().Context(), fields[1]); err != nil {
+			_ = ws.Close()
+			return
+		}
+		upstream, err := fabric.ConsoleDial(ws.Request().Context(), name)
+		if err != nil {
+			_ = ws.Close()
+			return
+		}
+		defer upstream.Close()
+		go func() { _, _ = io.Copy(upstream, ws) }()
+		_, _ = io.Copy(ws, upstream)
+	}))
 	protected("GET /api/v1/networks/interfaces", fabric.list("interfaces"))
 	protected("GET /api/v1/ips", fabric.ipList())
 	protected("POST /api/v1/networks/interfaces/{name}/state", fabric.update("interface-state"))
