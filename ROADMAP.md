@@ -197,6 +197,36 @@ release estável.
 - [ ] OpenVCP Observability receber métricas, logs, traces e fluxos de rede.
 - [ ] OpenVCP Backup proteger configuração de control planes, redes e políticas.
 
+## OpenVCP Crypto
+
+O documento `pt/openvcp-crypto.md` define a camada criptográfica compartilhada
+do ecossistema. Ele é um requisito arquitetural e não representa, por si só,
+uma funcionalidade implementada.
+
+- [ ] Criar o repositório `OpenVCP/openvcp-crypto` preservando a separação entre
+  bibliotecas, políticas, provedores e integrações.
+- [ ] Gerar um CBOM com algoritmos, versões, bibliotecas, certificados, chaves,
+  usos e responsáveis por cada componente criptográfico.
+- [ ] Definir uma API comum em Go e Rust para políticas, TLS, mTLS, PKI,
+  assinaturas, armazenamento criptografado, segredos e diagnóstico.
+- [ ] Implementar agilidade criptográfica sem algoritmos proprietários e sem
+  depender de Java, JVM, Maven ou systemd.
+- [ ] Validar AES-256-GCM, ChaCha20-Poly1305, SHA-256, SHA-384, SHA-512 e
+  Argon2id conforme a finalidade e os limites de uso de cada chave.
+- [ ] Preparar perfis compatível, híbrido e estrito para ML-KEM, ML-DSA e
+  SLH-DSA somente quando houver provider auditável e interoperabilidade
+  comprovada.
+- [ ] Integrar as políticas aos serviços OpenVCP, OpenVMP, OpenVNP, OpenCCP,
+  OpenDPP, OVC e OVSH sem duplicar armazenamento de credenciais.
+- [ ] Proteger boot, firmware, kernel, initramfs, pacotes, imagens, manifests
+  e artefatos de release com verificação de cadeia de confiança.
+- [ ] Criar vetores de teste, testes negativos, interoperabilidade Go/Rust,
+  rotação de chaves, revogação, recuperação e auditoria.
+- [ ] Empacotar para Alpine Linux com musl e OpenRC, executar análise de
+  dependências e publicar CBOM e SBOM junto dos artefatos.
+- [ ] Não marcar a camada como concluída antes de evidências reproduzíveis de
+  criptografia, verificação, falha controlada e recuperação autorizada.
+
 ## OpenVMP, gerenciamento centralizado e automação
 
 OpenVMP será um serviço Go independente, inicialmente Embedded no OpenVCP OS.
