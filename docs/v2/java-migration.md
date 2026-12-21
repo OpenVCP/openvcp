@@ -116,3 +116,5 @@ Loopback é recusado. O papel SQL aceita apenas os alvos e resultados previstos.
 - `BackupController.java` e `ObservabilityController.java` foram removidos do
   OpenVCP principal. Backup e observabilidade possuem appliances próprios,
   com APIs e ciclos de vida independentes.
+- `LogController.java` foi removido do OpenVCP principal; agregação e retenção
+  de logs pertencem ao appliance OpenVCP Observability.
