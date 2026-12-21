@@ -118,3 +118,6 @@ Loopback é recusado. O papel SQL aceita apenas os alvos e resultados previstos.
   com APIs e ciclos de vida independentes.
 - `LogController.java` foi removido do OpenVCP principal; agregação e retenção
   de logs pertencem ao appliance OpenVCP Observability.
+- `DashboardController.java` foi removido por depender de Incus e por
+  apresentar contagens fictícias de tasks e alertas. O frontend deve montar o
+  dashboard usando dados reais das rotas Go/Rust.
