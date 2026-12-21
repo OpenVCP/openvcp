@@ -17,6 +17,16 @@ O workflow native.yml compila os programas e a console no Alpine 3.23. O job sta
 | initramfs-openvcp | Inicialização do perfil persistente com o [instalador UEFI](installer/README.md) e kernel próprio |
 | initramfs-openvcp-test | Sistema descartável de validação em RAM |
 | ovsh-installer | TUI Rust oficial para preflight e plano de instalação LAB/PREVIEW |
+
+## Validação Alpine via Podman
+
+O check do kernel pode ser executado em um container Alpine 3.23 descartável. O diretório do código é montado somente para leitura e a saída precisa apontar para um diretório novo.
+
+```text
+sh os/kernel/podman-check.sh /tmp/openvcp-kernel-alpine-check
+```
+
+Esse procedimento instala `bison`, `flex`, compiladores e as demais ferramentas de Kbuild apenas dentro do container. Ele não altera o kernel, o bootloader, as VMs ou o storage do host Proxmox.
 | SHA256SUMS | Verificação contra corrupção após o download |
 
 O nome do arquivo de boot é independente da versão compilada. O workflow native.yml isolado testa o kernel LTS de referência extraído de APK verificado do Alpine. Em pushes do perfil de kernel, kernel.yml compila a imagem e os módulos antes de chamar native.yml com custom_kernel habilitado. Nessa execução o rootfs contém /etc/openvcp/kernel-release, /boot/config-openvcp e /lib/modules para a versão própria. O teste compara uname com a versão esperada e verifica o suporte KVM e os dois módulos de CPU sem carregá-los. O arquivo SHA256SUMS não constitui uma assinatura de release.
