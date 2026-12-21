@@ -123,3 +123,5 @@ Loopback é recusado. O papel SQL aceita apenas os alvos e resultados previstos.
   dashboard usando dados reais das rotas Go/Rust.
 - `IntegrationController.java` foi removido: a integração PBS e seus secrets
   pertencem ao OpenVCP Backup, não ao Control Plane de virtualização.
+- `IpAddressController.java` foi removido; `/api/v1/ips` agora projeta
+  endereços reais das interfaces inventariadas pelo Engine Rust.

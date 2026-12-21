@@ -63,6 +63,36 @@ func (f Fabric) processList() func(http.ResponseWriter, *http.Request, Scope) {
 		reply(w, 200, payload)
 	}
 }
+func (f Fabric) ipList() func(http.ResponseWriter, *http.Request, Scope) {
+	return func(w http.ResponseWriter, r *http.Request, _ Scope) {
+		if f.Inventory == nil {
+			unavailable(w)
+			return
+		}
+		payload, err := f.Inventory(r.Context(), "interfaces")
+		if err != nil {
+			unavailable(w)
+			return
+		}
+		var report struct {
+			Data []struct {
+				Name      string   `json:"name"`
+				Addresses []string `json:"addresses"`
+			} `json:"data"`
+		}
+		if json.Unmarshal(payload, &report) != nil {
+			unavailable(w)
+			return
+		}
+		data := make([]map[string]string, 0)
+		for _, iface := range report.Data {
+			for _, address := range iface.Addresses {
+				data = append(data, map[string]string{"interface": iface.Name, "address": address})
+			}
+		}
+		reply(w, 200, map[string]any{"data": data})
+	}
+}
 
 func (f Fabric) sysctlGet() func(http.ResponseWriter, *http.Request, Scope) {
 	return func(w http.ResponseWriter, r *http.Request, _ Scope) {
