@@ -521,6 +521,31 @@ paths:
         '401': {description: Sessão inválida}
         '403': {description: Requer ADMIN}
         '503': {description: Runtime LXC indisponível}
+  /api/v1/containers/{name}/exec:
+    post:
+      operationId: execContainerDiagnostic
+      security: [{bearer: []}]
+      parameters:
+        - name: name
+          in: path
+          required: true
+          schema: {type: string, pattern: '^[a-z][a-z0-9-]{0,62}$'}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [operation, confirm]
+              properties:
+                operation: {type: string, enum: [hostname, id, uptime, ps]}
+                confirm: {type: boolean, const: true}
+      responses:
+        '200': {description: Diagnóstico allowlistado, content: {application/json: {schema: {type: object}}}}
+        '400': {description: Entrada inválida}
+        '401': {description: Sessão inválida}
+        '403': {description: Requer ADMIN}
+        '503': {description: Runtime LXC indisponível}
   /api/v1/images:
     get:
       operationId: listImages
@@ -1028,6 +1053,21 @@ paths:
       responses:
         '200': {description: Volume removido}
         '400': {description: Entrada inválida}
+        '401': {description: Sessão inválida}
+        '403': {description: Requer ADMIN}
+        '503': {description: Storage indisponível}
+    put:
+      operationId: resizeVolume
+      security: [{bearer: []}]
+      parameters:
+        - {name: pool, in: path, required: true, schema: {type: string, pattern: '^[a-z][a-z0-9-]{0,62}$'}}
+        - {name: name, in: path, required: true, schema: {type: string, pattern: '^[a-z][a-z0-9-]{0,62}$'}}
+      requestBody:
+        required: true
+        content: {application/json: {schema: {type: object, required: [size_mib, confirm], properties: {size_mib: {type: integer, minimum: 16, maximum: 1048576}, confirm: {type: boolean, const: true}}}}}
+      responses:
+        '200': {description: Volume expandido}
+        '400': {description: Entrada inválida ou redução não suportada}
         '401': {description: Sessão inválida}
         '403': {description: Requer ADMIN}
         '503': {description: Storage indisponível}

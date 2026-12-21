@@ -16,6 +16,16 @@
   somente os quatro diagnósticos allowlistados e foi coberto por teste de
   contrato HTTP.
 
+## 2026-12-20: expansão segura de volumes RAW
+
+- O Directory Storage Rust passou a aceitar `volume resize` e só permite
+  crescimento de arquivos RAW próprios, com ownership root, modo restrito,
+  faixa de 16 MiB a 1 TiB e `fsync` após a expansão. Redução, snapshots e
+  discos do sistema continuam recusados.
+- O Manager Go publica `PUT /api/v1/storage-pools/{pool}/volumes/{name}` com
+  confirmação, RBAC e auditoria dupla. A capacidade `resize` do driver
+  directory agora é declarada explicitamente.
+
 ## 2026-12-20: inventário nativo do firewall
 
 - O Engine Rust consulta nftables diretamente com `nft -j list ruleset`, usando

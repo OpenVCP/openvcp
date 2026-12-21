@@ -19,6 +19,7 @@ type Fabric struct {
 	Volume                 func(context.Context, string, string) (json.RawMessage, error)
 	VolumeCreate           func(context.Context, string, string, uint64) error
 	VolumeDelete           func(context.Context, string, string) error
+	VolumeResize           func(context.Context, string, string, uint64) error
 	Services               func(context.Context) (json.RawMessage, error)
 	Service                func(context.Context, string, string) (json.RawMessage, error)
 	Packages               func(context.Context) (json.RawMessage, error)

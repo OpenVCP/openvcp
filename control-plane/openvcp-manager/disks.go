@@ -52,6 +52,10 @@ func localVolumeDelete(parent context.Context, pool, name string) error {
 	_, err := localEngineCommand(parent, "volume", "delete", pool, name)
 	return err
 }
+func localVolumeResize(parent context.Context, pool, name string, size uint64) error {
+	_, err := localEngineCommand(parent, "volume", "resize", pool, name, strconv.FormatUint(size, 10))
+	return err
+}
 
 func localServices(parent context.Context) (json.RawMessage, error) {
 	return localEngineCommand(parent, "services")

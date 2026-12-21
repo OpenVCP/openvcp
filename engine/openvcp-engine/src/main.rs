@@ -190,6 +190,18 @@ fn main() -> ExitCode {
             };
         }
     }
+    if let [driver, op, pool, name, size] = args.as_slice() {
+        if driver == "volume" && op == "resize" {
+            return match storage::volume_resize(
+                pool.to_str().unwrap_or_default(),
+                name.to_str().unwrap_or_default(),
+                size.to_str().unwrap_or_default().parse().unwrap_or(0),
+            ) {
+                Ok(()) => ExitCode::SUCCESS,
+                Err(_) => ExitCode::FAILURE,
+            };
+        }
+    }
     if let [cmd, operation, name] = args.as_slice() {
         if cmd == "package-action" {
             return match packages::action(

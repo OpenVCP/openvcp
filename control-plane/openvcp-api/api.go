@@ -159,6 +159,7 @@ func WithFabric(auth Auth, inventory Inventory, nodes Nodes, disks DiskReader, f
 	protected("GET /api/v1/storage-pools/{pool}/volumes/{name}", fabric.volumeInfo())
 	protected("POST /api/v1/storage-pools/{pool}/volumes", fabric.volumeCreate())
 	protected("DELETE /api/v1/storage-pools/{pool}/volumes/{name}", fabric.volumeDelete())
+	protected("PUT /api/v1/storage-pools/{pool}/volumes/{name}", fabric.volumeResize())
 	protected("DELETE /api/v1/storage-pools/{name}", fabric.delete("pool"))
 	protected("POST /api/v1/networks", fabric.create("switch"))
 	protected("POST /api/v1/storage-pools", fabric.create("pool"))

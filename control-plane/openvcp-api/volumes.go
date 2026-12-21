@@ -111,3 +111,42 @@ func (f Fabric) volumeDelete() func(http.ResponseWriter, *http.Request, Scope) {
 		reply(w, 200, map[string]string{"pool": pool, "name": name, "status": result})
 	}
 }
+
+func (f Fabric) volumeResize() func(http.ResponseWriter, *http.Request, Scope) {
+	return func(w http.ResponseWriter, r *http.Request, s Scope) {
+		pool, name := r.PathValue("pool"), r.PathValue("name")
+		if f.VolumeResize == nil || f.Audit == nil || !machineName.MatchString(pool) || !machineName.MatchString(name) {
+			reply(w, 400, map[string]string{"detail": "invalid volume identifier"})
+			return
+		}
+		var req struct {
+			SizeMiB uint64 `json:"size_mib"`
+			Confirm bool   `json:"confirm"`
+		}
+		dec := json.NewDecoder(http.MaxBytesReader(w, r.Body, 1024))
+		dec.DisallowUnknownFields()
+		if dec.Decode(&req) != nil || dec.Decode(new(any)) != io.EOF || !req.Confirm || req.SizeMiB < 16 || req.SizeMiB > 1048576 {
+			reply(w, 400, map[string]string{"detail": "valid larger size_mib and confirm are required"})
+			return
+		}
+		target := pool + "/" + name
+		if err := f.Audit(r.Context(), s, "volume.resize", target, "requested"); err != nil {
+			unavailable(w)
+			return
+		}
+		err := f.VolumeResize(r.Context(), pool, name, req.SizeMiB)
+		result := "resized"
+		if err != nil {
+			result = "failed"
+		}
+		if ae := f.Audit(context.WithoutCancel(r.Context()), s, "volume.resize", target, result); ae != nil {
+			reply(w, 503, map[string]string{"detail": "volume audit failed"})
+			return
+		}
+		if err != nil {
+			reply(w, 503, map[string]string{"detail": "volume resize failed"})
+			return
+		}
+		reply(w, 200, map[string]any{"pool": pool, "name": name, "size_mib": req.SizeMiB, "status": result})
+	}
+}

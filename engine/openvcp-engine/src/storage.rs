@@ -3,7 +3,7 @@ use serde_json::{json, Value};
 use std::{
     fs::{self, OpenOptions},
     io,
-    os::unix::fs::OpenOptionsExt,
+    os::unix::fs::{MetadataExt, OpenOptionsExt},
     path::Path,
 };
 
@@ -82,9 +82,37 @@ pub fn volume_delete(pool: &str, name: &str) -> io::Result<()> {
     fs::remove_file(path)
 }
 
+pub fn volume_resize(pool: &str, name: &str, size: u64) -> io::Result<()> {
+    if !(16..=1_048_576).contains(&size) {
+        return Err(invalid());
+    }
+    let path = volume_path(pool, name)?;
+    let file = OpenOptions::new().write(true).open(&path)?;
+    let meta = file.metadata()?;
+    if !meta.is_file() || meta.uid() != 0 || meta.mode() & 0o077 != 0 {
+        return Err(io::Error::new(
+            io::ErrorKind::PermissionDenied,
+            "volume ownership or mode is unsafe",
+        ));
+    }
+    let current = meta.len();
+    let requested = size << 20;
+    if requested < current {
+        return Err(io::Error::new(
+            io::ErrorKind::InvalidInput,
+            "volume shrink is not supported",
+        ));
+    }
+    if requested == current {
+        return Ok(());
+    }
+    file.set_len(requested)?;
+    file.sync_all()
+}
+
 pub fn capabilities() -> Value {
     json!({"drivers":[
-        {"name":"dir","type":"local","capabilities":{"snapshot":false,"clone":false,"resize":false,"shared":false,"thin":false,"migration":false,"backup":false,"encryption":false}},
+        {"name":"dir","type":"local","capabilities":{"snapshot":false,"clone":false,"resize":true,"shared":false,"thin":false,"migration":false,"backup":false,"encryption":false}},
         {"name":"lvm-thin","type":"local","capabilities":{"snapshot":true,"clone":true,"resize":true,"shared":false,"thin":true,"migration":false,"backup":false,"encryption":false}},
         {"name":"nfs","type":"shared","capabilities":{"snapshot":false,"clone":false,"resize":false,"shared":true,"thin":false,"migration":true,"backup":true,"encryption":false}},
         {"name":"ceph-rbd","type":"distributed","capabilities":{"snapshot":true,"clone":true,"resize":true,"shared":true,"thin":true,"migration":true,"backup":true,"encryption":true}}
@@ -112,6 +140,7 @@ mod tests {
         assert_eq!(drivers.len(), 4);
         assert_eq!(drivers[0]["name"], "dir");
         assert_eq!(drivers[0]["capabilities"]["snapshot"], false);
+        assert_eq!(drivers[0]["capabilities"]["resize"], true);
         assert_eq!(drivers[3]["name"], "ceph-rbd");
     }
 }

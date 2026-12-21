@@ -37,7 +37,7 @@ de compatibilidade até que cada rota tenha uma implementação nativa testada.
 | `GET/POST /api/v1/containers[/{name}/{action}]` | Runtime liblxc Rust + Manager Go auditado | IMPLEMENTED para inventário, perfil e start/shutdown/force-stop; remoção de rootfs ainda bloqueada por segurança |
 | `POST /api/v1/containers/{name}/exec` | `attach_run_wait` liblxc com allowlist no Engine Rust | IMPLEMENTED somente para diagnósticos `hostname`, `id`, `uptime` e `ps`; sem shell ou programa arbitrário |
 | `GET /api/v1/storage-capabilities` | Engine Rust `storage::capabilities` + Manager Go | IMPLEMENTED; capacidades declaradas sem prometer snapshot, clone, shared ou encryption inexistentes |
-| `GET/POST/DELETE /api/v1/storage-pools/{pool}/volumes[/{name}]` | Directory Storage Rust com arquivos RAW protegidos + Manager Go auditado | IMPLEMENTED para criação, inventário e remoção de volumes locais; resize, snapshots e discos de sistema continuam bloqueados |
+| `GET/POST/PUT/DELETE /api/v1/storage-pools/{pool}/volumes[/{name}]` | Directory Storage Rust com arquivos RAW protegidos + Manager Go auditado | IMPLEMENTED para criação, inventário, expansão e remoção de volumes locais; redução, snapshots e discos de sistema continuam bloqueados |
 | Estado de máquinas no inventário | QMP `query-status` no Engine Rust | IMPLEMENTED; sockets ausentes retornam `stopped` e sockets ativos reportam o estado real |
 | `POST /api/v1/machines/{name}/restart` | QMP `system_reset` + Manager Go auditado | IMPLEMENTED |
 | `GET/POST/DELETE /api/v1/machines/{name}/snapshots[/{snapshot}]` | Cópia offline protegida do RAW no Engine Rust + Manager Go | IMPLEMENTED somente com máquina parada e disco RAW; sem snapshot online/incremental |
