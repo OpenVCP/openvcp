@@ -9,6 +9,15 @@
   mutações: compilação de políticas, rollback atômico e isolamento por bridge
   ainda precisam de testes específicos no Alpine.
 
+## 2026-12-20: clone nativo offline de VMs
+
+- O Engine Rust implementou `machine-clone <source> <target>`. A origem deve
+  estar parada; o manifest e o disco RAW são copiados para arquivos temporários
+  com `fsync` e rename atômico, e o destino existente é recusado.
+- O Manager Go publica `POST /api/v1/machines/{name}/clone` com confirmação,
+  ADMIN e auditoria dupla. Clone online, incremental ou de discos QCOW2 ainda
+  não é alegado.
+
 ## 2026-12-20: inventário nativo de montagens
 
 - O Engine Rust passou a ler `/proc/self/mountinfo`, decodificar escapes do

@@ -410,6 +410,20 @@ paths:
         '401': {description: Sessão inválida}
         '403': {description: Requer ADMIN}
         '503': {description: Snapshot indisponível ou máquina em execução}
+  /api/v1/machines/{name}/clone:
+    post:
+      operationId: cloneMachine
+      security: [{bearer: []}]
+      parameters: [{name: name, in: path, required: true, schema: {type: string, pattern: '^[a-z][a-z0-9-]{0,62}$'}}]
+      requestBody:
+        required: true
+        content: {application/json: {schema: {type: object, required: [target, confirm], properties: {target: {type: string, pattern: '^[a-z][a-z0-9-]{0,62}$'}, confirm: {type: boolean, const: true}}}}}
+      responses:
+        '201': {description: Máquina clonada}
+        '400': {description: Entrada inválida}
+        '401': {description: Sessão inválida}
+        '403': {description: Requer ADMIN}
+        '503': {description: Clone indisponível ou máquina em execução}
   /api/v1/machines/{name}/snapshots/{snapshot}/restore:
     post:
       operationId: restoreMachineSnapshot

@@ -296,6 +296,41 @@ pub(crate) fn snapshot_delete(machine_raw: &str, snap_raw: &str) -> io::Result<(
     let snap = snapshot_name(snap_raw)?;
     fs::remove_file(snapshot_root(&machine).join(format!("{}.raw", snap.0)))
 }
+
+pub(crate) fn clone_machine(source_raw: &str, target_raw: &str) -> io::Result<()> {
+    let source = Name::parse(source_raw)?;
+    let target = Name::parse(target_raw)?;
+    if state(&source)? != "stopped" {
+        return Err(io::Error::new(
+            io::ErrorKind::WouldBlock,
+            "machine must be stopped",
+        ));
+    }
+    let source_manifest = Path::new(STORE).join(format!("{}.json", source.0));
+    let target_manifest = Path::new(STORE).join(format!("{}.json", target.0));
+    let source_disk = Path::new(STORE).join(format!("{}.raw", source.0));
+    let target_disk = Path::new(STORE).join(format!("{}.raw", target.0));
+    if target_manifest.exists() || target_disk.exists() {
+        return Err(io::ErrorKind::AlreadyExists.into());
+    }
+    let manifest: serde_json::Value = serde_json::from_reader(File::open(&source_manifest)?)?;
+    if source_disk.exists() {
+        let tmp = target_disk.with_extension("clone.tmp");
+        fs::copy(&source_disk, &tmp)?;
+        let file = OpenOptions::new().write(true).open(&tmp)?;
+        file.sync_all()?;
+        fs::rename(tmp, &target_disk)?;
+    }
+    let tmp = target_manifest.with_extension("clone.tmp");
+    let mut file = OpenOptions::new()
+        .write(true)
+        .create_new(true)
+        .mode(0o600)
+        .open(&tmp)?;
+    writeln!(file, "{manifest}")?;
+    file.sync_all()?;
+    fs::rename(tmp, target_manifest)
+}
 pub(crate) fn list() -> io::Result<serde_json::Value> {
     let dir = Path::new(STORE);
     let mut data = Vec::new();
@@ -385,8 +420,8 @@ pub(crate) fn manage(args: &[String]) -> io::Result<()> {
     }
     if op == "clone" {
         return Err(io::Error::new(
-            io::ErrorKind::Unsupported,
-            "clone requires an explicit target and snapshot policy",
+            io::ErrorKind::InvalidInput,
+            "clone requires source target arguments",
         ));
     }
     qmp::control(UnixStream::connect(socket)?, op)

@@ -122,6 +122,10 @@ func localMachineDelete(parent context.Context, name string) error {
 	_, err := localEngineCommand(parent, "machine", "delete", name)
 	return err
 }
+func localMachineClone(parent context.Context, source, target string) error {
+	_, err := localEngineCommand(parent, "machine-clone", source, target)
+	return err
+}
 func localMachineSnapshots(parent context.Context, name string) (json.RawMessage, error) {
 	return localEngineCommand(parent, "machine-snapshots", name)
 }
