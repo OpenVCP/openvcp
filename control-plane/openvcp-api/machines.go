@@ -8,7 +8,7 @@ import (
 	"regexp"
 )
 
-var machineName = regexp.MustCompile(`^[a-z0-9][a-z0-9-]{0,62}$`)
+var machineName = regexp.MustCompile(`^[a-z][a-z0-9-]{0,62}$`)
 
 // MachineSpec is the native VMM create contract. Images are resolved by the
 // Engine from its protected image store.
