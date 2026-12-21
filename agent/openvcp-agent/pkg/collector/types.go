@@ -9,7 +9,10 @@ type Resources struct {
 	Load   LoadResource
 }
 type Instance struct{ Name, Status, Type string }
-type Counter struct{ BytesReceived, BytesSent uint64 }
+type Counter struct {
+	BytesReceived uint64 `json:"bytesReceived"`
+	BytesSent     uint64 `json:"bytesSent"`
+}
 type DiskState struct{ Usage, Total uint64 }
 type NetworkState struct{ Counters Counter }
 type InstanceState struct {

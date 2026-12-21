@@ -24,6 +24,17 @@ int openvcp_lxc_status(const char *name, char *buffer, size_t size) {
     return result;
 }
 
+int openvcp_lxc_init_pid(const char *name) {
+    struct lxc_container *container = lxc_container_new(name, "/var/lib/openvcp/lxc");
+    if (!container)
+        return -1;
+    int pid = -1;
+    if (container->is_defined(container) && container->is_running(container))
+        pid = (int)container->init_pid(container);
+    lxc_container_put(container);
+    return pid;
+}
+
 // Only called for definitions verified against the engine's isolated profile.
 int openvcp_lxc_control(const char *name, int operation) {
     struct lxc_container *c = lxc_container_new(name, "/var/lib/openvcp/lxc");

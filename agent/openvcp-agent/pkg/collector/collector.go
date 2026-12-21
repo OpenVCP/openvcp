@@ -182,6 +182,46 @@ func (c *Collector) Collect() error {
 				}
 			}
 		} else {
+			if strings.EqualFold(instance.Status, "running") {
+				failed = true
+			}
+		}
+		driver := "machine"
+		if instance.Type == "container" {
+			driver = "container"
+		}
+		if metrics, err := c.command("workload-metrics", driver, instance.Name); err == nil {
+			var sample struct {
+				CPU struct {
+					UsageNanoseconds uint64 `json:"usageNanoseconds"`
+				} `json:"cpu"`
+				Memory struct {
+					UsageBytes uint64 `json:"usageBytes"`
+					LimitBytes uint64 `json:"limitBytes"`
+				} `json:"memory"`
+				Disk struct {
+					IO struct {
+						UsageBytes uint64 `json:"usageBytes"`
+						TotalBytes uint64 `json:"totalBytes"`
+					} `json:"io"`
+				} `json:"disk"`
+				Network map[string]struct {
+					Counters Counter `json:"counters"`
+				} `json:"network"`
+			}
+			if json.Unmarshal(metrics, &sample) == nil {
+				state := c.instanceState[instance.Name]
+				state.CPU.Usage = sample.CPU.UsageNanoseconds
+				state.Memory.Usage = sample.Memory.UsageBytes
+				if sample.Memory.LimitBytes > 0 {
+					state.Memory.Total = sample.Memory.LimitBytes
+				}
+				state.Disk["io"] = DiskState{Usage: sample.Disk.IO.UsageBytes, Total: sample.Disk.IO.TotalBytes}
+				for iface, net := range sample.Network {
+					state.Network[iface] = NetworkState{Counters: net.Counters}
+				}
+			}
+		} else if strings.EqualFold(instance.Status, "running") {
 			failed = true
 		}
 	}

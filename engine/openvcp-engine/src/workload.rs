@@ -5,6 +5,7 @@ use std::path::Path;
 #[cfg(feature = "lxc")]
 pub(crate) mod container;
 pub(crate) mod machine;
+pub(crate) mod metrics;
 mod qmp;
 const QMP_DIR: &str = "/run/openvcp/qmp";
 const CONSOLE_DIR: &str = "/run/openvcp/console";
