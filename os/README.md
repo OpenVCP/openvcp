@@ -26,6 +26,13 @@ O check do kernel pode ser executado em um container Alpine 3.23 descartável. O
 sh os/kernel/podman-check.sh /tmp/openvcp-kernel-alpine-check
 ```
 
+Para compilar o kernel e os módulos dentro do mesmo ambiente Alpine:
+
+```text
+OPENVCP_KERNEL_MODE=build OPENVCP_KERNEL_SCRATCH=/mnt/DATA02/openvcp-kernel-scratch \
+  sh os/kernel/podman-check.sh /mnt/DATA02/openvcp-kernel-alpine-build
+```
+
 Esse procedimento instala `bison`, `flex`, compiladores e as demais ferramentas de Kbuild apenas dentro do container. Ele não altera o kernel, o bootloader, as VMs ou o storage do host Proxmox.
 | SHA256SUMS | Verificação contra corrupção após o download |
 
