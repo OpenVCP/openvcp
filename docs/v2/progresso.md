@@ -48,6 +48,18 @@
   de `openvcp-api` e `openvcp-manager` passaram; a feature liblxc será validada
   no build Alpine, que dispõe dos headers e da biblioteca nativa.
 
+## 2026-12-20: capacidades reais de storage no Manager
+
+- O Manager Go agora publica `GET /api/v1/storage-capabilities`, alimentado
+  diretamente pelo comando Rust `storage-capabilities`. A resposta lista os
+  drivers instalados e cada capacidade (`snapshot`, `clone`, `resize`,
+  `shared`, `thin`, `migration`, `backup` e `encryption`) sem inferência ou
+  dados fictícios.
+- OpenAPI, teste de contrato e documentação de migração foram atualizados.
+  Este endpoint é somente leitura; criação de volumes, resize destrutivo,
+  snapshots e formatação continuam bloqueados até drivers e proteção de disco
+  possuírem paridade comprovada.
+
 ## 2026-12-20: primeira mutação de rede migrada para Rust
 
 - `engine/openvcp-engine/src/fabric.rs` agora restaura bridges de forma

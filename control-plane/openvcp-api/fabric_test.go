@@ -190,6 +190,20 @@ func TestNativeContainerContract(t *testing.T) {
 	}
 }
 
+func TestStorageCapabilitiesContract(t *testing.T) {
+	f := new(fixture)
+	handler := WithFabric(f, f, nil, nil, Fabric{StorageCapabilities: func(context.Context) (json.RawMessage, error) {
+		return json.RawMessage(`{"drivers":[{"name":"directory","snapshot":false,"clone":false,"resize":true,"shared":false,"thin":false,"migration":false,"backup":true,"encryption":false}]}`), nil
+	}})
+	req := httptest.NewRequest("GET", "/api/v1/storage-capabilities", nil)
+	req.Header.Set("Authorization", "Bearer valid")
+	w := httptest.NewRecorder()
+	handler.ServeHTTP(w, req)
+	if w.Code != 200 || !strings.Contains(w.Body.String(), `"name":"directory"`) {
+		t.Fatal(w.Code, w.Body.String())
+	}
+}
+
 func TestFabricDetail(t *testing.T) {
 	const networks = `{"data":[{"id":"lab","name":"lab","interface":"ovcp-lab","driver":"linux","type":"bridge","managed":true,"status":"created","mtu":1500,"usedBy":0,"dhcp":false,"nat":false}]}`
 	const pools = `{"data":[{"id":"lab","name":"lab","driver":"dir","type":"local","status":"created","source":"/var/lib/openvcp/pools/lab","capabilities":{"snapshot":false}}]}`

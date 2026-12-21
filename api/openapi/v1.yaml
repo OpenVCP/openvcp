@@ -838,6 +838,23 @@ paths:
         '401': {description: Sessão inválida}
         '403': {description: Requer ADMIN}
         '503': {description: Engine indisponível}
+  /api/v1/storage-capabilities:
+    get:
+      operationId: getStorageCapabilities
+      security: [{bearer: []}]
+      responses:
+        '200':
+          description: Capacidades declaradas pelos drivers nativos instalados
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [drivers]
+                properties:
+                  drivers: {type: array, items: {$ref: '#/components/schemas/StorageDriverCapabilities'}}
+        '401': {description: Sessão inválida}
+        '403': {description: Requer ADMIN}
+        '503': {description: Engine indisponível}
   /api/v1/system/processes:
     get:
       operationId: listNativeProcesses
@@ -1024,6 +1041,20 @@ components:
         usedBytes: {type: integer, minimum: 0, format: int64}
         inodesTotal: {type: integer, nullable: true, format: int64}
         inodesUsed: {type: integer, nullable: true, format: int64}
+    StorageDriverCapabilities:
+      type: object
+      additionalProperties: false
+      required: [name, snapshot, clone, resize, shared, thin, migration, backup, encryption]
+      properties:
+        name: {type: string}
+        snapshot: {type: boolean}
+        clone: {type: boolean}
+        resize: {type: boolean}
+        shared: {type: boolean}
+        thin: {type: boolean}
+        migration: {type: boolean}
+        backup: {type: boolean}
+        encryption: {type: boolean}
     Service:
       type: object
       required: [id, name, component, active, enabled, result]

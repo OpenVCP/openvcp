@@ -11,36 +11,37 @@ import (
 )
 
 type Fabric struct {
-	Inventory        func(context.Context, string) (json.RawMessage, error)
-	Metrics          func(context.Context) (json.RawMessage, error)
-	Resources        func(context.Context, string) (json.RawMessage, error)
-	Services         func(context.Context) (json.RawMessage, error)
-	Service          func(context.Context, string, string) (json.RawMessage, error)
-	Packages         func(context.Context) (json.RawMessage, error)
-	Package          func(context.Context, string) (json.RawMessage, error)
-	PackageAction    func(context.Context, string, string) (json.RawMessage, error)
-	PackageUpdateAll func(context.Context) (json.RawMessage, error)
-	System           func(context.Context) (json.RawMessage, error)
-	Processes        func(context.Context) (json.RawMessage, error)
-	SysctlGet        func(context.Context, string) (json.RawMessage, error)
-	SysctlSet        func(context.Context, string, string) (json.RawMessage, error)
-	HostnameSet      func(context.Context, string) (json.RawMessage, error)
-	TimezoneGet      func(context.Context) (json.RawMessage, error)
-	TimezoneSet      func(context.Context, string) (json.RawMessage, error)
-	ProcessSignal    func(context.Context, string, string) (json.RawMessage, error)
-	Machines         func(context.Context) (json.RawMessage, error)
-	Machine          func(context.Context, string) (json.RawMessage, error)
-	MachineCreate    func(context.Context, MachineSpec) error
-	MachineAction    func(context.Context, string, string) error
-	MachineDelete    func(context.Context, string) error
-	Containers       func(context.Context) (json.RawMessage, error)
-	Container        func(context.Context, string) (json.RawMessage, error)
-	ContainerCreate  func(context.Context, string) error
-	ContainerAction  func(context.Context, string, string) error
-	Create           func(context.Context, string, string) string
-	Delete           func(context.Context, string, string) string
-	Update           func(context.Context, string, string, string) string
-	Audit            func(context.Context, Scope, string, string, string) error
+	Inventory           func(context.Context, string) (json.RawMessage, error)
+	Metrics             func(context.Context) (json.RawMessage, error)
+	Resources           func(context.Context, string) (json.RawMessage, error)
+	StorageCapabilities func(context.Context) (json.RawMessage, error)
+	Services            func(context.Context) (json.RawMessage, error)
+	Service             func(context.Context, string, string) (json.RawMessage, error)
+	Packages            func(context.Context) (json.RawMessage, error)
+	Package             func(context.Context, string) (json.RawMessage, error)
+	PackageAction       func(context.Context, string, string) (json.RawMessage, error)
+	PackageUpdateAll    func(context.Context) (json.RawMessage, error)
+	System              func(context.Context) (json.RawMessage, error)
+	Processes           func(context.Context) (json.RawMessage, error)
+	SysctlGet           func(context.Context, string) (json.RawMessage, error)
+	SysctlSet           func(context.Context, string, string) (json.RawMessage, error)
+	HostnameSet         func(context.Context, string) (json.RawMessage, error)
+	TimezoneGet         func(context.Context) (json.RawMessage, error)
+	TimezoneSet         func(context.Context, string) (json.RawMessage, error)
+	ProcessSignal       func(context.Context, string, string) (json.RawMessage, error)
+	Machines            func(context.Context) (json.RawMessage, error)
+	Machine             func(context.Context, string) (json.RawMessage, error)
+	MachineCreate       func(context.Context, MachineSpec) error
+	MachineAction       func(context.Context, string, string) error
+	MachineDelete       func(context.Context, string) error
+	Containers          func(context.Context) (json.RawMessage, error)
+	Container           func(context.Context, string) (json.RawMessage, error)
+	ContainerCreate     func(context.Context, string) error
+	ContainerAction     func(context.Context, string, string) error
+	Create              func(context.Context, string, string) string
+	Delete              func(context.Context, string, string) string
+	Update              func(context.Context, string, string, string) string
+	Audit               func(context.Context, Scope, string, string, string) error
 }
 
 func (f Fabric) machineList() func(http.ResponseWriter, *http.Request, Scope) {
