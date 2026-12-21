@@ -1,5 +1,18 @@
 # Checkpoint de 19/12/2026
 
+## 2026-12-20: inventário nativo de imagens
+
+- `ImageController.java` ganhou substituição nativa para leitura: o Engine Rust
+  expõe `images [machine]` e só aceita diretórios root-owned com `kernel` e
+  `initrd` regulares, não vazios e sem escrita para grupo/outros.
+- O Manager Go publica `GET /api/v1/images?type=machine` (ou
+  `virtual-machine`) com fingerprint, arquitetura e formato `kernel-initrd`.
+  Filtros desconhecidos são recusados; nenhum alias ou metadado Incus é
+  inventado.
+- Passaram 30 testes Rust, `go test ./...` e validação do OpenAPI. Imagens de
+  containers permanecem fora do contrato até existir um repositório nativo
+  liblxc com verificação de integridade.
+
 ## 2026-12-20: reinicialização nativa de máquinas
 
 - O ciclo VMM aceita `restart` no Manager Go e no Engine Rust. A ação é

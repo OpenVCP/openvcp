@@ -507,6 +507,18 @@ paths:
         '401': {description: Sessão inválida}
         '403': {description: Requer ADMIN}
         '503': {description: Runtime LXC indisponível}
+  /api/v1/images:
+    get:
+      operationId: listImages
+      security: [{bearer: []}]
+      parameters:
+        - {name: type, in: query, required: false, schema: {type: string, enum: [machine, virtual-machine]}}
+      responses:
+        '200': {description: Imagens instaladas no repositório protegido do appliance, content: {application/json: {schema: {type: object, required: [data], properties: {data: {type: array, items: {$ref: '#/components/schemas/NativeImage'}}}}}}}
+        '400': {description: Filtro inválido}
+        '401': {description: Sessão inválida}
+        '403': {description: Requer ADMIN}
+        '503': {description: Repositório de imagens indisponível}
   /api/v1/networks:
     get:
       operationId: listNetworks
@@ -1238,6 +1250,17 @@ components:
         sizeBytes: {type: integer, format: int64, minimum: 1}
         type: {type: string, enum: [offline-copy]}
         state: {type: string, enum: [available]}
+    NativeImage:
+      type: object
+      additionalProperties: false
+      required: [id, fingerprint, name, type, architecture, format]
+      properties:
+        id: {type: string}
+        fingerprint: {type: string}
+        name: {type: string}
+        type: {type: string, enum: [virtual-machine]}
+        architecture: {type: string, enum: [x86_64]}
+        format: {type: string, enum: [kernel-initrd]}
     Process:
       type: object
       required: [pid, ppid, user, cpu, mem, stat, etime, cmd]

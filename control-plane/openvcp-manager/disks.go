@@ -142,6 +142,13 @@ func localContainers(parent context.Context) (json.RawMessage, error) {
 	return localEngineCommand(parent, "containers")
 }
 
+func localImages(parent context.Context, imageType string) (json.RawMessage, error) {
+	if imageType == "" {
+		return localEngineCommand(parent, "images")
+	}
+	return localEngineCommand(parent, "images", imageType)
+}
+
 func localContainer(parent context.Context, name string) (json.RawMessage, error) {
 	return localEngineCommand(parent, "container-info", name)
 }

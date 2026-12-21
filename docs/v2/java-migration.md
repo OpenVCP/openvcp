@@ -40,6 +40,7 @@ de compatibilidade até que cada rota tenha uma implementação nativa testada.
 | Estado de máquinas no inventário | QMP `query-status` no Engine Rust | IMPLEMENTED; sockets ausentes retornam `stopped` e sockets ativos reportam o estado real |
 | `POST /api/v1/machines/{name}/restart` | QMP `system_reset` + Manager Go auditado | IMPLEMENTED |
 | `GET/POST/DELETE /api/v1/machines/{name}/snapshots[/{snapshot}]` | Cópia offline protegida do RAW no Engine Rust + Manager Go | IMPLEMENTED somente com máquina parada e disco RAW; sem snapshot online/incremental |
+| `GET /api/v1/images` | Engine Rust image store (`/usr/share/openvcp/images`) + Manager Go | IMPLEMENTED para imagens de VM instaladas; sem dependência de catálogo Incus |
 | Sistema completo | Engine Rust + API Go | Contrato completo migrado; `SystemController.java` não é mais necessário |
 
 ## Fronteira de segurança
