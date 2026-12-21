@@ -23,24 +23,21 @@ case $ACTION in
         sudo systemctl start redis 2>/dev/null || docker run -d --name openvcp-redis \
             -p 6379:6379 redis:7-alpine || true
         
-        echo "Starting Incus..."
-        sudo systemctl start incus 2>/dev/null || echo "Incus must be installed on host"
-        
         # Wait for services
         echo "Waiting for services..."
         sleep 5
         
         # Start Manager
         echo "Starting Manager..."
-        cd "$REPO_ROOT/backend/openvcp-manager"
-        ./mvnw spring-boot:run -pl openvcp-api-gateway -am > /tmp/openvcp-manager.log 2>&1 &
+        cd "$REPO_ROOT/control-plane"
+        go run ./openvcp-manager > /tmp/openvcp-manager.log 2>&1 &
         MANAGER_PID=$!
         echo $MANAGER_PID > /tmp/openvcp-manager.pid
         
         # Wait for Manager to be ready
         echo "Waiting for Manager API..."
         for i in {1..30}; do
-            if curl -k -s https://localhost:8443/actuator/health >/dev/null 2>&1; then
+            if curl -k -s http://localhost:8080/health >/dev/null 2>&1; then
                 echo "Manager is ready!"
                 break
             fi
@@ -67,8 +64,8 @@ case $ACTION in
         
         echo ""
         echo "✅ Development environment started!"
-        echo "  Manager API: https://localhost:8443"
-        echo "  Manager Health: https://localhost:8443/actuator/health"
+        echo "  Manager API: http://localhost:8080"
+        echo "  Manager Health: http://localhost:8080/health"
         echo "  Frontend: http://localhost:3000"
         echo "  Agent gRPC: localhost:9091"
         echo ""
@@ -105,7 +102,7 @@ case $ACTION in
         echo "📊 OpenVCP Development Environment Status"
         echo ""
         
-        for service in postgres redis incus; do
+        for service in postgres redis; do
             if systemctl is-active --quiet "$service" 2>/dev/null; then
                 echo "  $service: ✅ running"
             else

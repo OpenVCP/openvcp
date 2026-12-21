@@ -44,21 +44,18 @@ case $OS in
         log_info "Installing dependencies via dnf..."
         sudo dnf install -y \
             git \
-            java-21-openjdk-devel \
             nodejs-22 \
             golang \
             make \
             gcc \
             postgresql-server \
             redis \
-            incus \
             docker \
             podman \
             shellcheck \
             yamllint \
             markdownlint-cli \
             hadolint \
-            maven \
             pnpm
         ;;
     ubuntu|debian)
@@ -66,21 +63,18 @@ case $OS in
         sudo apt-get update
         sudo apt-get install -y \
             git \
-            openjdk-21-jdk \
             nodejs \
             golang \
             make \
             gcc \
             postgresql \
             redis-server \
-            incus \
             docker.io \
             podman \
             shellcheck \
             yamllint \
             node-markdownlint-cli \
             hadolint \
-            maven \
             pnpm
         ;;
     *)
@@ -93,38 +87,12 @@ log_info "Starting services..."
 sudo systemctl enable --now postgresql 2>/dev/null || true
 sudo systemctl enable --now redis 2>/dev/null || true
 sudo systemctl enable --now docker 2>/dev/null || true
-sudo systemctl enable --now incus 2>/dev/null || true
 
 # Configure PostgreSQL
 log_info "Configuring PostgreSQL..."
 sudo -u postgres psql -c "CREATE USER openvcp WITH PASSWORD 'openvcp';" 2>/dev/null || true
 sudo -u postgres psql -c "CREATE DATABASE openvcp OWNER openvcp;" 2>/dev/null || true
 sudo -u postgres psql -c "GRANT ALL PRIVILEGES ON DATABASE openvcp TO openvcp;" 2>/dev/null || true
-
-# Configure Incus (if not already configured)
-if ! incus info >/dev/null 2>&1; then
-    log_info "Initializing Incus..."
-    cat > /tmp/incus-preseed.yaml <<EOF
-config:
-  core.https_address: "[::]:8443"
-  core.trust_password: "openvcp"
-storage_pools:
-  - name: default
-    driver: dir
-networks:
-  - name: incusbr0
-    type: bridge
-    bridge: incusbr0
-profiles:
-  - name: default
-    devices:
-      eth0:
-        name: eth0
-        network: incusbr0
-        type: nic
-EOF
-    sudo incus admin init --preseed < /tmp/incus-preseed.yaml
-fi
 
 # Install frontend dependencies
 log_info "Installing frontend dependencies..."
@@ -133,12 +101,11 @@ if [[ -f package.json ]]; then
     pnpm install
 fi
 
-# Build backend
-log_info "Building backend..."
-cd "$REPO_ROOT/backend/openvcp-manager"
-if [[ -f pom.xml ]]; then
-    ./mvnw clean install -DskipTests
-fi
+# Build native control plane
+log_info "Building native control plane..."
+cd "$REPO_ROOT/control-plane"
+go test ./...
+go build ./openvcp-manager
 
 # Build agent
 log_info "Building agent..."
@@ -184,7 +151,7 @@ log_success "Bootstrap complete!"
 echo ""
 echo "Next steps:"
 echo "  1. Configure your environment variables (copy .env.example to .env)"
-echo "  2. Start the Manager: cd backend/openvcp-manager && ./mvnw spring-boot:run"
+echo "  2. Start the Manager: ./control-plane/openvcp-manager"
 echo "  3. Start the Agent: sudo ./agent/openvcp-agent/bin/openvcp-agent-linux-amd64"
 echo "  4. Start the Frontend: cd frontend/openvcp-ui && pnpm dev"
 echo "  5. Access UI at http://localhost:3000"

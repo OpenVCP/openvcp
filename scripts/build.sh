@@ -12,9 +12,10 @@ COMPONENT="${1:-all}"
 echo "🔨 Building OpenVCP components..."
 
 build_backend() {
-    echo "Building backend..."
-    cd "$REPO_ROOT/backend/openvcp-manager"
-    ./mvnw clean package -DskipTests
+    echo "Building Go control plane..."
+    cd "$REPO_ROOT/control-plane"
+    go build -o "$REPO_ROOT/dist/openvcp-manager" ./openvcp-manager
+    CGO_ENABLED=0 go build -o "$REPO_ROOT/dist/openvcp-agent" ./cmd/openvcp-agent
 }
 
 build_frontend() {
@@ -25,9 +26,9 @@ build_frontend() {
 }
 
 build_agent() {
-    echo "Building agent..."
+    echo "Building native agent..."
     cd "$REPO_ROOT/agent/openvcp-agent"
-    make build-all
+    go build -o "$REPO_ROOT/dist/openvcp-agent" ./cmd/agent
 }
 
 build_cli() {
@@ -38,9 +39,9 @@ build_cli() {
 
 
 build_appliance() {
-    echo "Building appliance..."
-    cd "$REPO_ROOT/appliance/installer"
-    make iso
+    echo "Building Alpine appliance through the native workflow..."
+    test -x "$REPO_ROOT/os/iso/build.sh"
+    echo "Build the staged kernel and initramfs before invoking os/iso/build.sh."
 }
 
 case $COMPONENT in

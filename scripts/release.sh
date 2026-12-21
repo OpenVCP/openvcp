@@ -41,13 +41,16 @@ EOF
 
 # Create checksums for all artifacts
 echo "Generating checksums..."
-find . -name "*.jar" -o -name "*.tar.gz" -o -name "openvcp-agent-*" | \
+find dist target/release frontend/openvcp-ui/dist agent/openvcp-agent/bin -type f 2>/dev/null | \
     xargs sha256sum > SHA256SUMS 2>/dev/null || true
 
 # Create release tarball
 echo "Creating release tarball..."
 mkdir -p release-artifacts
-cp backend/openvcp-manager/openvcp-api-gateway/target/*.jar release-artifacts/ 2>/dev/null || true
+cp dist/openvcp-manager release-artifacts/ 2>/dev/null || true
+cp dist/openvcp-agent release-artifacts/ 2>/dev/null || true
+cp dist/ovc release-artifacts/ 2>/dev/null || true
+cp target/release/openvcp-engine release-artifacts/ 2>/dev/null || true
 cp -r frontend/openvcp-ui/dist release-artifacts/frontend 2>/dev/null || true
 cp agent/openvcp-agent/bin/openvcp-agent-linux-amd64 release-artifacts/ 2>/dev/null || true
 cp sbom.json release-artifacts/ 2>/dev/null || true

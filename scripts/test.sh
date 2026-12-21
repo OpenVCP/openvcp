@@ -12,9 +12,9 @@ COMPONENT="${1:-all}"
 echo "🧪 Running OpenVCP tests..."
 
 test_backend() {
-    echo "Testing backend..."
-    cd "$REPO_ROOT/backend/openvcp-manager"
-    ./mvnw test
+    echo "Testing Go control plane..."
+    cd "$REPO_ROOT/control-plane"
+    go test ./...
 }
 
 test_frontend() {

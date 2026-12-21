@@ -33,6 +33,8 @@ jobs:
           fetch-depth: 0
       - name: Verify official OpenVCP boot branding
         run: sh os/boot/verify-assets.sh
+      - name: Verify native migration boundary
+        run: sh scripts/check-no-java.sh
       - name: Go control plane
         working-directory: control-plane
         run: |
