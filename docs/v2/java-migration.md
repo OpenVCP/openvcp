@@ -34,6 +34,7 @@ de compatibilidade até que cada rota tenha uma implementação nativa testada.
 | `GET /api/v1/machines[/{name}]` | Engine Rust VMM (`machines`, `machine-info`) + API Go | IMPLEMENTED para inventário nativo; InstanceController Java preservado para mutações ainda sem paridade |
 | `POST/DELETE /api/v1/machines` e `POST /api/v1/machines/{name}/{action}` | Manager Go auditado → Engine Rust (`machine create/start/stop/shutdown/pause/cont/delete`) | IMPLEMENTED para ciclo de vida nativo; InstanceController Java preservado como fallback de contratos ainda não cobertos |
 | `status container` e `container/container-info` | Runtime Rust com shim C restrito à API liblxc | IMPLEMENTED quando compilado com `--features lxc`; sem fallback Incus |
+| `GET/POST /api/v1/containers[/{name}/{action}]` | Runtime liblxc Rust + Manager Go auditado | IMPLEMENTED para inventário, perfil e start/shutdown/force-stop; remoção de rootfs ainda bloqueada por segurança |
 | Sistema completo | Engine Rust + API Go | Contrato completo migrado; `SystemController.java` não é mais necessário |
 
 ## Fronteira de segurança

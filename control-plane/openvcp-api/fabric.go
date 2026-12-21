@@ -33,6 +33,10 @@ type Fabric struct {
 	MachineCreate    func(context.Context, MachineSpec) error
 	MachineAction    func(context.Context, string, string) error
 	MachineDelete    func(context.Context, string) error
+	Containers       func(context.Context) (json.RawMessage, error)
+	Container        func(context.Context, string) (json.RawMessage, error)
+	ContainerCreate  func(context.Context, string) error
+	ContainerAction  func(context.Context, string, string) error
 	Create           func(context.Context, string, string) string
 	Delete           func(context.Context, string, string) string
 	Update           func(context.Context, string, string, string) string

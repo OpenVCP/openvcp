@@ -387,6 +387,75 @@ paths:
         '401': {description: Sessão inválida}
         '403': {description: Requer ADMIN}
         '503': {description: Engine ou auditoria indisponível}
+  /api/v1/containers:
+    get:
+      operationId: listContainers
+      security: [{bearer: []}]
+      responses:
+        '200':
+          description: Inventário LXC nativo
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                properties:
+                  data: {type: array, items: {$ref: '#/components/schemas/NativeContainer'}}
+        '401': {description: Sessão inválida}
+        '403': {description: Requer ADMIN}
+        '503': {description: Runtime LXC indisponível}
+    post:
+      operationId: createContainer
+      security: [{bearer: []}]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {type: object, required: [name, confirm], properties: {name: {type: string, pattern: '^[a-z][a-z0-9-]{0,62}$'}, confirm: {type: boolean, const: true}}}
+      responses:
+        '201': {description: Perfil LXC criado}
+        '400': {description: Entrada inválida}
+        '401': {description: Sessão inválida}
+        '403': {description: Requer ADMIN}
+        '503': {description: Runtime LXC indisponível}
+  /api/v1/containers/{name}:
+    get:
+      operationId: getContainer
+      security: [{bearer: []}]
+      parameters:
+        - name: name
+          in: path
+          required: true
+          schema: {type: string, pattern: '^[a-z][a-z0-9-]{0,62}$'}
+      responses:
+        '200': {description: Estado do container, content: {application/json: {schema: {$ref: '#/components/schemas/NativeContainer'}}}}
+        '401': {description: Sessão inválida}
+        '403': {description: Requer ADMIN}
+        '503': {description: Runtime LXC indisponível}
+  /api/v1/containers/{name}/{action}:
+    post:
+      operationId: containerAction
+      security: [{bearer: []}]
+      parameters:
+        - name: name
+          in: path
+          required: true
+          schema: {type: string, pattern: '^[a-z][a-z0-9-]{0,62}$'}
+        - name: action
+          in: path
+          required: true
+          schema: {type: string, enum: [start, shutdown, force-stop]}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {type: object, required: [confirm], properties: {confirm: {type: boolean, const: true}}}
+      responses:
+        '200': {description: Operação aplicada}
+        '400': {description: Entrada inválida}
+        '401': {description: Sessão inválida}
+        '403': {description: Requer ADMIN}
+        '503': {description: Runtime LXC indisponível}
   /api/v1/networks:
     get:
       operationId: listNetworks
@@ -1008,6 +1077,14 @@ components:
         cpus: {type: integer, minimum: 1, maximum: 16}
         memory_mib: {type: integer, minimum: 256, maximum: 32768}
         disk_mib: {type: integer, nullable: true, minimum: 16, maximum: 1048576}
+    NativeContainer:
+      type: object
+      additionalProperties: false
+      required: [name, type, status]
+      properties:
+        name: {type: string}
+        type: {type: string, enum: [container]}
+        status: {type: string, enum: [running, stopped, stopping, frozen]}
     Process:
       type: object
       required: [pid, ppid, user, cpu, mem, stat, etime, cmd]

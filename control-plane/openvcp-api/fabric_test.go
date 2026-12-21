@@ -135,6 +135,61 @@ func TestNativeMachineMutations(t *testing.T) {
 	}
 }
 
+func TestNativeContainerContract(t *testing.T) {
+	var events []string
+	f := new(fixture)
+	handler := WithFabric(f, f, nil, nil, Fabric{
+		Containers: func(context.Context) (json.RawMessage, error) {
+			return json.RawMessage(`{"data":[{"name":"alpine","type":"container","status":"stopped"}]}`), nil
+		},
+		Container: func(_ context.Context, name string) (json.RawMessage, error) {
+			if name != "alpine" {
+				t.Fatal(name)
+			}
+			return json.RawMessage(`{"name":"alpine","type":"container","status":"stopped"}`), nil
+		},
+		ContainerCreate: func(_ context.Context, name string) error {
+			if name != "alpine" {
+				t.Fatal(name)
+			}
+			return nil
+		},
+		ContainerAction: func(_ context.Context, name, action string) error {
+			if name != "alpine" || action != "start" {
+				t.Fatal(name, action)
+			}
+			return nil
+		},
+		Audit: func(_ context.Context, _ Scope, action, name, result string) error {
+			events = append(events, action+":"+name+":"+result)
+			return nil
+		},
+	})
+	for _, path := range []string{"/api/v1/containers", "/api/v1/containers/alpine"} {
+		req := httptest.NewRequest("GET", path, nil)
+		req.Header.Set("Authorization", "Bearer valid")
+		w := httptest.NewRecorder()
+		handler.ServeHTTP(w, req)
+		if w.Code != 200 || !strings.Contains(w.Body.String(), `"type":"container"`) {
+			t.Fatal(path, w.Code, w.Body.String())
+		}
+	}
+	create := httptest.NewRequest("POST", "/api/v1/containers", strings.NewReader(`{"name":"alpine","confirm":true}`))
+	create.Header.Set("Authorization", "Bearer valid")
+	w := httptest.NewRecorder()
+	handler.ServeHTTP(w, create)
+	if w.Code != 201 {
+		t.Fatal(w.Code, w.Body.String())
+	}
+	action := httptest.NewRequest("POST", "/api/v1/containers/alpine/start", strings.NewReader(`{"confirm":true}`))
+	action.Header.Set("Authorization", "Bearer valid")
+	w = httptest.NewRecorder()
+	handler.ServeHTTP(w, action)
+	if w.Code != 200 || len(events) != 4 {
+		t.Fatal(w.Code, events)
+	}
+}
+
 func TestFabricDetail(t *testing.T) {
 	const networks = `{"data":[{"id":"lab","name":"lab","interface":"ovcp-lab","driver":"linux","type":"bridge","managed":true,"status":"created","mtu":1500,"usedBy":0,"dhcp":false,"nat":false}]}`
 	const pools = `{"data":[{"id":"lab","name":"lab","driver":"dir","type":"local","status":"created","source":"/var/lib/openvcp/pools/lab","capabilities":{"snapshot":false}}]}`

@@ -104,6 +104,24 @@ func localMachineDelete(parent context.Context, name string) error {
 	return err
 }
 
+func localContainers(parent context.Context) (json.RawMessage, error) {
+	return localEngineCommand(parent, "containers")
+}
+
+func localContainer(parent context.Context, name string) (json.RawMessage, error) {
+	return localEngineCommand(parent, "container-info", name)
+}
+
+func localContainerCreate(parent context.Context, name string) error {
+	_, err := localEngineCommand(parent, "container", "create", name)
+	return err
+}
+
+func localContainerAction(parent context.Context, name, action string) error {
+	_, err := localEngineCommand(parent, "container", action, name)
+	return err
+}
+
 func localService(parent context.Context, name, operation string) (json.RawMessage, error) {
 	return localEngineCommand(parent, "service-action", name, operation)
 }

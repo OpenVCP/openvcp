@@ -35,6 +35,19 @@
   validação YAML do OpenAPI passaram. O ambiente local não possui headers de
   liblxc/pkg-config; a compilação da feature será confirmada no job Alpine.
 
+## 2026-12-20: API Go para Runtime LXC nativo
+
+- O Manager Go agora publica `GET/POST /api/v1/containers`,
+  `GET /api/v1/containers/{name}` e `POST /api/v1/containers/{name}/{action}`.
+  A API suporta inventário, criação do perfil validado e `start`, `shutdown` e
+  `force-stop`, sempre com ADMIN, confirmação e auditoria dupla.
+- O Manager chama exclusivamente `containers`, `container-info` e
+  `container <op> <name>` do Engine Rust; não há comando shell, chamada Incus
+  ou dados fictícios. Remoção de rootfs permanece deliberadamente ausente.
+- OpenAPI, allowlist SQL e testes do Control Plane foram atualizados. Os testes
+  de `openvcp-api` e `openvcp-manager` passaram; a feature liblxc será validada
+  no build Alpine, que dispõe dos headers e da biblioteca nativa.
+
 ## 2026-12-20: primeira mutação de rede migrada para Rust
 
 - `engine/openvcp-engine/src/fabric.rs` agora restaura bridges de forma

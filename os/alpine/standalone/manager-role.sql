@@ -15,11 +15,13 @@ RETURNS boolean LANGUAGE sql SECURITY DEFINER SET search_path = pg_catalog, pg_t
       AND operation IN ('pool.create','switch.create','pool.delete','switch.delete',
                         'interface-state.update','interface-mtu.update','machine.create',
                         'machine.delete','machine.start','machine.shutdown','machine.stop',
-                        'machine.pause','machine.resume')
+                        'machine.pause','machine.resume','container.create','container.start',
+                        'container.shutdown','container.force-stop')
       AND ((operation IN ('pool.create','switch.create','pool.delete','switch.delete',
                           'machine.create','machine.delete','machine.start','machine.shutdown',
-                          'machine.stop','machine.pause','machine.resume')
-            AND target ~ '^[a-z][a-z0-9-]{0,9}$')
+                          'machine.stop','machine.pause','machine.resume','container.create',
+                          'container.start','container.shutdown','container.force-stop')
+            AND target ~ '^[a-z][a-z0-9-]{0,62}$')
         OR (operation IN ('interface-state.update','interface-mtu.update')
             AND target ~ '^[A-Za-z0-9_.-]{1,15}$' AND target <> 'lo'))
       AND result IN ('requested','created','conflict','failed','deleted','updated','unknown')
