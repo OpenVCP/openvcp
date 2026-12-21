@@ -118,6 +118,22 @@ func (c *Collector) Collect() error {
 			Disk:    map[string]DiskState{},
 			Network: map[string]NetworkState{},
 		}
+		command := "machine-info"
+		if instance.Type == "container" {
+			command = "container-info"
+		}
+		if info, err := c.command(command, instance.Name); err == nil {
+			var details map[string]any
+			if json.Unmarshal(info, &details) == nil {
+				state := c.instanceState[instance.Name]
+				state.Memory.Total = uintValue(details["memory_mib"]) * 1024 * 1024
+				if disk := uintValue(details["disk_mib"]); disk > 0 {
+					state.Disk["root"] = DiskState{Total: disk * 1024 * 1024}
+				}
+			}
+		} else {
+			failed = true
+		}
 	}
 	if data, err := c.inventory("pools"); err == nil {
 		c.storagePools = nil

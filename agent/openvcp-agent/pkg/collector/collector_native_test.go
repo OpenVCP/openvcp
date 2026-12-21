@@ -14,6 +14,8 @@ case "$1" in
 metrics-json) printf '%s\n' '{"memoryTotalBytes":4096,"memoryUsedBytes":1024,"load1":0.5}' ;;
 machines) printf '%s\n' '{"data":[{"name":"vm-a","status":"STOPPED"}]}' ;;
 containers) printf '%s\n' '{"data":[{"name":"ct-a","status":"RUNNING"}]}' ;;
+machine-info) printf '%s\n' '{"name":"vm-a","memory_mib":256,"disk_mib":64}' ;;
+container-info) printf '%s\n' '{"name":"ct-a"}' ;;
 pools) printf '%s\n' '{"data":[{"name":"local","driver":"dir"}]}' ;;
 pool-resources) printf '%s\n' '{"totalBytes":10000,"usedBytes":2500}' ;;
 volumes) printf '%s\n' '{"data":[{"name":"root","sizeBytes":512}]}' ;;
@@ -38,6 +40,12 @@ esac
 	}
 	if got := c.SnapshotResources().Memory.Used; got != 1024 {
 		t.Fatalf("memory used = %d, want 1024", got)
+	}
+	if got := c.SnapshotStates()["vm-a"].Memory.Total; got != 256*1024*1024 {
+		t.Fatalf("machine memory limit = %d, want %d", got, 256*1024*1024)
+	}
+	if got := c.SnapshotStates()["vm-a"].Disk["root"].Total; got != 64*1024*1024 {
+		t.Fatalf("machine disk limit = %d, want %d", got, 64*1024*1024)
 	}
 	if got := c.SnapshotPoolUsage()["local"]; got != 2500 {
 		t.Fatalf("pool usage = %d, want 2500", got)
