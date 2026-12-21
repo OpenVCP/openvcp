@@ -20,6 +20,10 @@ on:
 permissions:
   contents: read
 
+env:
+  OVSH_REPOSITORY: https://github.com/OpenVCP/ovsh.git
+  OVSH_REVISION: a7c458e39708513ce637c0e340ec5bbe82bd5b1d
+
 jobs:
   native:
     runs-on: ubuntu-latest
@@ -99,7 +103,9 @@ jobs:
 
       - name: Build OVSH installer TUI
         run: |
-          git clone --depth 1 https://github.com/OpenVCP/ovsh.git /tmp/ovsh
+          git clone "$OVSH_REPOSITORY" /tmp/ovsh
+          git -C /tmp/ovsh checkout --detach "$OVSH_REVISION"
+          test "$(git -C /tmp/ovsh rev-parse HEAD)" = "$OVSH_REVISION"
           cargo build --locked --release --manifest-path /tmp/ovsh/Cargo.toml -p ovsh-installer
           cargo build --locked --release --manifest-path /tmp/ovsh/Cargo.toml -p ovsh
           install -m755 /tmp/ovsh/target/release/ovsh-installer /tmp/ovsh-installer
