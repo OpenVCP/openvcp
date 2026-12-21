@@ -268,7 +268,12 @@ pub fn inventory(kind: &str) -> io::Result<Value> {
     match kind {
         "pools" => {
             for name in names(Path::new(POOLS))? {
-                data.push(json!({"id":name,"name":name,"driver":"dir","type":"local","status":"created","source":format!("{POOLS}/{name}"),"capabilities":{"snapshot":false,"clone":false,"resize":false,"shared":false,"thin":false,"migration":false,"backup":false,"encryption":false}}))
+                let meta_path = Path::new(POOLS).join(&name).join("openvcp-meta.json");
+                let metadata: Value = fs::read(&meta_path)
+                    .ok()
+                    .and_then(|raw| serde_json::from_slice(&raw).ok())
+                    .unwrap_or_else(|| json!({}));
+                data.push(json!({"id":name,"name":name,"driver":"dir","type":"local","status":"created","source":format!("{POOLS}/{name}"),"description":metadata["description"].as_str().unwrap_or(""),"cluster":metadata["cluster"].as_str(),"zone":metadata["zone"].as_str(),"capabilities":{"snapshot":false,"clone":false,"resize":false,"shared":false,"thin":false,"migration":false,"backup":false,"encryption":false}}))
             }
         }
         "routes" => {
