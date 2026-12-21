@@ -133,7 +133,8 @@ jobs:
       - name: Stage native programs
         run: |
           mkdir -p /tmp/openvcp-bin
-          cp /tmp/openvcp-bootstrap /tmp/session-probe /tmp/ovc /tmp/ovsh-program /tmp/ovsh-installer /tmp/openvcp-agent-native /tmp/openvcp-manager target/debug/openvcp-engine /tmp/openvcp-bin/
+          cp /tmp/openvcp-bootstrap /tmp/session-probe /tmp/ovc /tmp/ovsh-installer /tmp/openvcp-agent-native /tmp/openvcp-manager target/debug/openvcp-engine /tmp/openvcp-bin/
+          cp /tmp/ovsh-program /tmp/openvcp-bin/ovsh
           strip /tmp/openvcp-bin/*
       - uses: actions/upload-artifact@v4
         with:
@@ -217,7 +218,7 @@ jobs:
           else
             touch stage/kernel/reference
           fi
-          cp -r os/alpine/openrc os/alpine/standalone/* tests/alpine/init-test stage/
+          cp -r os/alpine/branding os/alpine/openrc os/alpine/standalone/* tests/alpine/init-test stage/
           migrate=migrations
           cat "$migrate"/V1__*.sql "$migrate"/V4__*.sql "$migrate"/V5__*.sql "$migrate"/V8__*.sql "$migrate"/V10__*.sql "$migrate"/V23__*.sql "$migrate"/V24__*.sql os/alpine/standalone/manager-role.sql > stage/schema.sql
           docker build --output type=local,dest=out stage

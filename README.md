@@ -4,7 +4,7 @@ Open Virtual Compute Platform is a Brazilian open source appliance ecosystem for
 
 Every appliance is based on Alpine Linux x86_64 and uses the native `ovc` command line. The platform is designed to run without a mandatory central controller, without Corosync and without systemd.
 
-![OpenVCP](openvcp-banner.png)
+![OpenVCP](img/openvcp-banner.png)
 
 ## Ecosystem
 
@@ -144,6 +144,30 @@ All appliances use the same base principles:
 - OpenTelemetry, Prometheus and VictoriaMetrics integration
 - Signed artifacts and reproducible builds
 
+## Complete technology stack
+
+| Layer | OpenVCP implementation |
+| --- | --- |
+| Base operating system | Alpine Linux x86_64, musl libc, OpenRC and APK |
+| Kernel and boot | Linux LTS profile, UEFI, GRUB, initramfs and signed boot assets |
+| Virtual machines | KVM, QEMU, QMP and VirtIO |
+| System containers | liblxc, Linux namespaces, user namespaces and cgroups v2 |
+| Data plane | Rust Engine for VMM, LXC, storage, network and security operations |
+| Control plane | Go Manager, API, scheduler, reconciliation, inventory and RBAC |
+| Host agent | Go native agent with procfs, sysfs, cgroups, netlink and QMP metrics |
+| Storage | Directory Storage first, followed by capability based SDS drivers |
+| Network | Linux bridge, veth, TAP, VLAN, netlink, nftables, IPAM, NAT, DHCP and DNS |
+| API contracts | REST, OpenAPI, gRPC and Protobuf |
+| Security | TLS 1.3, mTLS, signed tokens, RBAC, audit and least privilege |
+| Persistence | PostgreSQL migrations and durable task and event records |
+| Web console | React, TypeScript, Ant Design and Mineral Iris design tokens |
+| Native administration | `ovc` inside the appliance and OVSH for the administrative shell |
+| Observability | OpenTelemetry, Prometheus, VictoriaMetrics, Grafana, structured logs and audit |
+| Delivery | GitHub Actions, Alpine validation, SBOM, checksums and signed artifacts |
+
+Only capabilities with real backend support and reproducible tests may be
+shown as available by the UI, OVC or API.
+
 ## OVC command line
 
 `ovc` is the native command line of the appliance ecosystem. It is intended to run inside OpenVCP, OpenVNP, OpenCCP and OpenDPP appliances.
@@ -168,7 +192,7 @@ The command line is not a general purpose Windows client. It is an internal nati
 
 ## Architecture
 
-![OpenVCP architecture](arq-openvcp.png)
+![OpenVCP architecture](img/arq-openvcp.png)
 
 ```text
 OVC, Web Console and integrations
