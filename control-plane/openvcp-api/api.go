@@ -175,6 +175,7 @@ func WithFabric(auth Auth, inventory Inventory, nodes Nodes, disks DiskReader, f
 	protected("GET /api/v1/instances", fabric.instanceList())
 	protected("GET /api/v1/instances/{name}", fabric.instanceInfo())
 	protected("POST /api/v1/instances", fabric.instanceCreate())
+	protected("PUT /api/v1/instances/{name}", fabric.instanceUpdate())
 	protected("POST /api/v1/instances/{name}/{action}", fabric.machineAction())
 	protected("POST /api/v1/instances/{name}/delete", fabric.machineDelete())
 	protected("POST /api/v1/instances/{name}/clone", fabric.machineClone())

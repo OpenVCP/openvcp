@@ -201,6 +201,11 @@ func localInstanceCreate(parent context.Context, spec api.InstanceSpec) error {
 	return localMachineCreate(parent, spec.MachineSpec)
 }
 
+func localInstanceUpdate(parent context.Context, name string, cpus, memory uint64) error {
+	_, err := localEngineCommand(parent, "machine", "update", name, strconv.FormatUint(cpus, 10), strconv.FormatUint(memory, 10))
+	return err
+}
+
 func localImages(parent context.Context, imageType string) (json.RawMessage, error) {
 	if imageType == "" {
 		return localEngineCommand(parent, "images")

@@ -378,6 +378,21 @@ pub(crate) fn info(raw: &str) -> io::Result<serde_json::Value> {
     )
 }
 
+fn update_manifest(path: &Path, spec: &Spec<'_>) -> io::Result<()> {
+    let tmp = path.with_extension("json.tmp");
+    let mut file = OpenOptions::new()
+        .write(true)
+        .create_new(true)
+        .mode(0o600)
+        .open(&tmp)?;
+    let record = json!({"image":spec.image.0,"cpus":spec.cpus,"memory_mib":spec.memory,"disk_mib":spec.disk_mib});
+    if let Err(error) = writeln!(file, "{record}").and_then(|_| file.sync_all()) {
+        let _ = fs::remove_file(&tmp);
+        return Err(error);
+    }
+    fs::rename(tmp, path)
+}
+
 pub(crate) fn manage(args: &[String]) -> io::Result<()> {
     let [op, raw, rest @ ..] = args else {
         return Err(invalid());
@@ -411,6 +426,22 @@ pub(crate) fn manage(args: &[String]) -> io::Result<()> {
         })?;
         spec.validate_image(Path::new(IMAGES))?;
         return spec.save(&path);
+    }
+    if let ("update", [cpus, memory]) = (op.as_str(), rest) {
+        if state(&name)? != "stopped" {
+            return Err(io::Error::new(
+                io::ErrorKind::WouldBlock,
+                "machine must be stopped",
+            ));
+        }
+        let current: serde_json::Value = serde_json::from_reader(File::open(&path)?)?;
+        let spec = Spec::new(
+            current["image"].as_str().ok_or_else(invalid)?,
+            cpus.parse().map_err(|_| invalid())?,
+            memory.parse().map_err(|_| invalid())?,
+        )?
+        .with_disk(current.get("disk_mib").and_then(serde_json::Value::as_u64))?;
+        return update_manifest(&path, &spec);
     }
     if !rest.is_empty() || !fs::symlink_metadata(&path)?.is_file() {
         return Err(invalid());

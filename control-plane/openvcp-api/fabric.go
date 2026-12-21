@@ -52,6 +52,7 @@ type Fabric struct {
 	Instances              func(context.Context, string) (json.RawMessage, error)
 	Instance               func(context.Context, string) (json.RawMessage, error)
 	InstanceCreate         func(context.Context, InstanceSpec) error
+	InstanceUpdate         func(context.Context, string, uint64, uint64) error
 	Images                 func(context.Context, string) (json.RawMessage, error)
 	Firewall               func(context.Context) (json.RawMessage, error)
 	Mounts                 func(context.Context) (json.RawMessage, error)

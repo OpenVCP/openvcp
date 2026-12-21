@@ -379,6 +379,21 @@ paths:
         '401': {description: Sessão inválida}
         '403': {description: Requer ADMIN}
         '503': {description: Engine indisponível}
+    put:
+      operationId: updateNativeInstanceResources
+      description: Atualiza vCPU e memória de uma VM parada; demais configurações Incus não são aceitas.
+      security: [{bearer: []}]
+      parameters:
+        - {name: name, in: path, required: true, schema: {type: string, pattern: '^[a-z][a-z0-9-]{0,62}$'}}
+      requestBody:
+        required: true
+        content: {application/json: {schema: {type: object, required: [cpus, memory_mib, confirm], properties: {cpus: {type: integer, minimum: 1, maximum: 16}, memory_mib: {type: integer, minimum: 256, maximum: 32768}, confirm: {type: boolean, const: true}}}}}
+      responses:
+        '200': {description: Recursos atualizados}
+        '400': {description: Entrada inválida}
+        '401': {description: Sessão inválida}
+        '403': {description: Requer ADMIN}
+        '503': {description: VM em execução ou Engine indisponível}
   /api/v1/instances/{name}/{action}:
     post:
       operationId: legacyInstanceLifecycle

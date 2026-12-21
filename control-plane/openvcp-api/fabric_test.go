@@ -308,6 +308,31 @@ func TestLegacyInstanceLifecycleAliases(t *testing.T) {
 	}
 }
 
+func TestNativeInstanceUpdateContract(t *testing.T) {
+	f := new(fixture)
+	var got struct {
+		name         string
+		cpus, memory uint64
+	}
+	handler := WithFabric(f, f, nil, nil, Fabric{
+		InstanceUpdate: func(_ context.Context, name string, cpus, memory uint64) error {
+			got = struct {
+				name         string
+				cpus, memory uint64
+			}{name, cpus, memory}
+			return nil
+		},
+		Audit: func(context.Context, Scope, string, string, string) error { return nil },
+	})
+	req := httptest.NewRequest("PUT", "/api/v1/instances/vm-1", strings.NewReader(`{"cpus":4,"memory_mib":1024,"confirm":true}`))
+	req.Header.Set("Authorization", "Bearer valid")
+	w := httptest.NewRecorder()
+	handler.ServeHTTP(w, req)
+	if w.Code != 200 || got.name != "vm-1" || got.cpus != 4 || got.memory != 1024 {
+		t.Fatal(w.Code, w.Body.String(), got)
+	}
+}
+
 func TestStorageCapabilitiesContract(t *testing.T) {
 	f := new(fixture)
 	handler := WithFabric(f, f, nil, nil, Fabric{StorageCapabilities: func(context.Context) (json.RawMessage, error) {

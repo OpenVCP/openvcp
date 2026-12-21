@@ -44,6 +44,12 @@
   state, encaminhando ações de VMs ao VMM Rust e exigindo confirmação/auditoria
   nas mutações. Rename e update avançado permanecem bloqueados.
 
+- O Engine Rust passou a atualizar atomicamente o manifest de uma VM parada,
+  preservando imagem e disco e aceitando apenas vCPU/memória dentro dos limites
+  nativos. O Manager Go expõe `PUT /api/v1/instances/{name}` com confirmação,
+  auditoria e teste de contrato; configurações Incus avançadas continuam
+  recusadas.
+
 - `VolumeController.java` foi removido do legado versionado neste lote. A
   implementação Rust/Go nativa passou a ser a fonte do contrato de volumes;
   `StoragePoolController.java` permanece por ainda conter NFS e metadados de
