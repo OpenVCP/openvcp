@@ -143,6 +143,19 @@ pub fn pool_update(name: &str, description: &str) -> io::Result<Value> {
     fs::rename(tmp, metadata)?;
     Ok(json!({"name":name,"description":description,"status":"updated"}))
 }
+pub fn pool_create(name: &str, driver: &str, description: &str) -> io::Result<Value> {
+    if driver != "dir" || !valid(name) || description.len() > 500 || description.contains('\n') {
+        return Err(invalid());
+    }
+    create_pool(Path::new(POOLS), name)?;
+    let root = Path::new(POOLS).join(name);
+    fs::write(
+        root.join("openvcp-meta.json"),
+        serde_json::to_vec(&json!({"description":description,"driver":"dir"}))
+            .map_err(|_| invalid())?,
+    )?;
+    Ok(json!({"name":name,"driver":"dir","description":description,"status":"created"}))
+}
 fn bridge(name: &str) -> io::Result<()> {
     if !valid(name) {
         return Err(invalid());

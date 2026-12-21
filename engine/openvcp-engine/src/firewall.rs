@@ -114,6 +114,44 @@ fn render(name: &str, value: &Value) -> io::Result<String> {
     script.push_str(" }\n}\n");
     Ok(script)
 }
+fn render_all(state: &Value) -> io::Result<String> {
+    let mut script = String::from("table inet openvcp {\n chain forward { type filter hook forward priority filter; policy accept;\n");
+    let Some(map) = state.as_object() else {
+        return Err(io::Error::new(
+            io::ErrorKind::InvalidData,
+            "invalid firewall state",
+        ));
+    };
+    for (name, value) in map {
+        if name.starts_with('_') {
+            continue;
+        }
+        if value
+            .get("enabled")
+            .and_then(Value::as_bool)
+            .unwrap_or(true)
+        {
+            script.push_str(&format!(
+                " iifname \\\"{name}\\\" jump fw_{name}\n oifname \\\"{name}\\\" jump fw_{name}\n"
+            ));
+        }
+    }
+    script.push_str(" }\n");
+    for (name, value) in map {
+        if name.starts_with('_') {
+            continue;
+        }
+        let rendered = render(name, value)?;
+        let marker = format!(" chain fw_{name} {{");
+        if let Some(start) = rendered.find(&marker) {
+            let end = rendered.rfind("\n}\n").unwrap_or(rendered.len());
+            script.push_str(&rendered[start..end]);
+            script.push('\n');
+        }
+    }
+    script.push_str("}\n");
+    Ok(script)
+}
 fn apply_ruleset(script: &str) -> io::Result<()> {
     let binary = ["/usr/sbin/nft", "/sbin/nft", "/usr/bin/nft"]
         .into_iter()
@@ -177,13 +215,12 @@ pub fn apply(name: &str, value: Value) -> io::Result<Value> {
             "invalid network name",
         ));
     }
-    let script = render(name, &value)?;
-    apply_ruleset(&script)?;
     let mut state = read_state()?;
     state
         .as_object_mut()
         .ok_or_else(|| io::Error::new(io::ErrorKind::InvalidData, "invalid firewall state"))?
         .insert(name.to_owned(), value);
+    apply_ruleset(&render_all(&state)?)?;
     fs::create_dir_all(Path::new(STATE).parent().unwrap())?;
     let tmp = format!("{}.tmp", STATE);
     fs::write(
@@ -205,7 +242,7 @@ pub fn remove(name: &str) -> io::Result<Value> {
     if let Some(map) = state.as_object_mut() {
         map.remove(name);
     }
-    apply_ruleset("table inet openvcp { chain forward { type filter hook forward priority filter; policy accept; } }\n")?;
+    apply_ruleset(&render_all(&state)?)?;
     fs::write(
         STATE,
         serde_json::to_vec_pretty(&state)

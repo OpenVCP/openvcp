@@ -392,6 +392,21 @@ fn main() -> ExitCode {
             };
         }
     }
+    if let [cmd, name, driver, description] = args.as_slice() {
+        if cmd == "pool-create" {
+            return match fabric::pool_create(
+                name.to_str().unwrap_or_default(),
+                driver.to_str().unwrap_or_default(),
+                description.to_str().unwrap_or_default(),
+            ) {
+                Ok(data) => {
+                    println!("{data}");
+                    ExitCode::SUCCESS
+                }
+                Err(_) => ExitCode::FAILURE,
+            };
+        }
+    }
     if args == ["mounts"] {
         return match mounts::inventory() {
             Ok(data) => {

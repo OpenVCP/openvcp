@@ -75,6 +75,7 @@ type Fabric struct {
 	Ceph                   func(context.Context, string) (json.RawMessage, error)
 	Zfs                    func(context.Context, string) (json.RawMessage, error)
 	PoolUpdate             func(context.Context, string, string) (json.RawMessage, error)
+	PoolCreate             func(context.Context, string, string, string) error
 	Create                 func(context.Context, string, string) string
 	Delete                 func(context.Context, string, string) string
 	Update                 func(context.Context, string, string, string) string
@@ -662,9 +663,10 @@ func (f Fabric) create(kind string) func(http.ResponseWriter, *http.Request, Sco
 			return
 		}
 		var req struct {
-			Name    string `json:"name"`
-			Driver  string `json:"driver"`
-			Confirm bool   `json:"confirm"`
+			Name        string `json:"name"`
+			Driver      string `json:"driver"`
+			Description string `json:"description"`
+			Confirm     bool   `json:"confirm"`
 		}
 		d := json.NewDecoder(http.MaxBytesReader(w, r.Body, 1024))
 		d.DisallowUnknownFields()
@@ -678,7 +680,14 @@ func (f Fabric) create(kind string) func(http.ResponseWriter, *http.Request, Sco
 			unavailable(w)
 			return
 		}
-		result := f.Create(r.Context(), kind, req.Name)
+		result := "created"
+		if kind == "pool" && f.PoolCreate != nil {
+			if err := f.PoolCreate(r.Context(), req.Name, req.Driver, req.Description); err != nil {
+				result = "failed"
+			}
+		} else {
+			result = f.Create(r.Context(), kind, req.Name)
+		}
 		code := http.StatusServiceUnavailable
 		switch result {
 		case "created":

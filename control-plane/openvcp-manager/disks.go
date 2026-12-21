@@ -41,6 +41,10 @@ func localStorageCapabilities(parent context.Context) (json.RawMessage, error) {
 func localPoolUpdate(parent context.Context, name, description string) (json.RawMessage, error) {
 	return localEngineCommand(parent, "pool-update", name, description)
 }
+func localPoolCreate(parent context.Context, name, driver, description string) error {
+	_, err := localEngineCommand(parent, "pool-create", name, driver, description)
+	return err
+}
 
 func localVolumes(parent context.Context, pool string) (json.RawMessage, error) {
 	return localEngineCommand(parent, "volumes", pool)
