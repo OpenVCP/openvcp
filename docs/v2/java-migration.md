@@ -113,3 +113,6 @@ Loopback é recusado. O papel SQL aceita apenas os alvos e resultados previstos.
 - `KubernetesClusterController.java` foi removido: Kubernetes as a Service é
   responsabilidade do OpenCCP, enquanto o OpenVCP permanece focado em LXC,
   KVM/QEMU e infraestrutura do cluster.
+- `BackupController.java` e `ObservabilityController.java` foram removidos do
+  OpenVCP principal. Backup e observabilidade possuem appliances próprios,
+  com APIs e ciclos de vida independentes.
