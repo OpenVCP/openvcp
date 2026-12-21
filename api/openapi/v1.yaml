@@ -77,6 +77,19 @@ paths:
                   message: {type: string}
         '403': {description: Permissão insuficiente}
         '503': {description: Inventário ou autenticação indisponível}
+    post:
+      operationId: registerHost
+      security: [{bearer: []}]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/HostRegistration'}
+      responses:
+        '201': {description: Host registrado}
+        '400': {description: Dados inválidos}
+        '403': {description: Permissão insuficiente}
+        '409': {description: Host já registrado}
   /api/v1/hosts/{name}:
     get:
       operationId: getHost
@@ -98,6 +111,46 @@ paths:
         '403': {description: Permissão insuficiente}
         '404': {description: Host não encontrado}
         '503': {description: Inventário ou autenticação indisponível}
+    put:
+      operationId: updateHost
+      security: [{bearer: []}]
+      parameters:
+        - name: name
+          in: path
+          required: true
+          schema: {type: string}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/HostRegistration'}
+      responses:
+        '200': {description: Host atualizado}
+        '400': {description: Dados inválidos}
+        '403': {description: Permissão insuficiente}
+        '404': {description: Host não encontrado}
+    delete:
+      operationId: deleteHost
+      security: [{bearer: []}]
+      parameters:
+        - name: name
+          in: path
+          required: true
+          schema: {type: string}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [confirm]
+              properties:
+                confirm: {type: boolean, const: true}
+      responses:
+        '200': {description: Host removido}
+        '400': {description: Confirmação ausente}
+        '403': {description: Permissão insuficiente}
+        '404': {description: Host não encontrado}
   /api/v1/tasks:
     get:
       operationId: listTasks
@@ -1535,6 +1588,19 @@ components:
         kernel: {type: string}
         registeredAt: {type: string}
         live: {type: boolean}
+    HostRegistration:
+      type: object
+      additionalProperties: false
+      required: [name]
+      properties:
+        name: {type: string, minLength: 1, maxLength: 128}
+        ip: {type: string, maxLength: 64}
+        port: {type: integer, minimum: 1, maximum: 65535, default: 8445}
+        zone: {type: string, maxLength: 128}
+        description: {type: string, maxLength: 500}
+        sshUser: {type: string, maxLength: 64}
+        authType: {type: string, enum: [ssh-key, password, mtls]}
+        authSecret: {type: string, format: password, maxLength: 4000}
     Task:
       type: object
       properties:

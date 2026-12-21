@@ -133,6 +133,50 @@ func TestHostRuntimeEnrichment(t *testing.T) {
 	}
 }
 
+type hostMutationFixture struct {
+	fixture
+	registered bool
+}
+
+func (f *hostMutationFixture) RegisterHost(_ context.Context, _ Scope, req HostRegistration) (Host, error) {
+	f.registered = true
+	return Host{Name: req.Name, Status: "registered", Port: req.Port}, nil
+}
+func (f *hostMutationFixture) UpdateHost(_ context.Context, _ Scope, name string, _ HostRegistration) (Host, error) {
+	if !f.registered {
+		return Host{}, errors.New("missing host")
+	}
+	return Host{Name: name, Status: "registered"}, nil
+}
+func (f *hostMutationFixture) DeleteHost(_ context.Context, _ Scope, _ string) error {
+	if !f.registered {
+		return errors.New("missing host")
+	}
+	f.registered = false
+	return nil
+}
+
+func TestHostMutationCompatibility(t *testing.T) {
+	f := &hostMutationFixture{}
+	h := New(f, f)
+	request := func(method, path, body string) *httptest.ResponseRecorder {
+		w := httptest.NewRecorder()
+		r := httptest.NewRequest(method, path, strings.NewReader(body))
+		r.Header.Set("Authorization", "Bearer valid")
+		h.ServeHTTP(w, r)
+		return w
+	}
+	if w := request(http.MethodPost, "/api/v1/hosts", `{"name":"compute-01","ip":"192.0.2.10"}`); w.Code != 201 {
+		t.Fatalf("register: %d %s", w.Code, w.Body.String())
+	}
+	if w := request(http.MethodPut, "/api/v1/hosts/compute-01", `{"zone":"lab"}`); w.Code != 200 {
+		t.Fatalf("update: %d %s", w.Code, w.Body.String())
+	}
+	if w := request(http.MethodDelete, "/api/v1/hosts/compute-01", `{"confirm":true}`); w.Code != 200 {
+		t.Fatalf("delete: %d %s", w.Code, w.Body.String())
+	}
+}
+
 func (f *fixture) ListHistory(_ context.Context, s Scope, resource History, limit int) ([]map[string]any, error) {
 	f.calls++
 	if !s.PlatformAdmin {

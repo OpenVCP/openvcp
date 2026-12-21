@@ -89,6 +89,22 @@ func enrichHostRuntime(ctx context.Context, h Host, runtime func(context.Context
 	return h
 }
 
+func validateHostRegistration(req HostRegistration, requiredName bool) error {
+	if requiredName && !hostName.MatchString(req.Name) {
+		return errors.New("invalid host name")
+	}
+	if req.Port != 0 && (req.Port < 1 || req.Port > 65535) {
+		return errors.New("invalid host port")
+	}
+	if req.AuthType != "" && req.AuthType != "ssh-key" && req.AuthType != "password" && req.AuthType != "mtls" {
+		return errors.New("invalid host auth type")
+	}
+	if len(req.IP) > 64 || len(req.Zone) > 128 || len(req.Description) > 500 || len(req.SSHUser) > 64 || len(req.AuthSecret) > 4000 {
+		return errors.New("host field exceeds its limit")
+	}
+	return nil
+}
+
 // Auth verifies credentials and resolves the subject and scope from a signed
 // token. AuthorizePlatform must enforce host read permission before any lookup.
 type Auth interface {
@@ -111,6 +127,23 @@ type Inventory interface {
 	TaskStatistics(context.Context, Scope) (map[string]any, error)
 	ListHistory(context.Context, Scope, History, int) ([]map[string]any, error)
 	ListHosts(context.Context, Scope) ([]Host, error)
+}
+
+type HostRegistration struct {
+	Name        string `json:"name"`
+	IP          string `json:"ip"`
+	Port        int    `json:"port"`
+	Zone        string `json:"zone"`
+	Description string `json:"description"`
+	SSHUser     string `json:"sshUser"`
+	AuthType    string `json:"authType"`
+	AuthSecret  string `json:"authSecret"`
+}
+
+type HostManager interface {
+	RegisterHost(context.Context, Scope, HostRegistration) (Host, error)
+	UpdateHost(context.Context, Scope, string, HostRegistration) (Host, error)
+	DeleteHost(context.Context, Scope, string) error
 }
 
 type Nodes interface{ Snapshot() []scheduler.Status }
@@ -281,6 +314,101 @@ func WithFabric(auth Auth, inventory Inventory, nodes Nodes, disks DiskReader, f
 			}
 		}
 		reply(w, 404, map[string]string{"detail": "host not found"})
+	})
+	protected("POST /api/v1/hosts", func(w http.ResponseWriter, r *http.Request, scope Scope) {
+		manager, ok := inventory.(HostManager)
+		if !ok {
+			unavailable(w)
+			return
+		}
+		var req HostRegistration
+		dec := json.NewDecoder(http.MaxBytesReader(w, r.Body, 8192))
+		dec.DisallowUnknownFields()
+		if dec.Decode(&req) != nil || dec.Decode(new(any)) != io.EOF {
+			reply(w, 400, map[string]string{"detail": "invalid host registration"})
+			return
+		}
+		if err := validateHostRegistration(req, true); err != nil {
+			reply(w, 400, map[string]string{"detail": err.Error()})
+			return
+		}
+		if req.Port == 0 {
+			req.Port = 8445
+		}
+		host, err := manager.RegisterHost(r.Context(), scope, req)
+		if errors.Is(err, ErrForbidden) {
+			reply(w, 403, map[string]string{"detail": "permission denied"})
+			return
+		}
+		if err != nil {
+			reply(w, 409, map[string]string{"detail": "host registration failed"})
+			return
+		}
+		reply(w, 201, hostView{ID: host.Name, Host: host})
+	})
+	protected("PUT /api/v1/hosts/{name}", func(w http.ResponseWriter, r *http.Request, scope Scope) {
+		manager, ok := inventory.(HostManager)
+		if !ok {
+			unavailable(w)
+			return
+		}
+		name := strings.TrimSpace(r.PathValue("name"))
+		if name == "" {
+			reply(w, 400, map[string]string{"detail": "host name is required"})
+			return
+		}
+		var req HostRegistration
+		dec := json.NewDecoder(http.MaxBytesReader(w, r.Body, 8192))
+		dec.DisallowUnknownFields()
+		if dec.Decode(&req) != nil || dec.Decode(new(any)) != io.EOF {
+			reply(w, 400, map[string]string{"detail": "invalid host update"})
+			return
+		}
+		if err := validateHostRegistration(req, false); err != nil {
+			reply(w, 400, map[string]string{"detail": err.Error()})
+			return
+		}
+		host, err := manager.UpdateHost(r.Context(), scope, name, req)
+		if errors.Is(err, ErrForbidden) {
+			reply(w, 403, map[string]string{"detail": "permission denied"})
+			return
+		}
+		if errors.Is(err, context.Canceled) {
+			reply(w, 404, map[string]string{"detail": "host not found"})
+			return
+		}
+		if err != nil {
+			reply(w, 404, map[string]string{"detail": "host not found"})
+			return
+		}
+		reply(w, 200, hostView{ID: host.Name, Host: host})
+	})
+	protected("DELETE /api/v1/hosts/{name}", func(w http.ResponseWriter, r *http.Request, scope Scope) {
+		manager, ok := inventory.(HostManager)
+		if !ok {
+			unavailable(w)
+			return
+		}
+		name := strings.TrimSpace(r.PathValue("name"))
+		var req struct {
+			Confirm bool `json:"confirm"`
+		}
+		dec := json.NewDecoder(http.MaxBytesReader(w, r.Body, 1024))
+		dec.DisallowUnknownFields()
+		if name == "" || dec.Decode(&req) != nil || dec.Decode(new(any)) != io.EOF || !req.Confirm {
+			reply(w, 400, map[string]string{"detail": "host deletion requires {\"confirm\": true}"})
+			return
+		}
+		err := manager.DeleteHost(r.Context(), scope, name)
+		if errors.Is(err, ErrForbidden) {
+			reply(w, 403, map[string]string{"detail": "permission denied"})
+			return
+		}
+		if err != nil {
+			reply(w, 404, map[string]string{"detail": "host not found"})
+			return
+		}
+		reply(w, 200, map[string]string{"message": "Host unregistered"})
 	})
 	for resource, defaultLimit := range map[History]int{Tasks: 50, Events: 100, Audit: 100} {
 		protected("GET /api/v1/"+string(resource), func(w http.ResponseWriter, r *http.Request, scope Scope) {

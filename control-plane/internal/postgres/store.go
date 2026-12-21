@@ -58,6 +58,75 @@ func (s Store) ListHosts(ctx context.Context, scope api.Scope) ([]api.Host, erro
 	return out, rows.Err()
 }
 
+func (s Store) RegisterHost(ctx context.Context, scope api.Scope, req api.HostRegistration) (api.Host, error) {
+	if !scope.PlatformAdmin || scope.Subject == "" {
+		return api.Host{}, api.ErrForbidden
+	}
+	_, err := s.Pool.Exec(ctx, `
+ INSERT INTO host(name,management_ip,port,zone,description,ssh_username,auth_type,auth_secret,status)
+ VALUES($1,$2,$3,COALESCE(NULLIF($4,''),'default'),$5,COALESCE(NULLIF($6,''),'root'),COALESCE(NULLIF($7,''),'mtls'),$8,'registered')`,
+		req.Name, req.IP, req.Port, req.Zone, req.Description, req.SSHUser, req.AuthType, req.AuthSecret)
+	if err != nil {
+		return api.Host{}, err
+	}
+	hosts, err := s.ListHosts(ctx, scope)
+	if err != nil {
+		return api.Host{}, err
+	}
+	for _, host := range hosts {
+		if host.Name == req.Name {
+			return host, nil
+		}
+	}
+	return api.Host{}, pgx.ErrNoRows
+}
+
+func (s Store) UpdateHost(ctx context.Context, scope api.Scope, name string, req api.HostRegistration) (api.Host, error) {
+	if !scope.PlatformAdmin || scope.Subject == "" {
+		return api.Host{}, api.ErrForbidden
+	}
+	result, err := s.Pool.Exec(ctx, `
+ UPDATE host SET
+ management_ip=CASE WHEN $2='' THEN management_ip ELSE $2 END,
+ port=CASE WHEN $3=0 THEN port ELSE $3 END,
+ zone=CASE WHEN $4='' THEN zone ELSE $4 END,
+ description=CASE WHEN $5='' THEN description ELSE $5 END,
+ ssh_username=CASE WHEN $6='' THEN ssh_username ELSE $6 END,
+ auth_type=CASE WHEN $7='' THEN auth_type ELSE $7 END,
+ auth_secret=CASE WHEN $8='' THEN auth_secret ELSE $8 END
+ WHERE name=$1`, name, req.IP, req.Port, req.Zone, req.Description, req.SSHUser, req.AuthType, req.AuthSecret)
+	if err != nil {
+		return api.Host{}, err
+	}
+	if result.RowsAffected() != 1 {
+		return api.Host{}, pgx.ErrNoRows
+	}
+	hosts, err := s.ListHosts(ctx, scope)
+	if err != nil {
+		return api.Host{}, err
+	}
+	for _, host := range hosts {
+		if host.Name == name {
+			return host, nil
+		}
+	}
+	return api.Host{}, pgx.ErrNoRows
+}
+
+func (s Store) DeleteHost(ctx context.Context, scope api.Scope, name string) error {
+	if !scope.PlatformAdmin || scope.Subject == "" {
+		return api.ErrForbidden
+	}
+	result, err := s.Pool.Exec(ctx, `DELETE FROM host WHERE name=$1`, name)
+	if err != nil {
+		return err
+	}
+	if result.RowsAffected() != 1 {
+		return pgx.ErrNoRows
+	}
+	return nil
+}
+
 // Select only the fields in the v1 DTOs. Table and column names never come
 // from the request. Keep the membership check inside each read snapshot.
 func (s Store) ListHistory(ctx context.Context, scope api.Scope, resource api.History, limit int) ([]map[string]any, error) {
