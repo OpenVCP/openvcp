@@ -180,6 +180,7 @@ func WithFabric(auth Auth, inventory Inventory, nodes Nodes, disks DiskReader, f
 	protected("GET /api/v1/containers/{name}", fabric.containerInfo())
 	protected("POST /api/v1/containers", fabric.containerCreate())
 	protected("POST /api/v1/containers/{name}/{action}", fabric.containerAction())
+	protected("POST /api/v1/containers/{name}/exec", fabric.containerExec())
 	protected("GET /api/v1/images", fabric.imageList())
 	protected("GET /api/v1/firewall", fabric.firewallInfo())
 	protected("GET /api/v1/mounts", fabric.mountList())

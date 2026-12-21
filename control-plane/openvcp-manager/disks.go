@@ -193,6 +193,10 @@ func localContainerAction(parent context.Context, name, action string) error {
 	return err
 }
 
+func localContainerExec(parent context.Context, name, operation string) ([]byte, error) {
+	return localEngineCommand(parent, "container-exec", name, operation)
+}
+
 func localService(parent context.Context, name, operation string) (json.RawMessage, error) {
 	return localEngineCommand(parent, "service-action", name, operation)
 }

@@ -11,6 +11,11 @@
   SDK isolado para não modificar o Proxmox. Passaram `cargo test --all-features`
   (32 testes) e `cargo clippy --all-features -- -D warnings`.
 
+- O Manager Go agora publica `POST /api/v1/containers/{name}/exec`, com
+  confirmação, escopo administrativo e auditoria dupla. O endpoint aceita
+  somente os quatro diagnósticos allowlistados e foi coberto por teste de
+  contrato HTTP.
+
 ## 2026-12-20: inventário nativo do firewall
 
 - O Engine Rust consulta nftables diretamente com `nft -j list ruleset`, usando

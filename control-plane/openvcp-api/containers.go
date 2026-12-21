@@ -119,3 +119,46 @@ func (f Fabric) containerAction() func(http.ResponseWriter, *http.Request, Scope
 		reply(w, http.StatusOK, map[string]string{"name": name, "status": result})
 	}
 }
+
+func (f Fabric) containerExec() func(http.ResponseWriter, *http.Request, Scope) {
+	return func(w http.ResponseWriter, r *http.Request, s Scope) {
+		if f.ContainerExec == nil || f.Audit == nil {
+			unavailable(w)
+			return
+		}
+		name := r.PathValue("name")
+		if !machineName.MatchString(name) {
+			reply(w, 400, map[string]string{"detail": "invalid container name"})
+			return
+		}
+		var req struct {
+			Operation string `json:"operation"`
+			Confirm   bool   `json:"confirm"`
+		}
+		dec := json.NewDecoder(http.MaxBytesReader(w, r.Body, 1024))
+		dec.DisallowUnknownFields()
+		if dec.Decode(&req) != nil || dec.Decode(new(any)) != io.EOF || !req.Confirm || (req.Operation != "hostname" && req.Operation != "id" && req.Operation != "uptime" && req.Operation != "ps") {
+			reply(w, 400, map[string]string{"detail": "allowlisted operation and confirm are required"})
+			return
+		}
+		action := "container.exec." + req.Operation
+		if err := f.Audit(r.Context(), s, action, name, "requested"); err != nil {
+			unavailable(w)
+			return
+		}
+		output, err := f.ContainerExec(r.Context(), name, req.Operation)
+		result := "success"
+		if err != nil {
+			result = "failed"
+		}
+		if auditErr := f.Audit(context.WithoutCancel(r.Context()), s, action, name, result); auditErr != nil {
+			reply(w, 503, map[string]string{"detail": "container exec audit failed"})
+			return
+		}
+		if err != nil {
+			reply(w, 503, map[string]string{"detail": "container exec failed"})
+			return
+		}
+		reply(w, http.StatusOK, map[string]string{"name": name, "operation": req.Operation, "output": string(output)})
+	}
+}

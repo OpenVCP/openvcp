@@ -160,6 +160,12 @@ func TestNativeContainerContract(t *testing.T) {
 			}
 			return nil
 		},
+		ContainerExec: func(_ context.Context, name, operation string) ([]byte, error) {
+			if name != "alpine" || operation != "hostname" {
+				t.Fatal(name, operation)
+			}
+			return []byte("alpine\n"), nil
+		},
 		Audit: func(_ context.Context, _ Scope, action, name, result string) error {
 			events = append(events, action+":"+name+":"+result)
 			return nil
@@ -187,6 +193,13 @@ func TestNativeContainerContract(t *testing.T) {
 	handler.ServeHTTP(w, action)
 	if w.Code != 200 || len(events) != 4 {
 		t.Fatal(w.Code, events)
+	}
+	exec := httptest.NewRequest("POST", "/api/v1/containers/alpine/exec", strings.NewReader(`{"operation":"hostname","confirm":true}`))
+	exec.Header.Set("Authorization", "Bearer valid")
+	w = httptest.NewRecorder()
+	handler.ServeHTTP(w, exec)
+	if w.Code != 200 || !strings.Contains(w.Body.String(), `"output":"alpine\n"`) || len(events) != 6 {
+		t.Fatal(w.Code, w.Body.String(), events)
 	}
 }
 
