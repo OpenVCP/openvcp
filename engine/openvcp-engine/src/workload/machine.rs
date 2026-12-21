@@ -253,6 +253,18 @@ pub(crate) fn manage(args: &[String]) -> io::Result<()> {
         drop(lock);
         return start(&spec, &socket, &path.with_extension("raw"));
     }
+    if op == "delete" {
+        let _ = fs::remove_file(&socket);
+        fs::remove_file(&path)?;
+        let _ = fs::remove_file(path.with_extension("raw"));
+        return Ok(());
+    }
+    if op == "clone" {
+        return Err(io::Error::new(
+            io::ErrorKind::Unsupported,
+            "clone requires an explicit target and snapshot policy",
+        ));
+    }
     qmp::control(UnixStream::connect(socket)?, op)
 }
 
