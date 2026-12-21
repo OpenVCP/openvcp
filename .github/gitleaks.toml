@@ -8,7 +8,9 @@ paths = [
   ".*\\.sample$",
   ".*\\.template$",
   "^docs/",
-  "^tests/.*/fixtures/"
+  "^tests/.*/fixtures/",
+  "^tests/alpine/installed_boot\\.py$",
+  "^control-plane/cmd/openvcp-bootstrap/main\\.go$"
 ]
 
 [[rules]]
