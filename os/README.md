@@ -47,9 +47,9 @@ O [instalador offline](installer/README.md) constrói um disco RAW novo para uma
 
 O passo a passo que acompanha a ISO está em [iso/INSTALL.md](iso/INSTALL.md). Depois do bootstrap persistente, o Nginx termina TLS na porta 443 e a console fica disponível em `https://IP_CONFIGURADO`.
 
-## ISO de diagnóstico
+## ISO de laboratório e instalação
 
-A imagem óptica `openvcp-lab-x86_64.iso` carrega o sistema em RAM e desliga após as verificações. Não contém instalador, login persistente ou mecanismo de atualização. Não grave a imagem em um disco de dados.
+A imagem óptica `openvcp-lab-x86_64.iso` apresenta no GRUB as opções de abrir o instalador TUI, executar diagnóstico de hardware ou entrar em recuperação. O modo de instalação disponível nesta imagem é LAB/PREVIEW e ainda não grava discos automaticamente. A gravação persistente validada continua sendo feita pelo fluxo de `os/installer/image.sh` até a conclusão da instalação direta pelo TUI.
 
 Para montar a ISO no Ubuntu x86_64, use os pacotes grub-pc-bin, grub-efi-amd64-bin, xorriso e mtools em um ambiente de build. Extraia o artefato de laboratório de origem confiável em `out/`. O diretório de saída deve ser novo. Os testes requerem qemu-system-x86, seabios e ovmf. Passe o caminho absoluto do firmware para incluir o boot UEFI.
 
