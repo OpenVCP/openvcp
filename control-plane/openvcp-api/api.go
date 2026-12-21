@@ -161,6 +161,23 @@ type RoleManager interface {
 	DeleteRole(context.Context, Scope, string) error
 }
 
+type Cluster struct {
+	ID          string   `json:"id"`
+	Name        string   `json:"name"`
+	Description string   `json:"description,omitempty"`
+	Zone        string   `json:"zone,omitempty"`
+	Hosts       []string `json:"hosts"`
+	Status      string   `json:"status"`
+	CreatedAt   string   `json:"createdAt,omitempty"`
+}
+
+type ClusterManager interface {
+	ListClusters(context.Context, Scope) ([]Cluster, error)
+	CreateCluster(context.Context, Scope, Cluster) (Cluster, error)
+	UpdateCluster(context.Context, Scope, string, Cluster) (Cluster, error)
+	DeleteCluster(context.Context, Scope, string) error
+}
+
 type Nodes interface{ Snapshot() []scheduler.Status }
 
 func New(auth Auth, inventory Inventory) http.Handler {
@@ -314,6 +331,96 @@ func WithFabric(auth Auth, inventory Inventory, nodes Nodes, disks DiskReader, f
 			return
 		}
 		reply(w, 200, map[string][]Role{"data": roles})
+	})
+	protected("GET /api/v1/clusters", func(w http.ResponseWriter, r *http.Request, scope Scope) {
+		manager, ok := inventory.(ClusterManager)
+		if !ok {
+			unavailable(w)
+			return
+		}
+		clusters, err := manager.ListClusters(r.Context(), scope)
+		if errors.Is(err, ErrForbidden) {
+			reply(w, 403, map[string]string{"detail": "permission denied"})
+			return
+		}
+		if err != nil {
+			unavailable(w)
+			return
+		}
+		reply(w, 200, map[string][]Cluster{"data": clusters})
+	})
+	protected("POST /api/v1/clusters", func(w http.ResponseWriter, r *http.Request, scope Scope) {
+		manager, ok := inventory.(ClusterManager)
+		if !ok {
+			unavailable(w)
+			return
+		}
+		var cluster Cluster
+		dec := json.NewDecoder(http.MaxBytesReader(w, r.Body, 8192))
+		dec.DisallowUnknownFields()
+		if dec.Decode(&cluster) != nil || dec.Decode(new(any)) != io.EOF || !hostName.MatchString(cluster.Name) || len(cluster.Description) > 500 || len(cluster.Zone) > 128 || len(cluster.Hosts) > 256 {
+			reply(w, 400, map[string]string{"detail": "invalid cluster"})
+			return
+		}
+		created, err := manager.CreateCluster(r.Context(), scope, cluster)
+		if errors.Is(err, ErrForbidden) {
+			reply(w, 403, map[string]string{"detail": "permission denied"})
+			return
+		}
+		if err != nil {
+			reply(w, 409, map[string]string{"detail": "cluster already exists"})
+			return
+		}
+		reply(w, 201, created)
+	})
+	protected("PUT /api/v1/clusters/{id}", func(w http.ResponseWriter, r *http.Request, scope Scope) {
+		manager, ok := inventory.(ClusterManager)
+		if !ok {
+			unavailable(w)
+			return
+		}
+		id := strings.TrimSpace(r.PathValue("id"))
+		if id == "" || len(id) > 64 {
+			reply(w, 400, map[string]string{"detail": "invalid cluster id"})
+			return
+		}
+		var cluster Cluster
+		dec := json.NewDecoder(http.MaxBytesReader(w, r.Body, 8192))
+		dec.DisallowUnknownFields()
+		if dec.Decode(&cluster) != nil || dec.Decode(new(any)) != io.EOF || (cluster.Name != "" && !hostName.MatchString(cluster.Name)) || len(cluster.Description) > 500 || len(cluster.Zone) > 128 || len(cluster.Hosts) > 256 {
+			reply(w, 400, map[string]string{"detail": "invalid cluster update"})
+			return
+		}
+		updated, err := manager.UpdateCluster(r.Context(), scope, id, cluster)
+		if errors.Is(err, ErrForbidden) {
+			reply(w, 403, map[string]string{"detail": "permission denied"})
+			return
+		}
+		if err != nil {
+			reply(w, 404, map[string]string{"detail": "cluster not found"})
+			return
+		}
+		reply(w, 200, updated)
+	})
+	protected("DELETE /api/v1/clusters/{id}", func(w http.ResponseWriter, r *http.Request, scope Scope) {
+		manager, ok := inventory.(ClusterManager)
+		if !ok {
+			unavailable(w)
+			return
+		}
+		id := strings.TrimSpace(r.PathValue("id"))
+		if id == "" || len(id) > 64 {
+			reply(w, 400, map[string]string{"detail": "invalid cluster id"})
+			return
+		}
+		if err := manager.DeleteCluster(r.Context(), scope, id); errors.Is(err, ErrForbidden) {
+			reply(w, 403, map[string]string{"detail": "permission denied"})
+			return
+		} else if err != nil {
+			reply(w, 404, map[string]string{"detail": "cluster not found"})
+			return
+		}
+		reply(w, 200, map[string]string{"message": "Cluster deleted"})
 	})
 	protected("POST /api/v1/roles", func(w http.ResponseWriter, r *http.Request, scope Scope) {
 		manager, ok := inventory.(RoleManager)

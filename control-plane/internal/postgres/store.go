@@ -3,6 +3,7 @@ package postgres
 
 import (
 	"context"
+	"encoding/json"
 	"errors"
 	"math"
 	"time"
@@ -165,6 +166,95 @@ func (s Store) DeleteRole(ctx context.Context, scope api.Scope, id string) error
 		return api.ErrForbidden
 	}
 	result, err := s.Pool.Exec(ctx, `DELETE FROM roles WHERE id=$1::uuid AND NOT builtin`, id)
+	if err != nil {
+		return err
+	}
+	if result.RowsAffected() != 1 {
+		return pgx.ErrNoRows
+	}
+	return nil
+}
+
+func (s Store) ListClusters(ctx context.Context, scope api.Scope) ([]api.Cluster, error) {
+	if !scope.PlatformAdmin || scope.Subject == "" {
+		return nil, api.ErrForbidden
+	}
+	rows, err := s.Pool.Query(ctx, `SELECT id::text,name,coalesce(description,''),coalesce(zone,''),hosts,status,created_at FROM cluster ORDER BY name`)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var out []api.Cluster
+	for rows.Next() {
+		var c api.Cluster
+		var hosts []byte
+		var created time.Time
+		if err := rows.Scan(&c.ID, &c.Name, &c.Description, &c.Zone, &hosts, &c.Status, &created); err != nil {
+			return nil, err
+		}
+		if err := json.Unmarshal(hosts, &c.Hosts); err != nil {
+			return nil, err
+		}
+		c.CreatedAt = created.UTC().Format(time.RFC3339Nano)
+		out = append(out, c)
+	}
+	return out, rows.Err()
+}
+
+func (s Store) CreateCluster(ctx context.Context, scope api.Scope, c api.Cluster) (api.Cluster, error) {
+	if !scope.PlatformAdmin || scope.Subject == "" {
+		return api.Cluster{}, api.ErrForbidden
+	}
+	hosts, err := json.Marshal(c.Hosts)
+	if err != nil {
+		return api.Cluster{}, err
+	}
+	if c.Status == "" {
+		c.Status = "active"
+	}
+	var out api.Cluster
+	var created time.Time
+	err = s.Pool.QueryRow(ctx, `INSERT INTO cluster(name,description,zone,hosts,status) VALUES($1,$2,$3,$4::jsonb,$5) RETURNING id::text,name,coalesce(description,''),coalesce(zone,''),hosts,status,created_at`, c.Name, c.Description, c.Zone, hosts, c.Status).Scan(&out.ID, &out.Name, &out.Description, &out.Zone, &hosts, &out.Status, &created)
+	if err != nil {
+		return api.Cluster{}, err
+	}
+	_ = json.Unmarshal(hosts, &out.Hosts)
+	out.CreatedAt = created.UTC().Format(time.RFC3339Nano)
+	return out, nil
+}
+
+func (s Store) UpdateCluster(ctx context.Context, scope api.Scope, id string, c api.Cluster) (api.Cluster, error) {
+	if !scope.PlatformAdmin || scope.Subject == "" {
+		return api.Cluster{}, api.ErrForbidden
+	}
+	hosts, err := json.Marshal(c.Hosts)
+	if err != nil {
+		return api.Cluster{}, err
+	}
+	result, err := s.Pool.Exec(ctx, `UPDATE cluster SET name=COALESCE(NULLIF($2,''),name),description=COALESCE(NULLIF($3,''),description),zone=COALESCE(NULLIF($4,''),zone),hosts=CASE WHEN $5::jsonb='[]'::jsonb THEN hosts ELSE $5::jsonb END,status=COALESCE(NULLIF($6,''),status) WHERE id=$1::uuid`, id, c.Name, c.Description, c.Zone, hosts, c.Status)
+	if err != nil || result.RowsAffected() != 1 {
+		if err != nil {
+			return api.Cluster{}, err
+		}
+		return api.Cluster{}, pgx.ErrNoRows
+	}
+	clusters, err := s.ListClusters(ctx, scope)
+	if err != nil {
+		return api.Cluster{}, err
+	}
+	for _, item := range clusters {
+		if item.ID == id {
+			return item, nil
+		}
+	}
+	return api.Cluster{}, pgx.ErrNoRows
+}
+
+func (s Store) DeleteCluster(ctx context.Context, scope api.Scope, id string) error {
+	if !scope.PlatformAdmin || scope.Subject == "" {
+		return api.ErrForbidden
+	}
+	result, err := s.Pool.Exec(ctx, `DELETE FROM cluster WHERE id=$1::uuid`, id)
 	if err != nil {
 		return err
 	}

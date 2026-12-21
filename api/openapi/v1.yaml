@@ -118,6 +118,28 @@ paths:
         '200': {description: Role removida}
         '403': {description: Permissão insuficiente}
         '404': {description: Role não encontrada ou incorporada}
+  /api/v1/clusters:
+    get:
+      operationId: listClusters
+      security: [{bearer: []}]
+      responses: {'200': {description: Clusters disponíveis}, '403': {description: Permissão insuficiente}}
+    post:
+      operationId: createCluster
+      security: [{bearer: []}]
+      requestBody: {required: true, content: {application/json: {schema: {$ref: '#/components/schemas/Cluster'}}}}
+      responses: {'201': {description: Cluster criado}, '400': {description: Dados inválidos}, '403': {description: Permissão insuficiente}, '409': {description: Cluster já existente}}
+  /api/v1/clusters/{id}:
+    put:
+      operationId: updateCluster
+      security: [{bearer: []}]
+      parameters: [{name: id, in: path, required: true, schema: {type: string, format: uuid}}]
+      requestBody: {required: true, content: {application/json: {schema: {$ref: '#/components/schemas/Cluster'}}}}
+      responses: {'200': {description: Cluster atualizado}, '400': {description: Dados inválidos}, '403': {description: Permissão insuficiente}, '404': {description: Cluster não encontrado}}
+    delete:
+      operationId: deleteCluster
+      security: [{bearer: []}]
+      parameters: [{name: id, in: path, required: true, schema: {type: string, format: uuid}}]
+      responses: {'200': {description: Cluster removido}, '403': {description: Permissão insuficiente}, '404': {description: Cluster não encontrado}}
   /api/v1/hosts/{name}:
     get:
       operationId: getHost
@@ -1678,6 +1700,18 @@ components:
         description: {type: string, maxLength: 500}
         permissions: {type: integer, minimum: 0}
         builtin: {type: boolean}
+    Cluster:
+      type: object
+      additionalProperties: false
+      required: [name]
+      properties:
+        id: {type: string, format: uuid, readOnly: true}
+        name: {type: string, minLength: 1, maxLength: 128}
+        description: {type: string, maxLength: 500}
+        zone: {type: string, maxLength: 128}
+        hosts: {type: array, items: {type: string}, maxItems: 256}
+        status: {type: string}
+        createdAt: {type: string, readOnly: true}
     Task:
       type: object
       properties:
