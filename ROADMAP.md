@@ -34,6 +34,9 @@ execução real. Planejamento não é prova de implementação.
 - [ ] VLAN, NAT, DHCP, DNS e IPAM nativos completos.
 - [ ] Drivers SDS e SDN distribuídos, incluindo a camada nativa OpenVNP.
 - [ ] Validação de cluster real nos nós Alpine.
+- [x] Remoção dos módulos Maven e dos artefatos Spring do código rastreado.
+- [x] Pipeline nativa fixa a revisão do OVSH e monta rootfs Alpine com Go e Rust.
+- [ ] Ciclo completo kernel, initramfs, UEFI, dois boots persistentes e HTTPS.
 
 ## Fases do OpenVCP
 
@@ -47,6 +50,8 @@ execução real. Planejamento não é prova de implementação.
 ### Fase 1  -  Fundação Alpine
 
 - [ ] Build reproduzível para Alpine x86_64, musl, OpenRC e APK.
+- [x] Validação offline da configuração do kernel `6.18.68-openvcp`.
+- [ ] Compilação verificável do kernel, módulos, System.map e initramfs.
 - [ ] Pacotes de desenvolvimento liblxc, QEMU/KVM, nftables e iproute2.
 - [ ] Serviços OpenRC para Manager, Engine e Agent.
 - [ ] Testes de boot, namespaces, cgroups v2 e `/dev/kvm`.
@@ -138,6 +143,68 @@ o domínio de computação, storage ou multi-tenancy.
   OpenVNP separado sem decisão arquitetural.
 - [ ] OpenVCP Observability receber métricas, logs, traces e fluxos de rede.
 - [ ] OpenVCP Backup proteger configuração de control planes, redes e políticas.
+
+## OpenVMP, gerenciamento centralizado e automação
+
+OpenVMP será um serviço Go independente, inicialmente Embedded no OpenVCP OS.
+Ele não será incluído como requisito do modo standalone e não criará uma
+segunda console web, uma segunda autenticação ou um segundo estado de
+workloads.
+
+### OpenVMP Embedded
+
+- [ ] Repositório `OpenVCP/openvmp` auditado e contratos REST/gRPC definidos.
+- [ ] Serviço Go com OpenRC, usuário próprio e estado em `/var/lib/openvmp`.
+- [ ] Ativação idempotente somente durante `create cluster`.
+- [ ] Registro da identidade do cluster sem recriação após reboot.
+- [ ] Integração com Manager, Agent, Scheduler, OVC e OVSH.
+- [ ] Readiness, auditoria, mTLS e recuperação de ativação.
+
+### OpenVMP Task Scheduler
+
+- [ ] Tarefas persistentes em PostgreSQL.
+- [ ] Execução única, recorrente, cron, timezone, retry, timeout e cancelamento.
+- [ ] Leases, fencing, idempotency keys e recuperação após reinício.
+- [ ] Estados PENDING, SCHEDULED, RUNNING, COMPLETED, FAILED, CANCELLED,
+  PAUSED, RETRYING e EXPIRED.
+- [ ] Histórico, auditoria, notificações e integração com a console existente.
+
+### OpenVMP Certificate Manager
+
+- [ ] Inventário de certificados e expiração.
+- [ ] CA interna, mTLS, SAN, trust bundles e handshake real.
+- [ ] Renovação escalonada, rotação de identidade e reload de serviços.
+- [ ] Integração futura com ACME, step-ca e Vault PKI.
+- [ ] Nunca desabilitar validação TLS para contornar renovação.
+
+### OpenVMP Snapshot Manager
+
+- [ ] Políticas de snapshot para VM e container delegadas aos drivers oficiais.
+- [ ] Agendamento, TTL, retenção, tags, grupos e cluster.
+- [ ] Verificação de capacidade, dependências, clones e snapshots protegidos.
+- [ ] Quiescing somente quando o Guest Agent e o backend comprovarem suporte.
+- [ ] Auditoria e integração futura com OpenDPP, sem confundir snapshot com backup.
+
+### OpenVMP Dedicated
+
+- [ ] Avaliar appliance dedicado somente após estabilizar o modo Embedded.
+- [ ] Reutilizar o mesmo core Go, sem fork funcional.
+- [ ] Suportar múltiplos clusters e datacenters apenas após contratos de
+  federação, identidade e isolamento serem testados.
+
+## Ciclo vertical do appliance
+
+- [x] Kernel configuration check com fontes e hashes pinados.
+- [x] Boot do ISO existente em QEMU com GRUB e OpenRC observados.
+- [ ] Build completo do kernel em ambiente com espaço persistente suficiente.
+- [ ] Produção de `vmlinuz-openvcp`, módulos, `System.map` e `initramfs-openvcp`.
+- [ ] Rootfs Alpine validado por checksum e ausência de Java/Maven.
+- [ ] Boot QEMU automatizado com Manager, Agent, Engine, PostgreSQL e nginx.
+- [ ] Instalação UEFI em imagem RAW e segundo boot com estado preservado.
+- [ ] HTTPS acessível pelo IP configurado.
+- [ ] Consoles OVSH e OVC validadas sem shell administrativa aberta.
+- [ ] Publicação de ISO, RAW, kernel, initramfs, SBOM e checksums somente após
+  todas as validações acima.
 
 ## QA e release
 
