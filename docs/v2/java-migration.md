@@ -110,3 +110,6 @@ Loopback é recusado. O papel SQL aceita apenas os alvos e resultados previstos.
 - `ResourcePoolController.java` foi removido do OpenVCP; pools comerciais e de
   capacidade de tenants pertencem ao OpenCCP. O scheduler OpenVCP continua
   usando sua própria visão nativa de nodes e reservas.
+- `KubernetesClusterController.java` foi removido: Kubernetes as a Service é
+  responsabilidade do OpenCCP, enquanto o OpenVCP permanece focado em LXC,
+  KVM/QEMU e infraestrutura do cluster.
