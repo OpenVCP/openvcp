@@ -94,10 +94,15 @@ jobs:
 
       - name: Run Gitleaks (secret scanning)
         run: |
+          status=0
           docker run --rm \
             -v "$GITHUB_WORKSPACE:/repo:ro" \
+            -v "$RUNNER_TEMP:/report" \
             zricethezav/gitleaks:v8.24.2 \
-            detect --source=/repo --config=/repo/.github/gitleaks.toml --redact --exit-code 1
+            detect --source=/repo --config=/repo/.github/gitleaks.toml --redact \
+              --report-format json --report-path=/report/gitleaks.json --exit-code 1 || status=$?
+          if test -f "$RUNNER_TEMP/gitleaks.json"; then cat "$RUNNER_TEMP/gitleaks.json"; fi
+          test "$status" -eq 0
 
 
   # ============================================================
