@@ -17,6 +17,7 @@ O workflow native.yml compila os programas e a console no Alpine 3.23. O job sta
 | initramfs-openvcp | Inicialização do perfil persistente com o [instalador UEFI](installer/README.md) e kernel próprio |
 | initramfs-openvcp-test | Sistema descartável de validação em RAM |
 | ovsh-installer | TUI Rust oficial para preflight e plano de instalação LAB/PREVIEW |
+O gerador em `os/initramfs/build.sh` cria o initramfs Alpine com `ovc`, `ovsh` e `ovsh-installer`.
 
 ## Validação Alpine via Podman
 
