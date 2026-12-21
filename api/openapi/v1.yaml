@@ -77,6 +77,27 @@ paths:
                   message: {type: string}
         '403': {description: Permissão insuficiente}
         '503': {description: Inventário ou autenticação indisponível}
+  /api/v1/hosts/{name}:
+    get:
+      operationId: getHost
+      description: Retorna um host real do inventário autorizado.
+      security:
+        - bearer: []
+      parameters:
+        - name: name
+          in: path
+          required: true
+          schema: {type: string}
+      responses:
+        '200':
+          description: Host encontrado
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/Host'}
+        '401': {description: Sessão ausente ou inválida}
+        '403': {description: Permissão insuficiente}
+        '404': {description: Host não encontrado}
+        '503': {description: Inventário ou autenticação indisponível}
   /api/v1/tasks:
     get:
       operationId: listTasks

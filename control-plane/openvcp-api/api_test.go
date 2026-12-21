@@ -98,6 +98,26 @@ func TestHostView(t *testing.T) {
 	}
 }
 
+func TestHostDetailCompatibility(t *testing.T) {
+	f := &fixture{hosts: []Host{{Name: "compute", Status: "online"}}}
+	for _, tc := range []struct {
+		name string
+		code int
+		want string
+	}{
+		{"compute", 200, `"id":"compute"`},
+		{"missing", 404, `"detail":"host not found"`},
+	} {
+		w := httptest.NewRecorder()
+		r := httptest.NewRequest(http.MethodGet, "/api/v1/hosts/"+tc.name, nil)
+		r.Header.Set("Authorization", "Bearer valid")
+		New(f, f).ServeHTTP(w, r)
+		if w.Code != tc.code || !strings.Contains(w.Body.String(), tc.want) {
+			t.Errorf("host %s: %d %s", tc.name, w.Code, w.Body.String())
+		}
+	}
+}
+
 func (f *fixture) ListHistory(_ context.Context, s Scope, resource History, limit int) ([]map[string]any, error) {
 	f.calls++
 	if !s.PlatformAdmin {

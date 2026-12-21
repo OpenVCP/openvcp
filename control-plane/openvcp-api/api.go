@@ -230,6 +230,25 @@ func WithFabric(auth Auth, inventory Inventory, nodes Nodes, disks DiskReader, f
 		}
 		reply(w, 200, map[string][]hostView{"data": data})
 	})
+	protected("GET /api/v1/hosts/{name}", func(w http.ResponseWriter, r *http.Request, scope Scope) {
+		name := strings.TrimSpace(r.PathValue("name"))
+		if name == "" {
+			reply(w, 400, map[string]string{"detail": "host name is required"})
+			return
+		}
+		hosts, err := inventory.ListHosts(r.Context(), scope)
+		if err != nil {
+			unavailable(w)
+			return
+		}
+		for _, h := range hosts {
+			if h.Name == name {
+				reply(w, 200, hostView{ID: h.Name, Host: h})
+				return
+			}
+		}
+		reply(w, 404, map[string]string{"detail": "host not found"})
+	})
 	for resource, defaultLimit := range map[History]int{Tasks: 50, Events: 100, Audit: 100} {
 		protected("GET /api/v1/"+string(resource), func(w http.ResponseWriter, r *http.Request, scope Scope) {
 			limit := defaultLimit

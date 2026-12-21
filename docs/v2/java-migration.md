@@ -43,6 +43,7 @@ de compatibilidade até que cada rota tenha uma implementação nativa testada.
 | `GET/POST/DELETE /api/v1/machines/{name}/snapshots[/{snapshot}]` | Cópia offline protegida do RAW no Engine Rust + Manager Go | IMPLEMENTED somente com máquina parada e disco RAW; sem snapshot online/incremental |
 | `GET /api/v1/images` | Engine Rust image store (`/usr/share/openvcp/images`) + Manager Go | IMPLEMENTED para imagens de VM instaladas; sem dependência de catálogo Incus |
 | `DELETE /api/v1/images/{name}` | Engine Rust remove imagem local protegendo manifests de VM + Manager Go | IMPLEMENTED com confirmação e auditoria; upload, aliases e imagens remotas continuam pendentes |
+| `GET /api/v1/hosts/{name}` | Control Plane Go filtra o inventário real do host | IMPLEMENTED; registro, atualização e ações de host ainda permanecem críticos |
 | `POST /api/v1/machines/{name}/clone` | Cópia offline de manifest/disco pelo Engine Rust + Manager Go auditado | IMPLEMENTED somente com origem parada; sem clone online ou incremental |
 | `GET /api/v1/instances[/{name}]` | Visão combinada nativa de VMs Rust e containers liblxc + aliases Go | IMPLEMENTED somente leitura e com filtro `type`; mutações do InstanceController ainda estão em migração |
 | `POST /api/v1/instances` | Manager Go → VMM Rust (`machine create`) | IMPLEMENTED para `type=virtual-machine` com campos nativos e confirmação; configuração Incus avançada e criação de container por imagem continuam bloqueadas |
