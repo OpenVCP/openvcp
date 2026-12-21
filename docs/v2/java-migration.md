@@ -87,6 +87,10 @@ Loopback é recusado. O papel SQL aceita apenas os alvos e resultados previstos.
   Manager Go cobrirem inventário, criação, expansão segura e remoção de
   volumes RAW. O contrato nativo recusa redução; pools NFS, Ceph, ZFS e
   snapshots continuam sob a fronteira de `StoragePoolController`.
+- `SnapshotController.java` foi removido após o VMM Rust cobrir snapshots RAW
+  offline e o Manager Go publicar as rotas `/machines/.../snapshots`, além dos
+  aliases compatíveis `/instances/.../snapshots`. Snapshots online, QCOW2 e
+  incrementais continuam explicitamente fora do contrato.
 
 - `NetworkController.java` foi removido em `refactor/openvcp-v2` após a API Go e
   o Engine Rust cobrirem o inventário, bridge local, rotas de leitura, MTU,

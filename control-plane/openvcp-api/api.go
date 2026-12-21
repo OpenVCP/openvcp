@@ -177,6 +177,11 @@ func WithFabric(auth Auth, inventory Inventory, nodes Nodes, disks DiskReader, f
 	protected("POST /api/v1/machines/{name}/snapshots", fabric.snapshotCreate())
 	protected("POST /api/v1/machines/{name}/snapshots/{snapshot}/restore", fabric.snapshotRestore())
 	protected("DELETE /api/v1/machines/{name}/snapshots/{snapshot}", fabric.snapshotDelete())
+	// Compatibility aliases for the former Incus-backed InstanceController.
+	protected("GET /api/v1/instances/{name}/snapshots", fabric.snapshotList())
+	protected("POST /api/v1/instances/{name}/snapshots", fabric.snapshotCreate())
+	protected("POST /api/v1/instances/{name}/snapshots/{snapshot}/restore", fabric.snapshotRestore())
+	protected("DELETE /api/v1/instances/{name}/snapshots/{snapshot}", fabric.snapshotDelete())
 	protected("GET /api/v1/containers", fabric.containerList())
 	protected("GET /api/v1/containers/{name}", fabric.containerInfo())
 	protected("POST /api/v1/containers", fabric.containerCreate())

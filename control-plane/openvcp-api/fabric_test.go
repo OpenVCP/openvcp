@@ -203,6 +203,41 @@ func TestNativeContainerContract(t *testing.T) {
 	}
 }
 
+func TestLegacyInstanceSnapshotAliases(t *testing.T) {
+	f := new(fixture)
+	var calls []string
+	handler := WithFabric(f, f, nil, nil, Fabric{
+		MachineSnapshots: func(_ context.Context, name string) (json.RawMessage, error) {
+			calls = append(calls, "list:"+name)
+			return json.RawMessage(`{"data":[]}`), nil
+		},
+		MachineSnapshotCreate: func(_ context.Context, name, snap string) error {
+			calls = append(calls, "create:"+name+"/"+snap)
+			return nil
+		},
+		Audit: func(context.Context, Scope, string, string, string) error { return nil },
+	})
+	for _, methodPath := range []struct {
+		method string
+		path   string
+		body   string
+	}{
+		{"GET", "/api/v1/instances/demo/snapshots", ""},
+		{"POST", "/api/v1/instances/demo/snapshots", `{"name":"before-upgrade","confirm":true}`},
+	} {
+		req := httptest.NewRequest(methodPath.method, methodPath.path, strings.NewReader(methodPath.body))
+		req.Header.Set("Authorization", "Bearer valid")
+		w := httptest.NewRecorder()
+		handler.ServeHTTP(w, req)
+		if w.Code != 200 && w.Code != 201 {
+			t.Fatal(methodPath.path, w.Code, w.Body.String())
+		}
+	}
+	if !strings.Contains(strings.Join(calls, ","), "list:demo") || !strings.Contains(strings.Join(calls, ","), "create:demo/before-upgrade") {
+		t.Fatal(calls)
+	}
+}
+
 func TestStorageCapabilitiesContract(t *testing.T) {
 	f := new(fixture)
 	handler := WithFabric(f, f, nil, nil, Fabric{StorageCapabilities: func(context.Context) (json.RawMessage, error) {

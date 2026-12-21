@@ -31,6 +31,10 @@
   `StoragePoolController.java` permanece por ainda conter NFS e metadados de
   pools sem equivalente nativo completo.
 
+- `SnapshotController.java` foi removido. As operações de snapshot agora usam
+  o VMM Rust com cópia offline protegida e o Manager Go; os aliases legados em
+  `/api/v1/instances/{name}/snapshots` foram cobertos por teste HTTP.
+
 ## 2026-12-20: inventário nativo do firewall
 
 - O Engine Rust consulta nftables diretamente com `nft -j list ruleset`, usando
@@ -62,8 +66,7 @@
 
 - `ImageController.java` foi removido do backend versionado após a paridade do
   inventário de imagens de VM estar coberta em Rust/Go e OpenAPI.
-- `FirewallController`, `RoutingController`,
-  `SnapshotController` e `StoragePoolController` permanecem porque ainda têm
+- `FirewallController`, `RoutingController` e `StoragePoolController` permanecem porque ainda têm
   operações mutáveis ou recursos Incus sem paridade nativa comprovada.
 
 ## 2026-12-20: inventário nativo de montagens
