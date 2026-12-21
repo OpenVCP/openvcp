@@ -10,6 +10,7 @@ import (
 type InstanceSpec struct {
 	MachineSpec
 	Type    string `json:"type"`
+	Rootfs  string `json:"rootfs,omitempty"`
 	Confirm bool   `json:"confirm"`
 }
 
@@ -22,8 +23,16 @@ func (f Fabric) instanceCreate() func(http.ResponseWriter, *http.Request, Scope)
 		var req InstanceSpec
 		dec := json.NewDecoder(http.MaxBytesReader(w, r.Body, 4096))
 		dec.DisallowUnknownFields()
-		if dec.Decode(&req) != nil || dec.Decode(new(any)) != io.EOF || !req.Confirm || req.Type != "virtual-machine" || !validMachineSpec(req.MachineSpec) {
-			reply(w, 400, map[string]string{"detail": "native instance creation requires type virtual-machine, valid machine fields and confirm"})
+		if dec.Decode(&req) != nil || dec.Decode(new(any)) != io.EOF || !req.Confirm {
+			reply(w, 400, map[string]string{"detail": "valid native instance fields and confirm are required"})
+			return
+		}
+		valid := req.Type == "virtual-machine" && validMachineSpec(req.MachineSpec)
+		if req.Type == "container" {
+			valid = machineName.MatchString(req.Name) && req.Rootfs != ""
+		}
+		if !valid {
+			reply(w, 400, map[string]string{"detail": "valid native instance fields and confirm are required"})
 			return
 		}
 		if err := f.Audit(r.Context(), s, "instance.create", req.Name, "requested"); err != nil {

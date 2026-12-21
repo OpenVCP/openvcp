@@ -219,8 +219,12 @@ func localInstance(parent context.Context, name string) (json.RawMessage, error)
 }
 
 func localInstanceCreate(parent context.Context, spec api.InstanceSpec) error {
-	if spec.Type != "virtual-machine" {
-		return errors.New("native container creation requires a prepared rootfs")
+	if spec.Type == "container" {
+		if spec.Rootfs == "" {
+			return errors.New("container rootfs is required")
+		}
+		_, err := localEngineCommand(parent, "container", "create", spec.Name, spec.Rootfs)
+		return err
 	}
 	return localMachineCreate(parent, spec.MachineSpec)
 }
@@ -347,7 +351,7 @@ func localContainer(parent context.Context, name string) (json.RawMessage, error
 }
 
 func localContainerCreate(parent context.Context, name string) error {
-	_, err := localEngineCommand(parent, "container", "create", name)
+	_, err := localEngineCommand(parent, "container", "create", name, "/var/lib/openvcp/templates/"+name+".rootfs")
 	return err
 }
 

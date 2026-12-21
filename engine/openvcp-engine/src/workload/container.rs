@@ -121,6 +121,50 @@ fn managed_dir(name: &Name<'_>) -> io::Result<std::path::PathBuf> {
     Ok(dir)
 }
 
+fn copy_rootfs(source: &Path, destination: &Path) -> io::Result<()> {
+    let source = fs::canonicalize(source)?;
+    let allowed = fs::canonicalize("/var/lib/openvcp/templates")
+        .unwrap_or_else(|_| Path::new("/var/lib/openvcp/templates").to_path_buf());
+    if !source.starts_with(&allowed) || !source.is_dir() {
+        return Err(denied());
+    }
+    fn copy_dir(source: &Path, destination: &Path) -> io::Result<()> {
+        fs::create_dir_all(destination)?;
+        for entry in fs::read_dir(source)? {
+            let entry = entry?;
+            let kind = entry.file_type()?;
+            let target = destination.join(entry.file_name());
+            if kind.is_symlink() {
+                return Err(denied());
+            }
+            if kind.is_dir() {
+                copy_dir(&entry.path(), &target)?;
+            } else if kind.is_file() {
+                fs::copy(entry.path(), target)?;
+            } else {
+                return Err(denied());
+            }
+        }
+        Ok(())
+    }
+    copy_dir(&source, destination)?;
+    let status = std::process::Command::new("chown")
+        .args([
+            "-R",
+            "100000:100000",
+            destination.to_str().ok_or_else(denied)?,
+        ])
+        .status()?;
+    if !status.success() {
+        return Err(denied());
+    }
+    let root = fs::symlink_metadata(destination)?;
+    if root.uid() != 100000 || root.gid() != 100000 || root.mode() & 0o022 != 0 {
+        return Err(denied());
+    }
+    Ok(())
+}
+
 pub(crate) fn exec(raw: &str, operation: &str) -> io::Result<()> {
     let name = Name::parse(raw)?;
     let dir = managed_dir(&name)?;
@@ -190,6 +234,33 @@ pub(crate) fn manage(args: &[String]) -> io::Result<()> {
         }
         return fs::remove_dir_all(dir);
     }
+    if op == "create" {
+        let rootfs = rest.first().ok_or_else(denied)?;
+        if rest.len() != 1 {
+            return Err(denied());
+        }
+        if dir.exists() {
+            return Err(io::Error::new(
+                io::ErrorKind::AlreadyExists,
+                "container already exists",
+            ));
+        }
+        fs::create_dir(&dir)?;
+        let root = dir.join("rootfs");
+        fs::create_dir(&root)?;
+        if let Err(error) = copy_rootfs(Path::new(rootfs), &root) {
+            let _ = fs::remove_dir_all(&dir);
+            return Err(error);
+        }
+        let mut out = OpenOptions::new()
+            .write(true)
+            .create_new(true)
+            .mode(0o600)
+            .open(dir.join("config"))?;
+        out.write_all(profile(&name, 1, 64, 32).as_bytes())?;
+        out.sync_all()?;
+        return Ok(());
+    }
     managed_dir(&name)?;
     let lock = File::open(&dir)?;
     lock.try_lock()?;
@@ -220,17 +291,8 @@ pub(crate) fn manage(args: &[String]) -> io::Result<()> {
     if !rest.is_empty() {
         return Err(denied());
     }
-    let expected = profile(&name, 1, 64, 32);
     let operation = match op.as_str() {
-        "create" => {
-            let mut out = OpenOptions::new()
-                .write(true)
-                .create_new(true)
-                .mode(0o600)
-                .open(config)?;
-            out.write_all(expected.as_bytes())?;
-            return out.sync_all();
-        }
+        "create" => unreachable!(),
         "start" => 1,
         "shutdown" => 2,
         "force-stop" => 3,
