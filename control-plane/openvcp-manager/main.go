@@ -27,6 +27,38 @@ func main() {
 	}
 }
 
+func nativeCORS(next http.Handler) http.Handler {
+	allowed := map[string]bool{
+		"https://10.105.0.205":  true,
+		"https://10.124.0.14":   true,
+		"https://10.124.0.1":    true,
+		"https://10.124.10.50":  true,
+		"https://openvcp.local": true,
+	}
+	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		origin := r.Header.Get("Origin")
+		if origin != "" {
+			base := origin
+			if i := strings.LastIndex(base, ":"); i > strings.Index(base, "://")+2 {
+				base = base[:i]
+			}
+			if allowed[origin] || allowed[base] {
+				w.Header().Set("Access-Control-Allow-Origin", origin)
+				w.Header().Set("Access-Control-Allow-Credentials", "true")
+				w.Header().Set("Access-Control-Allow-Methods", "GET,POST,PUT,PATCH,DELETE,OPTIONS")
+				w.Header().Set("Access-Control-Allow-Headers", "Authorization,Content-Type,X-Request-ID")
+				w.Header().Set("Access-Control-Max-Age", "3600")
+				w.Header().Add("Vary", "Origin")
+			}
+		}
+		if r.Method == http.MethodOptions {
+			w.WriteHeader(http.StatusNoContent)
+			return
+		}
+		next.ServeHTTP(w, r)
+	})
+}
+
 func run(ctx context.Context) error {
 	key, err := os.ReadFile(os.Getenv("OPENVCP_JWT_SECRET_FILE"))
 	if err != nil {
@@ -87,7 +119,7 @@ func run(ctx context.Context) error {
 		}
 		_, _ = w.Write([]byte("ready\n"))
 	})
-	server := &http.Server{Addr: "127.0.0.1:8082", Handler: http.TimeoutHandler(handler, 10*time.Second, "request timeout"), ReadHeaderTimeout: 3 * time.Second, ReadTimeout: 5 * time.Second, WriteTimeout: 15 * time.Second, IdleTimeout: 60 * time.Second, MaxHeaderBytes: 32768}
+	server := &http.Server{Addr: "127.0.0.1:8082", Handler: nativeCORS(http.TimeoutHandler(handler, 10*time.Second, "request timeout")), ReadHeaderTimeout: 3 * time.Second, ReadTimeout: 5 * time.Second, WriteTimeout: 15 * time.Second, IdleTimeout: 60 * time.Second, MaxHeaderBytes: 32768}
 
 	go func() { stopped <- server.ListenAndServe() }()
 	select {
