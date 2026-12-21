@@ -8,6 +8,7 @@
 *.secrets
 *.key
 *.pem
+!os/boot/assets/logo_openvcp.pub.pem
 credentials.*
 secrets.*
 

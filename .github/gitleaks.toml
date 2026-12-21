@@ -3,12 +3,12 @@
 [allowlist]
 description = "Allowlisted patterns"
 paths = [
-  "CHANGELOG.md",
-  "*.example",
-  "*.sample",
-  "*.template",
-  "docs/**",
-  "tests/**/fixtures/**"
+  "^CHANGELOG\\.md$",
+  ".*\\.example$",
+  ".*\\.sample$",
+  ".*\\.template$",
+  "^docs/",
+  "^tests/.*/fixtures/"
 ]
 
 [[rules]]
