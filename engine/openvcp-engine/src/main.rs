@@ -1,4 +1,5 @@
 //! Local diagnostics and operator-controlled machine lifecycle.
+mod capabilities;
 mod disks;
 mod fabric;
 mod metrics;
@@ -211,6 +212,15 @@ fn main() -> ExitCode {
     }
     if args == ["system"] {
         return match system::collect(Path::new("/")) {
+            Ok(data) => {
+                println!("{data}");
+                ExitCode::SUCCESS
+            }
+            Err(_) => ExitCode::FAILURE,
+        };
+    }
+    if args == ["capabilities"] {
+        return match capabilities::collect(Path::new("/")) {
             Ok(data) => {
                 println!("{data}");
                 ExitCode::SUCCESS
