@@ -1,5 +1,5 @@
 # OpenVCP Makefile
-# Provides standardized commands for development, testing, building, and releasing
+# Standard commands for the native Go, Rust, Alpine and frontend stack.
 
 VERSION := $(shell git describe --tags --always --dirty 2>/dev/null || echo "dev")
 BUILD_TIME := $(shell date -u +%Y-%m-%dT%H:%M:%SZ)
@@ -28,7 +28,7 @@ help:
 	@echo "  release     - Create release (requires tag)"
 	@echo ""
 	@echo "Component-specific targets:"
-	@echo "  build-backend      - Build Spring Boot backend"
+	@echo "  build-backend      - Build native Go Manager and Rust Engine"
 	@echo "  build-frontend     - Build React frontend"
 	@echo "  build-agent        - Build Go agent"
 	@echo "  build-cli          - Build internal appliance CLI"
@@ -44,16 +44,10 @@ bootstrap:
 
 # Start development environment
 dev:
-	@echo "Starting development environment..."
-	@echo "1. Starting PostgreSQL & Redis..."
-	@sudo systemctl start postgresql redis 2>/dev/null || true
-	@echo "2. Starting Incus..."
-	@sudo systemctl start incus 2>/dev/null || true
-	@echo "3. Starting Manager (background)..."
-	@cd backend/openvcp-manager && ./mvnw spring-boot:run &
-	@echo "4. Starting Agent (background)..."
-	@sudo ./agent/openvcp-agent/bin/openvcp-agent-linux-amd64 &
-	@echo "5. Starting Frontend (background)..."
+	@echo "1. Start PostgreSQL and export OPENVCP_DATABASE_URL and OPENVCP_JWT_SECRET_FILE"
+	@echo "2. Start the native Manager with: cd control-plane && go run ./openvcp-manager"
+	@echo "3. Start the native Engine through OpenRC on Alpine"
+	@echo "4. Start the frontend"
 	@cd frontend/openvcp-ui && pnpm dev &
 	@echo ""
 	@echo "Services starting... Access UI at http://localhost:3000"
@@ -64,7 +58,13 @@ dev:
 build: build-backend build-frontend build-agent build-cli
 
 build-backend:
-	@echo "Building backend..."
+	@echo "Building native control plane and engine..."
+	@mkdir -p dist
+	@cd control-plane && go test ./...
+	@go build -o dist/openvcp-manager ./control-plane/openvcp-manager
+	@cargo build --release -p openvcp-engine
+
+build-legacy-java:
 	@cd backend/openvcp-manager && ./mvnw clean package -DskipTests
 
 build-frontend:
@@ -84,6 +84,10 @@ build-cli:
 test: test-backend test-frontend test-agent test-cli
 
 test-backend:
+	@cd control-plane && go test ./...
+	@cargo test -p openvcp-engine
+
+test-legacy-java:
 	@cd backend/openvcp-manager && ./mvnw test
 
 test-frontend:
@@ -103,7 +107,9 @@ lint:
 	@find . -name "*.md" -not -path "./.git/*" -not -path "./node_modules/*" | xargs markdownlint || true
 	@find . -name "Dockerfile*" -o -name "Containerfile*" -o -name "docker-compose*.yml" | grep -v ".git" | xargs hadolint || true
 	@find . -name "*.tf" -not -path "./.git/*" | xargs -I {} dirname {} | sort -u | xargs -I {} terraform fmt -check -diff {} || true
-	@cd backend/openvcp-manager && ./mvnw checkstyle:check pmd:check spotbugs:check || true
+	@cd control-plane && go vet ./... || true
+	@cargo fmt --all -- --check
+	@cargo clippy --workspace --all-targets -- -D warnings || true
 	@cd frontend/openvcp-ui && pnpm lint && pnpm typecheck || true
 	@cd agent/openvcp-agent && go vet ./... && gofmt -l . | grep -q . && exit 1 || true
 	@cd cli/openvcp-cli && go vet ./... && gofmt -l . | grep -q . && exit 1 || true
@@ -113,7 +119,8 @@ security:
 	@echo "Running security scans..."
 	@trivy fs --severity CRITICAL,HIGH --format sarif --output trivy-results.sarif . || true
 	@gitleaks detect --source . --config .github/gitleaks.toml --verbose || true
-	@cd backend/openvcp-manager && ./mvnw org.owasp:dependency-check-maven:check || true
+	@cd control-plane && govulncheck ./... || true
+	@cargo audit || true
 
 # Clean build artifacts
 clean:
@@ -139,7 +146,8 @@ package: build
 	@echo "Creating distribution packages..."
 	@mkdir -p dist
 	@tar -czf dist/openvcp-$(VERSION)-linux-amd64.tar.gz \
-		backend/openvcp-manager/openvcp-api-gateway/target/*.jar \
+		dist/openvcp-manager \
+		target/release/openvcp-engine \
 		frontend/openvcp-ui/dist \
 		agent/openvcp-agent/bin/openvcp-agent-linux-amd64 \
 		scripts/ \
