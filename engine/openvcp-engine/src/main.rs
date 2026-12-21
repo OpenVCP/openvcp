@@ -137,6 +137,54 @@ fn main() -> ExitCode {
             };
         }
     }
+    if let [cmd, pool] = args.as_slice() {
+        if cmd == "volumes" {
+            return match storage::volumes(pool.to_str().unwrap_or_default()) {
+                Ok(data) => {
+                    println!("{data}");
+                    ExitCode::SUCCESS
+                }
+                Err(_) => ExitCode::FAILURE,
+            };
+        }
+    }
+    if let [cmd, pool, name] = args.as_slice() {
+        if cmd == "volume-info" {
+            return match storage::volume_info(
+                pool.to_str().unwrap_or_default(),
+                name.to_str().unwrap_or_default(),
+            ) {
+                Ok(data) => {
+                    println!("{data}");
+                    ExitCode::SUCCESS
+                }
+                Err(_) => ExitCode::FAILURE,
+            };
+        }
+    }
+    if let [driver, op, pool, name, size] = args.as_slice() {
+        if driver == "volume" && op == "create" {
+            return match storage::volume_create(
+                pool.to_str().unwrap_or_default(),
+                name.to_str().unwrap_or_default(),
+                size.to_str().unwrap_or_default().parse().unwrap_or(0),
+            ) {
+                Ok(()) => ExitCode::SUCCESS,
+                Err(_) => ExitCode::FAILURE,
+            };
+        }
+    }
+    if let [driver, op, pool, name] = args.as_slice() {
+        if driver == "volume" && op == "delete" {
+            return match storage::volume_delete(
+                pool.to_str().unwrap_or_default(),
+                name.to_str().unwrap_or_default(),
+            ) {
+                Ok(()) => ExitCode::SUCCESS,
+                Err(_) => ExitCode::FAILURE,
+            };
+        }
+    }
     if let [cmd, operation, name] = args.as_slice() {
         if cmd == "package-action" {
             return match packages::action(
@@ -381,7 +429,7 @@ fn main() -> ExitCode {
     }
     if args != ["preflight"] {
         eprintln!(
-            "usage: openvcp-engine preflight|metrics|metrics-json|system|system-processes|sysctl-get <key>|sysctl-set <key> <value>|hostname-set <name>|timezone-get|timezone-set <zone>|packages|package <name>|package-action <action> <name>|package-update-all|services|service-action <name> <action>|disks|pool-resources <name>|machines|machine-info <name>|containers|container-info <name>|status <machine|container> <name>"
+            "usage: openvcp-engine preflight|metrics|metrics-json|system|system-processes|sysctl-get <key>|sysctl-set <key> <value>|hostname-set <name>|timezone-get|timezone-set <zone>|packages|package <name>|package-action <action> <name>|package-update-all|services|service-action <name> <action>|disks|pool-resources <name>|volumes <pool>|volume-info <pool> <name>|volume create <pool> <name> <size_mib>|volume delete <pool> <name>|machines|machine-info <name>|containers|container-info <name>|status <machine|container> <name>"
         );
         return ExitCode::from(2);
     }

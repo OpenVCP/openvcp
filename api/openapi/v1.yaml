@@ -855,6 +855,58 @@ paths:
         '401': {description: Sessão inválida}
         '403': {description: Requer ADMIN}
         '503': {description: Engine indisponível}
+  /api/v1/storage-pools/{pool}/volumes:
+    get:
+      operationId: listVolumes
+      security: [{bearer: []}]
+      parameters: [{name: pool, in: path, required: true, schema: {type: string, pattern: '^[a-z][a-z0-9-]{0,62}$'}}]
+      responses:
+        '200': {description: Volumes do Directory Storage, content: {application/json: {schema: {type: object, required: [data], properties: {data: {type: array, items: {$ref: '#/components/schemas/StorageVolume'}}}}}}}
+        '401': {description: Sessão inválida}
+        '403': {description: Requer ADMIN}
+        '503': {description: Storage indisponível}
+    post:
+      operationId: createVolume
+      security: [{bearer: []}]
+      parameters: [{name: pool, in: path, required: true, schema: {type: string, pattern: '^[a-z][a-z0-9-]{0,62}$'}}]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {type: object, required: [name, size_mib, confirm], properties: {name: {type: string, pattern: '^[a-z][a-z0-9-]{0,62}$'}, size_mib: {type: integer, minimum: 16, maximum: 1048576}, confirm: {type: boolean, const: true}}}
+      responses:
+        '201': {description: Volume criado}
+        '400': {description: Entrada inválida}
+        '401': {description: Sessão inválida}
+        '403': {description: Requer ADMIN}
+        '503': {description: Storage indisponível}
+  /api/v1/storage-pools/{pool}/volumes/{name}:
+    get:
+      operationId: getVolume
+      security: [{bearer: []}]
+      parameters:
+        - {name: pool, in: path, required: true, schema: {type: string, pattern: '^[a-z][a-z0-9-]{0,62}$'}}
+        - {name: name, in: path, required: true, schema: {type: string, pattern: '^[a-z][a-z0-9-]{0,62}$'}}
+      responses:
+        '200': {description: Volume, content: {application/json: {schema: {$ref: '#/components/schemas/StorageVolume'}}}}
+        '401': {description: Sessão inválida}
+        '403': {description: Requer ADMIN}
+        '503': {description: Storage indisponível}
+    delete:
+      operationId: deleteVolume
+      security: [{bearer: []}]
+      parameters:
+        - {name: pool, in: path, required: true, schema: {type: string, pattern: '^[a-z][a-z0-9-]{0,62}$'}}
+        - {name: name, in: path, required: true, schema: {type: string, pattern: '^[a-z][a-z0-9-]{0,62}$'}}
+      requestBody:
+        required: true
+        content: {application/json: {schema: {type: object, required: [confirm], properties: {confirm: {type: boolean, const: true}}}}}
+      responses:
+        '200': {description: Volume removido}
+        '400': {description: Entrada inválida}
+        '401': {description: Sessão inválida}
+        '403': {description: Requer ADMIN}
+        '503': {description: Storage indisponível}
   /api/v1/system/processes:
     get:
       operationId: listNativeProcesses
@@ -1055,6 +1107,16 @@ components:
         migration: {type: boolean}
         backup: {type: boolean}
         encryption: {type: boolean}
+    StorageVolume:
+      type: object
+      additionalProperties: false
+      required: [name, pool, driver, sizeBytes, sparse]
+      properties:
+        name: {type: string}
+        pool: {type: string}
+        driver: {type: string, enum: [dir]}
+        sizeBytes: {type: integer, format: int64, minimum: 16777216}
+        sparse: {type: boolean}
     Service:
       type: object
       required: [id, name, component, active, enabled, result]

@@ -15,6 +15,10 @@ type Fabric struct {
 	Metrics             func(context.Context) (json.RawMessage, error)
 	Resources           func(context.Context, string) (json.RawMessage, error)
 	StorageCapabilities func(context.Context) (json.RawMessage, error)
+	Volumes             func(context.Context, string) (json.RawMessage, error)
+	Volume              func(context.Context, string, string) (json.RawMessage, error)
+	VolumeCreate        func(context.Context, string, string, uint64) error
+	VolumeDelete        func(context.Context, string, string) error
 	Services            func(context.Context) (json.RawMessage, error)
 	Service             func(context.Context, string, string) (json.RawMessage, error)
 	Packages            func(context.Context) (json.RawMessage, error)

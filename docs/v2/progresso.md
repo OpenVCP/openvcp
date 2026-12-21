@@ -60,6 +60,21 @@
   snapshots e formatação continuam bloqueados até drivers e proteção de disco
   possuírem paridade comprovada.
 
+## 2026-12-20: volumes nativos do Directory Storage
+
+- O Engine Rust implementou `volumes`, `volume-info`, `volume create` e
+  `volume delete` sobre `/var/lib/openvcp/pools/<pool>/volumes`, usando arquivos
+  RAW com `O_EXCL`, modo 0600, limites de 16 MiB a 1 TiB e nomes validados.
+  Nenhum caminho fornecido pelo cliente é aceito e o diretório do pool é
+  resolvido exclusivamente pelo identificador validado.
+- O Manager Go publica os contratos de listagem, detalhe, criação e remoção em
+  `/api/v1/storage-pools/{pool}/volumes`, com confirmação, ADMIN, auditoria
+  dupla e allowlist SQL para `volume.create` e `volume.delete`.
+- Resize, snapshots, clone, formatação, LVM, NFS, Ceph e qualquer operação em
+  disco de sistema permanecem explicitamente fora do contrato até testes de
+  proteção e drivers reais. Passaram 29 testes Rust, `go test ./...` e a
+  validação YAML do OpenAPI.
+
 ## 2026-12-20: primeira mutação de rede migrada para Rust
 
 - `engine/openvcp-engine/src/fabric.rs` agora restaura bridges de forma

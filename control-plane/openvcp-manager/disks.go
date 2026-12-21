@@ -38,6 +38,21 @@ func localStorageCapabilities(parent context.Context) (json.RawMessage, error) {
 	return localEngineCommand(parent, "storage-capabilities")
 }
 
+func localVolumes(parent context.Context, pool string) (json.RawMessage, error) {
+	return localEngineCommand(parent, "volumes", pool)
+}
+func localVolume(parent context.Context, pool, name string) (json.RawMessage, error) {
+	return localEngineCommand(parent, "volume-info", pool, name)
+}
+func localVolumeCreate(parent context.Context, pool, name string, size uint64) error {
+	_, err := localEngineCommand(parent, "volume", "create", pool, name, strconv.FormatUint(size, 10))
+	return err
+}
+func localVolumeDelete(parent context.Context, pool, name string) error {
+	_, err := localEngineCommand(parent, "volume", "delete", pool, name)
+	return err
+}
+
 func localServices(parent context.Context) (json.RawMessage, error) {
 	return localEngineCommand(parent, "services")
 }

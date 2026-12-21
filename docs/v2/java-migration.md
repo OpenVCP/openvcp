@@ -36,6 +36,7 @@ de compatibilidade até que cada rota tenha uma implementação nativa testada.
 | `status container` e `container/container-info` | Runtime Rust com shim C restrito à API liblxc | IMPLEMENTED quando compilado com `--features lxc`; sem fallback Incus |
 | `GET/POST /api/v1/containers[/{name}/{action}]` | Runtime liblxc Rust + Manager Go auditado | IMPLEMENTED para inventário, perfil e start/shutdown/force-stop; remoção de rootfs ainda bloqueada por segurança |
 | `GET /api/v1/storage-capabilities` | Engine Rust `storage::capabilities` + Manager Go | IMPLEMENTED; capacidades declaradas sem prometer snapshot, clone, shared ou encryption inexistentes |
+| `GET/POST/DELETE /api/v1/storage-pools/{pool}/volumes[/{name}]` | Directory Storage Rust com arquivos RAW protegidos + Manager Go auditado | IMPLEMENTED para criação, inventário e remoção de volumes locais; resize, snapshots e discos de sistema continuam bloqueados |
 | Sistema completo | Engine Rust + API Go | Contrato completo migrado; `SystemController.java` não é mais necessário |
 
 ## Fronteira de segurança
