@@ -238,6 +238,33 @@ func TestLegacyInstanceSnapshotAliases(t *testing.T) {
 	}
 }
 
+func TestNativeInstanceInventoryContract(t *testing.T) {
+	f := new(fixture)
+	handler := WithFabric(f, f, nil, nil, Fabric{
+		Instances: func(_ context.Context, filter string) (json.RawMessage, error) {
+			if filter != "virtual-machine" {
+				t.Fatal(filter)
+			}
+			return json.RawMessage(`{"data":[{"name":"vm-1","type":"virtual-machine"}]}`), nil
+		},
+		Instance: func(_ context.Context, name string) (json.RawMessage, error) {
+			if name != "vm-1" {
+				t.Fatal(name)
+			}
+			return json.RawMessage(`{"name":"vm-1","type":"virtual-machine","status":"stopped"}`), nil
+		},
+	})
+	for _, path := range []string{"/api/v1/instances?type=virtual-machine", "/api/v1/instances/vm-1"} {
+		req := httptest.NewRequest("GET", path, nil)
+		req.Header.Set("Authorization", "Bearer valid")
+		w := httptest.NewRecorder()
+		handler.ServeHTTP(w, req)
+		if w.Code != 200 || !strings.Contains(w.Body.String(), `"type":"virtual-machine"`) {
+			t.Fatal(path, w.Code, w.Body.String())
+		}
+	}
+}
+
 func TestStorageCapabilitiesContract(t *testing.T) {
 	f := new(fixture)
 	handler := WithFabric(f, f, nil, nil, Fabric{StorageCapabilities: func(context.Context) (json.RawMessage, error) {

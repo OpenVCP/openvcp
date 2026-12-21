@@ -150,6 +150,47 @@ func localContainers(parent context.Context) (json.RawMessage, error) {
 	return localEngineCommand(parent, "containers")
 }
 
+func localInstances(parent context.Context, typeFilter string) (json.RawMessage, error) {
+	var machines, containers struct {
+		Data []map[string]any `json:"data"`
+	}
+	machinePayload, err := localMachines(parent)
+	if err != nil {
+		return nil, err
+	}
+	if err := json.Unmarshal(machinePayload, &machines); err != nil {
+		return nil, err
+	}
+	containerPayload, err := localContainers(parent)
+	if err != nil {
+		return nil, err
+	}
+	if err := json.Unmarshal(containerPayload, &containers); err != nil {
+		return nil, err
+	}
+	data := make([]map[string]any, 0, len(machines.Data)+len(containers.Data))
+	for _, item := range machines.Data {
+		item["type"] = "virtual-machine"
+		if typeFilter == "" || typeFilter == "virtual-machine" {
+			data = append(data, item)
+		}
+	}
+	for _, item := range containers.Data {
+		item["type"] = "container"
+		if typeFilter == "" || typeFilter == "container" {
+			data = append(data, item)
+		}
+	}
+	return json.Marshal(map[string]any{"data": data})
+}
+
+func localInstance(parent context.Context, name string) (json.RawMessage, error) {
+	if payload, err := localMachine(parent, name); err == nil {
+		return payload, nil
+	}
+	return localContainer(parent, name)
+}
+
 func localImages(parent context.Context, imageType string) (json.RawMessage, error) {
 	if imageType == "" {
 		return localEngineCommand(parent, "images")

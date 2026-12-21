@@ -331,6 +331,32 @@ paths:
         '401': {description: Sessão inválida}
         '403': {description: Requer ADMIN}
         '503': {description: Engine ou auditoria indisponível}
+  /api/v1/instances:
+    get:
+      operationId: listNativeInstancesCompatibility
+      description: Inventário compatível, somente leitura, combinando VMs nativas e containers LXC.
+      security: [{bearer: []}]
+      parameters:
+        - {name: type, in: query, required: false, schema: {type: string, enum: [container, virtual-machine]}}
+      responses:
+        '200': {description: Workloads nativos, content: {application/json: {schema: {type: object, required: [data], properties: {data: {type: array, items: {type: object}}}}}}}
+        '400': {description: Tipo inválido}
+        '401': {description: Sessão inválida}
+        '403': {description: Requer ADMIN}
+        '503': {description: Engine indisponível}
+  /api/v1/instances/{name}:
+    get:
+      operationId: getNativeInstanceCompatibility
+      description: Estado de uma VM ou container nativo, somente leitura.
+      security: [{bearer: []}]
+      parameters:
+        - {name: name, in: path, required: true, schema: {type: string, pattern: '^[a-z][a-z0-9-]{0,62}$'}}
+      responses:
+        '200': {description: Workload nativo}
+        '400': {description: Nome inválido}
+        '401': {description: Sessão inválida}
+        '403': {description: Requer ADMIN}
+        '503': {description: Engine indisponível}
   /api/v1/machines/{name}:
     get:
       operationId: getMachine

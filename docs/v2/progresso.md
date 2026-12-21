@@ -26,6 +26,14 @@
   confirmação, RBAC e auditoria dupla. A capacidade `resize` do driver
   directory agora é declarada explicitamente.
 
+## 2026-12-21: inventário de workloads compatível
+
+- O Manager Go passou a publicar `/api/v1/instances` e `/api/v1/instances/{name}`
+  como aliases de compatibilidade, combinando dados reais do VMM Rust e do
+  runtime liblxc, com filtro explícito `container` ou `virtual-machine`.
+- Este lote é somente leitura: criação, atualização e demais mutações do
+  `InstanceController.java` continuam pendentes de contratos nativos próprios.
+
 - `VolumeController.java` foi removido do legado versionado neste lote. A
   implementação Rust/Go nativa passou a ser a fonte do contrato de volumes;
   `StoragePoolController.java` permanece por ainda conter NFS e metadados de
