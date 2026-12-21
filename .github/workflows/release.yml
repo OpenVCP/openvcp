@@ -112,13 +112,6 @@ jobs:
           CGO_ENABLED=0 GOOS=linux GOARCH=amd64 go build -ldflags="-s -w -X main.version=${{ needs.validate.outputs.version }}" -o bin/openvcp-agent-linux-amd64 ./cmd/agent
           CGO_ENABLED=0 GOOS=linux GOARCH=arm64 go build -ldflags="-s -w -X main.version=${{ needs.validate.outputs.version }}" -o bin/openvcp-agent-linux-arm64 ./cmd/agent
 
-      - name: Build Appliance
-        if: hashFiles('appliance/installer/Makefile') != ''
-        working-directory: appliance/installer
-        run: |
-          make iso
-          sha256sum build/*.iso > build/SHA256SUMS
-
       - name: Generate SBOM
         uses: anchore/sbom-action@v0
         with:
@@ -151,7 +144,6 @@ jobs:
             target/release/openvcp-engine
             frontend/openvcp-ui/dist/
             agent/openvcp-agent/bin/
-            appliance/installer/build/
             sbom.json
             release.json
 
@@ -183,13 +175,10 @@ jobs:
             release-artifacts/target/release/openvcp-engine
             release-artifacts/frontend/openvcp-ui/dist/
             release-artifacts/agent/openvcp-agent/bin/*
-            release-artifacts/appliance/installer/build/*
             release-artifacts/sbom.json
             release-artifacts/release.json
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-
-      - name: Publish Docker Images
 
   # ============================================================
   # NOTIFY
