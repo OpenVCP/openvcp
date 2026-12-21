@@ -26,6 +26,11 @@
   confirmação, RBAC e auditoria dupla. A capacidade `resize` do driver
   directory agora é declarada explicitamente.
 
+- `VolumeController.java` foi removido do legado versionado neste lote. A
+  implementação Rust/Go nativa passou a ser a fonte do contrato de volumes;
+  `StoragePoolController.java` permanece por ainda conter NFS e metadados de
+  pools sem equivalente nativo completo.
+
 ## 2026-12-20: inventário nativo do firewall
 
 - O Engine Rust consulta nftables diretamente com `nft -j list ruleset`, usando
@@ -57,7 +62,7 @@
 
 - `ImageController.java` foi removido do backend versionado após a paridade do
   inventário de imagens de VM estar coberta em Rust/Go e OpenAPI.
-- `FirewallController`, `RoutingController`, `VolumeController`,
+- `FirewallController`, `RoutingController`,
   `SnapshotController` e `StoragePoolController` permanecem porque ainda têm
   operações mutáveis ou recursos Incus sem paridade nativa comprovada.
 

@@ -83,6 +83,10 @@ Loopback é recusado. O papel SQL aceita apenas os alvos e resultados previstos.
 - `ImageController.java` foi removido neste lote. O contrato de leitura de
   imagens de VM está coberto pelo Engine Rust e pelo Manager Go, com validação
   do repositório protegido. Catálogo de imagens LXC continua fora do escopo.
+- `VolumeController.java` foi removido após o Directory Storage Rust e o
+  Manager Go cobrirem inventário, criação, expansão segura e remoção de
+  volumes RAW. O contrato nativo recusa redução; pools NFS, Ceph, ZFS e
+  snapshots continuam sob a fronteira de `StoragePoolController`.
 
 - `NetworkController.java` foi removido em `refactor/openvcp-v2` após a API Go e
   o Engine Rust cobrirem o inventário, bridge local, rotas de leitura, MTU,
