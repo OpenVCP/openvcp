@@ -1,0 +1,7 @@
+[agents]
+enabled = true
+max_concurrent_threads_per_session = 8
+
+[project]
+orchestrator = "https://github.com/rsdenck/orchestrator"
+manifest = ".codex/openvcp-fronts.json"
