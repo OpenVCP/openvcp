@@ -75,6 +75,16 @@
   proteção e drivers reais. Passaram 29 testes Rust, `go test ./...` e a
   validação YAML do OpenAPI.
 
+## 2026-12-20: estado real do VMM via QMP
+
+- `machines` e `machine-info` deixaram de reportar `stopped` fixo. Quando o
+  socket QMP existe, o Engine Rust negocia capacidades e consulta
+  `query-status`; quando não existe, o manifest válido continua sendo
+  reportado como `stopped`.
+- A mudança preserva a fronteira de segurança: nenhum socket ou nome vindo do
+  cliente é usado sem validação, e falhas QMP não são convertidas em dados
+  fictícios. Passaram 29 testes Rust e `cargo clippy -D warnings`.
+
 ## 2026-12-20: primeira mutação de rede migrada para Rust
 
 - `engine/openvcp-engine/src/fabric.rs` agora restaura bridges de forma

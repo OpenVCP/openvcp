@@ -199,6 +199,13 @@ pub(super) fn inactive(name: &Name<'_>) -> io::Result<String> {
     file.try_lock()?;
     Ok("stopped".into())
 }
+fn state(name: &Name<'_>) -> io::Result<String> {
+    match UnixStream::connect(super::socket_path(name)) {
+        Ok(socket) => qmp::status(socket),
+        Err(error) if error.kind() == io::ErrorKind::NotFound => inactive(name),
+        Err(error) => Err(error),
+    }
+}
 pub(crate) fn list() -> io::Result<serde_json::Value> {
     let dir = Path::new(STORE);
     let mut data = Vec::new();
@@ -213,7 +220,7 @@ pub(crate) fn list() -> io::Result<serde_json::Value> {
             .and_then(|v| v.to_str())
             .ok_or_else(invalid)?;
         let parsed: serde_json::Value = serde_json::from_reader(File::open(&path)?)?;
-        data.push(json!({"name":name,"type":"machine","status":inactive(&Name::parse(name)?)?,"image":parsed["image"],"cpus":parsed["cpus"],"memory_mib":parsed["memory_mib"],"disk_mib":parsed["disk_mib"]}));
+        data.push(json!({"name":name,"type":"machine","status":state(&Name::parse(name)?)?,"image":parsed["image"],"cpus":parsed["cpus"],"memory_mib":parsed["memory_mib"],"disk_mib":parsed["disk_mib"]}));
     }
     data.sort_by(|a, b| a["name"].as_str().cmp(&b["name"].as_str()));
     Ok(json!({"data":data}))
@@ -223,7 +230,7 @@ pub(crate) fn info(raw: &str) -> io::Result<serde_json::Value> {
     let path = Path::new(STORE).join(format!("{}.json", name.0));
     let parsed: serde_json::Value = serde_json::from_reader(File::open(path)?)?;
     Ok(
-        json!({"name":name.0,"type":"machine","status":inactive(&name)?,"image":parsed["image"],"cpus":parsed["cpus"],"memory_mib":parsed["memory_mib"],"disk_mib":parsed["disk_mib"]}),
+        json!({"name":name.0,"type":"machine","status":state(&name)?,"image":parsed["image"],"cpus":parsed["cpus"],"memory_mib":parsed["memory_mib"],"disk_mib":parsed["disk_mib"]}),
     )
 }
 
