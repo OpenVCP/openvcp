@@ -21,7 +21,7 @@ jobs:
     timeout-minutes: 180
     steps:
       - run: apk add --no-cache git curl build-base bash bc bison flex perl linux-headers openssl openssl-dev mawk bpftool elfutils-dev gmp-dev mpc1-dev mpfr-dev zstd pahole python3 diffutils findutils xz tar patch coreutils sed kmod
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with:
           persist-credentials: false
       - name: Resolve configuration and build on kernel pushes
