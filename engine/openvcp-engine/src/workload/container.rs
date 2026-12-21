@@ -1,5 +1,6 @@
 //! Local administrator controls for pre-provisioned, UID-shifted root filesystems.
 use super::Name;
+use serde_json::json;
 use std::ffi::{c_char, c_int, CString};
 use std::fs::{self, File, OpenOptions};
 use std::io::{self, Write};
@@ -8,6 +9,58 @@ use std::path::Path;
 
 extern "C" {
     fn openvcp_lxc_control(name: *const c_char, operation: c_int) -> c_int;
+}
+
+fn lxc_state(name: &Name<'_>) -> io::Result<String> {
+    use std::ffi::CStr;
+    extern "C" {
+        fn openvcp_lxc_status(name: *const c_char, buffer: *mut c_char, size: usize) -> c_int;
+    }
+    let id = CString::new(name.0)?;
+    let mut buffer = [0u8; 64];
+    // SAFETY: liblxc writes only to the bounded buffer and owns no Rust data.
+    let code = unsafe { openvcp_lxc_status(id.as_ptr(), buffer.as_mut_ptr().cast(), buffer.len()) };
+    match code {
+        0 => CStr::from_bytes_until_nul(&buffer)
+            .ok()
+            .and_then(|v| v.to_str().ok())
+            .map(str::to_ascii_lowercase)
+            .ok_or_else(|| io::Error::other("invalid liblxc state")),
+        1 => Err(io::Error::new(
+            io::ErrorKind::NotFound,
+            "container not defined",
+        )),
+        _ => Err(io::Error::other("liblxc state unavailable")),
+    }
+}
+
+pub(crate) fn list() -> io::Result<serde_json::Value> {
+    let root = Path::new("/var/lib/openvcp/lxc");
+    let mut data = Vec::new();
+    for entry in fs::read_dir(root)? {
+        let entry = entry?;
+        let path = entry.path();
+        if !path.is_dir() || !path.join("config").is_file() {
+            continue;
+        }
+        let name = entry.file_name().to_string_lossy().into_owned();
+        let parsed = Name::parse(&name)?;
+        data.push(json!({"name": name, "type": "container", "status": lxc_state(&parsed)?}));
+    }
+    data.sort_by(|a, b| a["name"].as_str().cmp(&b["name"].as_str()));
+    Ok(json!({"data": data}))
+}
+
+pub(crate) fn info(raw: &str) -> io::Result<serde_json::Value> {
+    let name = Name::parse(raw)?;
+    let config = Path::new("/var/lib/openvcp/lxc").join(raw).join("config");
+    if !config.is_file() {
+        return Err(io::Error::new(
+            io::ErrorKind::NotFound,
+            "container not defined",
+        ));
+    }
+    Ok(json!({"name": name.0, "type": "container", "status": lxc_state(&name)?}))
 }
 
 fn profile(name: &Name<'_>) -> String {

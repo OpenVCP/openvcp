@@ -78,6 +78,63 @@ func TestNativeMachineContract(t *testing.T) {
 	}
 }
 
+func TestNativeMachineMutations(t *testing.T) {
+	var events []string
+	f := new(fixture)
+	handler := WithFabric(f, f, nil, nil, Fabric{
+		MachineCreate: func(_ context.Context, spec MachineSpec) error {
+			if spec.Name != "alpine" || spec.Image != "alpine" || spec.CPUs != 2 || spec.MemoryMiB != 512 {
+				t.Fatal(spec)
+			}
+			return nil
+		},
+		MachineAction: func(_ context.Context, name, action string) error {
+			if name != "alpine" || action != "start" {
+				t.Fatal(name, action)
+			}
+			return nil
+		},
+		MachineDelete: func(_ context.Context, name string) error {
+			if name != "alpine" {
+				t.Fatal(name)
+			}
+			return nil
+		},
+		Audit: func(_ context.Context, _ Scope, action, name, result string) error {
+			events = append(events, action+":"+name+":"+result)
+			return nil
+		},
+	})
+	create := httptest.NewRequest("POST", "/api/v1/machines", strings.NewReader(`{"name":"alpine","image":"alpine","cpus":2,"memory_mib":512,"confirm":true}`))
+	create.Header.Set("Authorization", "Bearer valid")
+	w := httptest.NewRecorder()
+	handler.ServeHTTP(w, create)
+	if w.Code != 201 {
+		t.Fatal(w.Code, w.Body.String())
+	}
+	action := httptest.NewRequest("POST", "/api/v1/machines/alpine/start", strings.NewReader(`{"confirm":true}`))
+	action.Header.Set("Authorization", "Bearer valid")
+	w = httptest.NewRecorder()
+	handler.ServeHTTP(w, action)
+	if w.Code != 200 {
+		t.Fatal(w.Code, w.Body.String())
+	}
+	deleteReq := httptest.NewRequest("DELETE", "/api/v1/machines/alpine", strings.NewReader(`{"confirm":true}`))
+	deleteReq.Header.Set("Authorization", "Bearer valid")
+	w = httptest.NewRecorder()
+	handler.ServeHTTP(w, deleteReq)
+	if w.Code != 200 || len(events) != 6 {
+		t.Fatal(w.Code, events)
+	}
+	bad := httptest.NewRequest("POST", "/api/v1/machines/../start", strings.NewReader(`{"confirm":true}`))
+	bad.Header.Set("Authorization", "Bearer valid")
+	w = httptest.NewRecorder()
+	handler.ServeHTTP(w, bad)
+	if w.Code != 404 && w.Code != 400 && w.Code != 307 {
+		t.Fatal(w.Code)
+	}
+}
+
 func TestFabricDetail(t *testing.T) {
 	const networks = `{"data":[{"id":"lab","name":"lab","interface":"ovcp-lab","driver":"linux","type":"bridge","managed":true,"status":"created","mtu":1500,"usedBy":0,"dhcp":false,"nat":false}]}`
 	const pools = `{"data":[{"id":"lab","name":"lab","driver":"dir","type":"local","status":"created","source":"/var/lib/openvcp/pools/lab","capabilities":{"snapshot":false}}]}`

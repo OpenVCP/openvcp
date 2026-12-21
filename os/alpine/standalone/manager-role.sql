@@ -13,8 +13,12 @@ RETURNS boolean LANGUAGE sql SECURITY DEFINER SET search_path = pg_catalog, pg_t
     JOIN public.roles r ON r.id=ur.role_id
     WHERE u.id=subject AND u.enabled AND r.name='ADMIN'
       AND operation IN ('pool.create','switch.create','pool.delete','switch.delete',
-                        'interface-state.update','interface-mtu.update')
-      AND ((operation IN ('pool.create','switch.create','pool.delete','switch.delete')
+                        'interface-state.update','interface-mtu.update','machine.create',
+                        'machine.delete','machine.start','machine.shutdown','machine.stop',
+                        'machine.pause','machine.resume')
+      AND ((operation IN ('pool.create','switch.create','pool.delete','switch.delete',
+                          'machine.create','machine.delete','machine.start','machine.shutdown',
+                          'machine.stop','machine.pause','machine.resume')
             AND target ~ '^[a-z][a-z0-9-]{0,9}$')
         OR (operation IN ('interface-state.update','interface-mtu.update')
             AND target ~ '^[A-Za-z0-9_.-]{1,15}$' AND target <> 'lo'))

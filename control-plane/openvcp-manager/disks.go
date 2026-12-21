@@ -7,7 +7,10 @@ import (
 	"io"
 	"net"
 	"os/exec"
+	"strconv"
 	"time"
+
+	api "github.com/OpenVCP/openvcp/control-plane/openvcp-api"
 )
 
 // A single read at a time. Neither the request path nor the Manager's
@@ -77,6 +80,28 @@ func localMachines(parent context.Context) (json.RawMessage, error) {
 
 func localMachine(parent context.Context, name string) (json.RawMessage, error) {
 	return localEngineCommand(parent, "machine-info", name)
+}
+
+func localMachineCreate(parent context.Context, spec api.MachineSpec) error {
+	args := []string{"machine", "create", spec.Name, spec.Image, strconv.FormatUint(spec.CPUs, 10), strconv.FormatUint(spec.MemoryMiB, 10)}
+	if spec.DiskMiB != nil {
+		args = append(args, strconv.FormatUint(*spec.DiskMiB, 10))
+	}
+	_, err := localEngineCommand(parent, args...)
+	return err
+}
+
+func localMachineAction(parent context.Context, name, action string) error {
+	if action == "resume" {
+		action = "cont"
+	}
+	_, err := localEngineCommand(parent, "machine", action, name)
+	return err
+}
+
+func localMachineDelete(parent context.Context, name string) error {
+	_, err := localEngineCommand(parent, "machine", "delete", name)
+	return err
 }
 
 func localService(parent context.Context, name, operation string) (json.RawMessage, error) {

@@ -16,6 +16,25 @@
   conectar as mutações de máquina ao mesmo contrato, com auditoria e testes
   reais antes de retirar o controller Java.
 
+## 2026-12-20: Manager integrado ao VMM e Runtime LXC nativo
+
+- O Manager Go agora expõe criação, exclusão e ciclo de vida de máquinas:
+  `POST /api/v1/machines`, `POST /api/v1/machines/{name}/{action}` e
+  `DELETE /api/v1/machines/{name}`. Todos exigem ADMIN, confirmação explícita,
+  validação de limites e duas entradas de auditoria antes/depois. O Manager
+  executa somente argumentos separados do Engine; não há shell nem Incus.
+- O contrato Rust recebe `machine create`, `start`, `shutdown`, `stop`,
+  `pause`, `cont` e `delete`; `resume` na API é traduzido para `cont` no QMP.
+  A lista de ações foi limitada para impedir comandos arbitrários.
+- O Runtime LXC foi reforçado com consulta nativa via liblxc (`containers`,
+  `container-info` e `status`) e ciclo de vida pelo shim C compatível com a ABI
+  liblxc. A feature `lxc` continua explícita para builds sem os headers Alpine;
+  o workflow do appliance já compila com `--all-features`. Não existe fallback
+  de execução para Incus.
+- Validações: `go test ./...`, 28 testes Rust, `cargo clippy -D warnings` e
+  validação YAML do OpenAPI passaram. O ambiente local não possui headers de
+  liblxc/pkg-config; a compilação da feature será confirmada no job Alpine.
+
 ## 2026-12-20: primeira mutação de rede migrada para Rust
 
 - `engine/openvcp-engine/src/fabric.rs` agora restaura bridges de forma

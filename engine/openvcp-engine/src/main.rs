@@ -321,6 +321,28 @@ fn main() -> ExitCode {
             Err(_) => ExitCode::FAILURE,
         };
     }
+    #[cfg(feature = "lxc")]
+    if args == ["containers"] {
+        return match workload::container::list() {
+            Ok(data) => {
+                println!("{data}");
+                ExitCode::SUCCESS
+            }
+            Err(_) => ExitCode::FAILURE,
+        };
+    }
+    #[cfg(feature = "lxc")]
+    if let [cmd, name] = args.as_slice() {
+        if cmd == "container-info" {
+            return match workload::container::info(name.to_str().unwrap_or_default()) {
+                Ok(data) => {
+                    println!("{data}");
+                    ExitCode::SUCCESS
+                }
+                Err(_) => ExitCode::FAILURE,
+            };
+        }
+    }
     if let [cmd, name] = args.as_slice() {
         if cmd == "machine-info" {
             return match workload::machine::info(name.to_str().unwrap_or_default()) {
@@ -359,7 +381,7 @@ fn main() -> ExitCode {
     }
     if args != ["preflight"] {
         eprintln!(
-            "usage: openvcp-engine preflight|metrics|metrics-json|system|system-processes|sysctl-get <key>|sysctl-set <key> <value>|hostname-set <name>|timezone-get|timezone-set <zone>|packages|package <name>|package-action <action> <name>|package-update-all|services|service-action <name> <action>|disks|pool-resources <name>|machines|machine-info <name>|status <machine|container> <name>"
+            "usage: openvcp-engine preflight|metrics|metrics-json|system|system-processes|sysctl-get <key>|sysctl-set <key> <value>|hostname-set <name>|timezone-get|timezone-set <zone>|packages|package <name>|package-action <action> <name>|package-update-all|services|service-action <name> <action>|disks|pool-resources <name>|machines|machine-info <name>|containers|container-info <name>|status <machine|container> <name>"
         );
         return ExitCode::from(2);
     }

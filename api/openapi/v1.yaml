@@ -312,6 +312,25 @@ paths:
         '401': {description: Sessão inválida}
         '403': {description: Requer ADMIN}
         '503': {description: Engine indisponível}
+    post:
+      operationId: createMachine
+      security: [{bearer: []}]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              allOf:
+                - {$ref: '#/components/schemas/NativeMachineSpec'}
+                - type: object
+                  required: [confirm]
+                  properties: {confirm: {type: boolean, const: true}}
+      responses:
+        '201': {description: Máquina criada}
+        '400': {description: Entrada inválida}
+        '401': {description: Sessão inválida}
+        '403': {description: Requer ADMIN}
+        '503': {description: Engine ou auditoria indisponível}
   /api/v1/machines/{name}:
     get:
       operationId: getMachine
@@ -330,6 +349,44 @@ paths:
         '401': {description: Sessão inválida}
         '403': {description: Requer ADMIN}
         '503': {description: Máquina ou Engine indisponível}
+    delete:
+      operationId: deleteMachine
+      security: [{bearer: []}]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {type: object, required: [confirm], properties: {confirm: {type: boolean, const: true}}}
+      responses:
+        '200': {description: Máquina removida}
+        '400': {description: Entrada inválida}
+        '401': {description: Sessão inválida}
+        '403': {description: Requer ADMIN}
+        '503': {description: Engine ou auditoria indisponível}
+  /api/v1/machines/{name}/{action}:
+    post:
+      operationId: machineAction
+      security: [{bearer: []}]
+      parameters:
+        - name: name
+          in: path
+          required: true
+          schema: {type: string, pattern: '^[a-z0-9][a-z0-9-]{0,62}$'}
+        - name: action
+          in: path
+          required: true
+          schema: {type: string, enum: [start, shutdown, stop, pause, resume]}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {type: object, required: [confirm], properties: {confirm: {type: boolean, const: true}}}
+      responses:
+        '200': {description: Operação aplicada}
+        '400': {description: Entrada inválida}
+        '401': {description: Sessão inválida}
+        '403': {description: Requer ADMIN}
+        '503': {description: Engine ou auditoria indisponível}
   /api/v1/networks:
     get:
       operationId: listNetworks
@@ -941,6 +998,16 @@ components:
         cpus: {type: integer, minimum: 1}
         memory_mib: {type: integer, minimum: 256}
         disk_mib: {type: integer, nullable: true, minimum: 16}
+    NativeMachineSpec:
+      type: object
+      additionalProperties: false
+      required: [name, image, cpus, memory_mib]
+      properties:
+        name: {type: string, pattern: '^[a-z0-9][a-z0-9-]{0,62}$'}
+        image: {type: string, pattern: '^[a-z0-9][a-z0-9-]{0,62}$'}
+        cpus: {type: integer, minimum: 1, maximum: 16}
+        memory_mib: {type: integer, minimum: 256, maximum: 32768}
+        disk_mib: {type: integer, nullable: true, minimum: 16, maximum: 1048576}
     Process:
       type: object
       required: [pid, ppid, user, cpu, mem, stat, etime, cmd]

@@ -30,6 +30,9 @@ type Fabric struct {
 	ProcessSignal    func(context.Context, string, string) (json.RawMessage, error)
 	Machines         func(context.Context) (json.RawMessage, error)
 	Machine          func(context.Context, string) (json.RawMessage, error)
+	MachineCreate    func(context.Context, MachineSpec) error
+	MachineAction    func(context.Context, string, string) error
+	MachineDelete    func(context.Context, string) error
 	Create           func(context.Context, string, string) string
 	Delete           func(context.Context, string, string) string
 	Update           func(context.Context, string, string, string) string
