@@ -19,7 +19,7 @@ sh os/installer/image.sh out "$HOME/openvcp-instance"
 
 ## Assistente e console
 
-O instalador visual TUI oficial é o binário `/usr/bin/ovsh-installer`, compilado a partir do repositório OpenVCP/ovsh. Ele usa o mesmo backend de preflight e plano do shell, e os modos LAB/PREVIEW não alteram discos nem bootloader.
+O instalador visual TUI oficial é o binário `/usr/bin/ovsh-installer`, compilado a partir do repositório OpenVCP/ovsh. A opção `Install OpenVCP OS to disk` executa a instalação persistente depois de listar os discos, exigir a confirmação literal `INSTALL OPENVCP OS` e validar a senha do usuário `openvcp`. O processo cria GPT, partição EFI, raiz ext4, fstab, rootfs, kernel, initramfs e entrada UEFI. O disco selecionado é apagado integralmente. O rootfs do instalador inclui `sgdisk`, `partprobe`, `mkfs.vfat`, `mkfs.ext4`, `mount`, `tar`, `grub-mkstandalone` e `chpasswd` como pré-requisitos do fluxo.
 
 O primeiro boot prepara o banco com autenticação local peer, gera a chave JWT, duas autoridades certificadoras, os certificados de serviço e um UUID para o nó. O assistente oculta todas as entradas. Informe o código, um usuário de 3 a 32 caracteres iniciado por letra minúscula (demais caracteres a-z, 0-9, hífen ou sublinhado), uma senha com pelo menos 15 caracteres e no máximo 72 bytes e a confirmação.
 
