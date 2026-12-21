@@ -5,10 +5,12 @@ use std::ffi::{c_char, c_int, CString};
 use std::fs::{self, File, OpenOptions};
 use std::io::{self, Write};
 use std::os::unix::fs::{MetadataExt, OpenOptionsExt};
+use std::os::unix::io::FromRawFd;
 use std::path::Path;
 
 extern "C" {
     fn openvcp_lxc_control(name: *const c_char, operation: c_int) -> c_int;
+    fn openvcp_lxc_exec(name: *const c_char, operation: c_int, output_fd: c_int) -> c_int;
 }
 
 fn lxc_state(name: &Name<'_>) -> io::Result<String> {
@@ -89,12 +91,8 @@ fn denied() -> io::Error {
     )
 }
 
-pub(crate) fn manage(args: &[String]) -> io::Result<()> {
-    let [op, raw] = args else {
-        return Err(denied());
-    };
-    let name = Name::parse(raw)?;
-    let dir = Path::new("/var/lib/openvcp/lxc").join(raw);
+fn managed_dir(name: &Name<'_>) -> io::Result<std::path::PathBuf> {
+    let dir = Path::new("/var/lib/openvcp/lxc").join(name.0);
     if fs::metadata("/proc/self")?.uid() != 0 {
         return Err(denied());
     }
@@ -104,12 +102,70 @@ pub(crate) fn manage(args: &[String]) -> io::Result<()> {
             return Err(denied());
         }
     }
-    let lock = File::open(&dir)?;
-    lock.try_lock()?;
     let root = fs::symlink_metadata(dir.join("rootfs"))?;
     if !root.is_dir() || root.uid() != 100000 || root.gid() != 100000 {
         return Err(denied());
     }
+    Ok(dir)
+}
+
+pub(crate) fn exec(raw: &str, operation: &str) -> io::Result<()> {
+    let name = Name::parse(raw)?;
+    let dir = managed_dir(&name)?;
+    let config = dir.join("config");
+    if !config.is_file() {
+        return Err(io::Error::new(
+            io::ErrorKind::NotFound,
+            "container not defined",
+        ));
+    }
+    let operation = match operation {
+        "hostname" => 1,
+        "id" => 2,
+        "uptime" => 3,
+        "ps" => 4,
+        _ => {
+            return Err(io::Error::new(
+                io::ErrorKind::PermissionDenied,
+                "command is not allowlisted",
+            ))
+        }
+    };
+    let id = CString::new(raw)?;
+    let (reader, writer) = std::os::unix::net::UnixStream::pair()?;
+    let fd = std::os::unix::io::IntoRawFd::into_raw_fd(writer);
+    let output = std::thread::spawn(move || {
+        let mut reader = reader;
+        let mut output = Vec::new();
+        io::copy(&mut reader, &mut output).map(|_| output)
+    });
+    let result = unsafe { openvcp_lxc_exec(id.as_ptr(), operation, fd) };
+    // Reclaim the descriptor after liblxc has completed the synchronous attach.
+    let _writer = unsafe { std::fs::File::from_raw_fd(fd) };
+    if result < 0 {
+        return Err(io::Error::other("liblxc attach failed"));
+    }
+    let output = output
+        .join()
+        .map_err(|_| io::Error::other("liblxc output reader panicked"))??;
+    io::Write::write_all(&mut io::stdout(), &output)?;
+    if result != 0 {
+        return Err(io::Error::other(format!(
+            "container command exited with {result}"
+        )));
+    }
+    Ok(())
+}
+
+pub(crate) fn manage(args: &[String]) -> io::Result<()> {
+    let [op, raw] = args else {
+        return Err(denied());
+    };
+    let name = Name::parse(raw)?;
+    let dir = Path::new("/var/lib/openvcp/lxc").join(raw);
+    managed_dir(&name)?;
+    let lock = File::open(&dir)?;
+    lock.try_lock()?;
     let config = dir.join("config");
     let expected = profile(&name);
     let operation = match op.as_str() {

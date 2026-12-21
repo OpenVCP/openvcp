@@ -466,6 +466,21 @@ fn main() -> ExitCode {
             };
         }
     }
+    #[cfg(feature = "lxc")]
+    if let [cmd, name, operation] = args.as_slice() {
+        if cmd == "container-exec" {
+            return match workload::container::exec(
+                name.to_str().unwrap_or_default(),
+                operation.to_str().unwrap_or_default(),
+            ) {
+                Ok(()) => ExitCode::SUCCESS,
+                Err(error) => {
+                    eprintln!("container-exec: {error}");
+                    ExitCode::FAILURE
+                }
+            };
+        }
+    }
     if let [cmd, name] = args.as_slice() {
         if cmd == "machine-info" {
             return match workload::machine::info(name.to_str().unwrap_or_default()) {

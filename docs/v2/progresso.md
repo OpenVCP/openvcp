@@ -1,5 +1,16 @@
 # Checkpoint de 19/12/2026
 
+## 2026-12-20: execução controlada nativa via liblxc
+
+- O Engine Rust agora usa `attach_run_wait` da liblxc para executar somente
+  diagnósticos pré-definidos (`hostname`, `id`, `uptime` e `ps`) em containers
+  OpenVCP gerenciados. Não há shell, programa arbitrário ou argumentos vindos
+  do cliente; `no_new_privs`, ambiente limpo e saída encaminhada pelo canal
+  interno são aplicados no shim C.
+- A feature `lxc` foi compilada contra headers e `liblxc.so` reais extraídos em
+  SDK isolado para não modificar o Proxmox. Passaram `cargo test --all-features`
+  (32 testes) e `cargo clippy --all-features -- -D warnings`.
+
 ## 2026-12-20: inventário nativo do firewall
 
 - O Engine Rust consulta nftables diretamente com `nft -j list ruleset`, usando
