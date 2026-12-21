@@ -172,15 +172,15 @@ jobs:
       - uses: actions/checkout@v4
         with:
           persist-credentials: false
-      - uses: actions/download-artifact@v4
+      - uses: actions/download-artifact@v8
         with:
           name: openvcp-programs
           path: stage/bin
-      - uses: actions/download-artifact@v4
+      - uses: actions/download-artifact@v8
         with:
           name: openvcp-console
           path: stage/console
-      - uses: actions/download-artifact@v4
+      - uses: actions/download-artifact@v8
         if: inputs.custom_kernel
         with:
           name: openvcp-kernel-x86_64
@@ -198,7 +198,7 @@ jobs:
               and .head_repository.full_name == $repo
               and (.event == "workflow_dispatch" or .event == "push")
               and (.head_branch == "main" or .head_branch == "refactor/openvcp-v2")'
-      - uses: actions/download-artifact@v4
+      - uses: actions/download-artifact@v8
         if: inputs.kernel_run
         with:
           github-token: ${{ github.token }}
