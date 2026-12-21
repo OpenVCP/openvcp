@@ -10,6 +10,7 @@ import (
 	"net/http"
 	"os"
 	"os/signal"
+	"strconv"
 	"syscall"
 	"time"
 
@@ -32,6 +33,10 @@ var (
 )
 
 func main() {
+	collectionInterval = envDuration("OPENVCP_AGENT_INTERVAL", 15*time.Second)
+	metricsAddr = envOrDefault("OPENVCP_AGENT_METRICS_ADDR", ":9100")
+	enginePath = envOrDefault("OPENVCP_AGENT_ENGINE", "/usr/libexec/openvcp/openvcp-engine")
+	otlpEndpoint = os.Getenv("OPENVCP_AGENT_OTLP_ENDPOINT")
 	root := &cobra.Command{
 		Use:     "openvcp-agent",
 		Short:   "OpenVCP resource metrics agent",
@@ -40,14 +45,36 @@ func main() {
 	}
 
 	flags := root.PersistentFlags()
-	flags.DurationVarP(&collectionInterval, "interval", "i", 15*time.Second, "resource collection interval")
-	flags.StringVarP(&metricsAddr, "metrics-addr", "m", ":9100", "address to serve Prometheus /metrics on")
-	flags.StringVarP(&enginePath, "engine", "e", "/usr/libexec/openvcp/openvcp-engine", "OpenVCP native Engine path")
-	flags.StringVar(&otlpEndpoint, "otlp-endpoint", "", "OpenTelemetry OTLP/HTTP endpoint (e.g. 10.124.0.19:4318), empty disables OTLP")
+	flags.DurationVarP(&collectionInterval, "interval", "i", collectionInterval, "resource collection interval")
+	flags.StringVarP(&metricsAddr, "metrics-addr", "m", metricsAddr, "address to serve Prometheus /metrics on")
+	flags.StringVarP(&enginePath, "engine", "e", enginePath, "OpenVCP native Engine path")
+	flags.StringVar(&otlpEndpoint, "otlp-endpoint", otlpEndpoint, "OpenTelemetry OTLP/HTTP endpoint (e.g. 10.124.0.19:4318), empty disables OTLP")
 
 	if err := root.Execute(); err != nil {
 		log.Fatal(err)
 	}
+}
+
+func envOrDefault(name, fallback string) string {
+	if value := os.Getenv(name); value != "" {
+		return value
+	}
+	return fallback
+}
+
+func envDuration(name string, fallback time.Duration) time.Duration {
+	value := os.Getenv(name)
+	if value == "" {
+		return fallback
+	}
+	duration, err := time.ParseDuration(value)
+	if err != nil || duration <= 0 {
+		if seconds, parseErr := strconv.Atoi(value); parseErr == nil && seconds > 0 {
+			return time.Duration(seconds) * time.Second
+		}
+		return fallback
+	}
+	return duration
 }
 
 func run(cmd *cobra.Command, args []string) error {

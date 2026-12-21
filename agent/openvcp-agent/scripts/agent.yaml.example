@@ -1,6 +1,6 @@
 # OpenVCP Agent configuration
 # Interval between native Engine resource collections.
-INTERVAL=15s
-METRICS_ADDR=:9100
-ENGINE_PATH=/usr/libexec/openvcp/openvcp-engine
-OTLP_ENDPOINT=10.124.0.19:4318
+OPENVCP_AGENT_INTERVAL=15s
+OPENVCP_AGENT_METRICS_ADDR=:9100
+OPENVCP_AGENT_ENGINE=/usr/libexec/openvcp/openvcp-engine
+OPENVCP_AGENT_OTLP_ENDPOINT=10.124.0.19:4318

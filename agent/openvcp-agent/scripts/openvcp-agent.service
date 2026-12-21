@@ -5,7 +5,8 @@ After=network.target
 [Service]
 Type=simple
 User=root
-ExecStart=/usr/local/bin/openvcp-agent --engine /usr/libexec/openvcp/openvcp-engine
+EnvironmentFile=-/etc/openvcp/agent.yaml
+ExecStart=/usr/local/bin/openvcp-agent
 EnvironmentFile=-/etc/openvcp/agent.yaml
 Restart=on-failure
 RestartSec=5
