@@ -107,3 +107,6 @@ Loopback é recusado. O papel SQL aceita apenas os alvos e resultados previstos.
 - `DatacenterController.java` e `ZoneController.java` foram removidos do
   OpenVCP. Regiões e zonas de disponibilidade pertencem à hierarquia OpenCCP;
   o OpenVCP mantém apenas inventário de hosts e clusters de virtualização.
+- `ResourcePoolController.java` foi removido do OpenVCP; pools comerciais e de
+  capacidade de tenants pertencem ao OpenCCP. O scheduler OpenVCP continua
+  usando sua própria visão nativa de nodes e reservas.
