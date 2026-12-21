@@ -102,7 +102,7 @@ impl<'a> Spec<'a> {
     }
 }
 
-fn start(spec: &Spec<'_>, socket: &Path, disk: &Path) -> io::Result<()> {
+fn start(name: &Name<'_>, spec: &Spec<'_>, socket: &Path, disk: &Path) -> io::Result<()> {
     let dir = spec.validate_image(Path::new(IMAGES))?;
     if socket.try_exists()? {
         return Err(io::Error::new(
@@ -150,6 +150,11 @@ fn start(spec: &Spec<'_>, socket: &Path, disk: &Path) -> io::Result<()> {
             "none",
             "-serial",
             "stdio",
+            "-serial",
+            &format!(
+                "unix:{},server=on,wait=off",
+                super::console_path(name).display()
+            ),
             "-qmp",
             &format!("unix:{},server=on,wait=off", socket.display()),
             "-S",
@@ -331,6 +336,20 @@ pub(crate) fn clone_machine(source_raw: &str, target_raw: &str) -> io::Result<()
     file.sync_all()?;
     fs::rename(tmp, target_manifest)
 }
+
+pub(crate) fn console(raw: &str) -> io::Result<()> {
+    let name = Name::parse(raw)?;
+    let stream = UnixStream::connect(super::console_path(&name))?;
+    stream.set_read_timeout(None)?;
+    stream.set_write_timeout(None)?;
+    let mut input = stream.try_clone()?;
+    std::thread::spawn(move || {
+        let _ = io::copy(&mut io::stdin(), &mut input);
+    });
+    let mut output = io::stdout();
+    io::copy(&mut &stream, &mut output)?;
+    Ok(())
+}
 pub(crate) fn list() -> io::Result<serde_json::Value> {
     let dir = Path::new(STORE);
     let mut data = Vec::new();
@@ -410,7 +429,8 @@ pub(crate) fn manage(args: &[String]) -> io::Result<()> {
             _ => None,
         })?;
         drop(lock);
-        return start(&spec, &socket, &path.with_extension("raw"));
+        fs::create_dir_all(super::CONSOLE_DIR)?;
+        return start(&name, &spec, &socket, &path.with_extension("raw"));
     }
     if op == "delete" {
         let _ = fs::remove_file(&socket);

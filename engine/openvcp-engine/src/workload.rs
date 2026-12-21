@@ -7,8 +7,12 @@ pub(crate) mod container;
 pub(crate) mod machine;
 mod qmp;
 const QMP_DIR: &str = "/run/openvcp/qmp";
+const CONSOLE_DIR: &str = "/run/openvcp/console";
 fn socket_path(name: &Name<'_>) -> std::path::PathBuf {
     Path::new(QMP_DIR).join(format!("{}.sock", name.0))
+}
+fn console_path(name: &Name<'_>) -> std::path::PathBuf {
+    Path::new(CONSOLE_DIR).join(format!("{}.sock", name.0))
 }
 
 struct Name<'a>(&'a str);

@@ -519,6 +519,14 @@ fn main() -> ExitCode {
         }
     }
     if let [cmd, name] = args.as_slice() {
+        if cmd == "machine-console" {
+            return match workload::machine::console(name.to_str().unwrap_or_default()) {
+                Ok(()) => ExitCode::SUCCESS,
+                Err(_) => ExitCode::FAILURE,
+            };
+        }
+    }
+    if let [cmd, name] = args.as_slice() {
         if cmd == "package" {
             return match packages::detail(name.to_str().unwrap_or_default()) {
                 Ok(data) => {
@@ -545,7 +553,7 @@ fn main() -> ExitCode {
     }
     if args != ["preflight"] {
         eprintln!(
-            "usage: openvcp-engine preflight|metrics|metrics-json|system|system-processes|sysctl-get <key>|sysctl-set <key> <value>|hostname-set <name>|timezone-get|timezone-set <zone>|packages|package <name>|package-action <action> <name>|package-update-all|services|service-action <name> <action>|disks|images [machine]|firewall|mounts|ceph <status|health|mon|osd>|zfs <pools|datasets>|pool-resources <name>|volumes <pool>|volume-info <pool> <name>|volume create <pool> <name> <size_mib>|volume delete <pool> <name>|machines|machine-info <name>|machine-clone <source> <target>|machine-snapshots <name>|machine-snapshot-create <name> <snapshot>|machine-snapshot-restore <name> <snapshot>|machine-snapshot-delete <name> <snapshot>|containers|container-info <name>|status <machine|container> <name>"
+            "usage: openvcp-engine preflight|metrics|metrics-json|system|system-processes|sysctl-get <key>|sysctl-set <key> <value>|hostname-set <name>|timezone-get|timezone-set <zone>|packages|package <name>|package-action <action> <name>|package-update-all|services|service-action <name> <action>|disks|images [machine]|firewall|mounts|ceph <status|health|mon|osd>|zfs <pools|datasets>|pool-resources <name>|volumes <pool>|volume-info <pool> <name>|volume create <pool> <name> <size_mib>|volume delete <pool> <name>|machines|machine-info <name>|machine-clone <source> <target>|machine-console <name>|machine-snapshots <name>|machine-snapshot-create <name> <snapshot>|machine-snapshot-restore <name> <snapshot>|machine-snapshot-delete <name> <snapshot>|containers|container-info <name>|status <machine|container> <name>"
         );
         return ExitCode::from(2);
     }

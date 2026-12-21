@@ -18,6 +18,15 @@
   ADMIN e auditoria dupla. Clone online, incremental ou de discos QCOW2 ainda
   não é alegado.
 
+## 2026-12-20: console serial nativo de VMs
+
+- O Engine Rust adicionou um segundo canal serial Unix por VM em
+  `/run/openvcp/console/<name>.sock`, preservando o serial de laboratório em
+  stdio. O comando interno `machine-console <name>` conecta esse canal e
+  encaminha entrada/saída diretamente, sem shell.
+- O socket permanece privado do appliance; não foi exposto como endpoint HTTP
+  público. Passaram 32 testes Rust e `cargo clippy -D warnings`.
+
 ## 2026-12-20: inventário nativo de montagens
 
 - O Engine Rust passou a ler `/proc/self/mountinfo`, decodificar escapes do

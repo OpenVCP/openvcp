@@ -42,6 +42,7 @@ de compatibilidade até que cada rota tenha uma implementação nativa testada.
 | `GET/POST/DELETE /api/v1/machines/{name}/snapshots[/{snapshot}]` | Cópia offline protegida do RAW no Engine Rust + Manager Go | IMPLEMENTED somente com máquina parada e disco RAW; sem snapshot online/incremental |
 | `GET /api/v1/images` | Engine Rust image store (`/usr/share/openvcp/images`) + Manager Go | IMPLEMENTED para imagens de VM instaladas; sem dependência de catálogo Incus |
 | `POST /api/v1/machines/{name}/clone` | Cópia offline de manifest/disco pelo Engine Rust + Manager Go auditado | IMPLEMENTED somente com origem parada; sem clone online ou incremental |
+| Console serial de VM | Segundo canal Unix no QEMU + comando Engine `machine-console` | IMPLEMENTED para uso interno do appliance; sem exposição pública HTTP |
 | `GET /api/v1/firewall` | Engine Rust `nft -j list ruleset` + Manager Go | IMPLEMENTED somente leitura; mutações aguardam compilador nftables validado |
 | `GET /api/v1/mounts` | Engine Rust `/proc/self/mountinfo` + Manager Go | IMPLEMENTED somente leitura; mount/umount continuam fora do contrato |
 | `GET /api/v1/routing` | Engine Rust `ip -j route show` + Manager Go | IMPLEMENTED somente leitura do kernel; BGP/EVPN/FRR permanece não implementado |
