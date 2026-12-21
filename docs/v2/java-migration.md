@@ -121,3 +121,5 @@ Loopback é recusado. O papel SQL aceita apenas os alvos e resultados previstos.
 - `DashboardController.java` foi removido por depender de Incus e por
   apresentar contagens fictícias de tasks e alertas. O frontend deve montar o
   dashboard usando dados reais das rotas Go/Rust.
+- `IntegrationController.java` foi removido: a integração PBS e seus secrets
+  pertencem ao OpenVCP Backup, não ao Control Plane de virtualização.
