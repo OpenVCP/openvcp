@@ -2,6 +2,7 @@
 package collector
 
 import (
+	"context"
 	"encoding/json"
 	"errors"
 	"fmt"
@@ -9,6 +10,7 @@ import (
 	"runtime"
 	"strconv"
 	"strings"
+	"sync"
 	"time"
 
 	"github.com/prometheus/client_golang/prometheus"
@@ -21,6 +23,7 @@ type VolumeMetric struct {
 	SizeBytes               int64
 }
 type Collector struct {
+	mu                   sync.RWMutex
 	engine               string
 	registry             *prometheus.Registry
 	up                   prometheus.Gauge
@@ -44,20 +47,65 @@ func New(enginePath string) (*Collector, error) {
 	c.registry.MustRegister(c.up, c.scrapeErrors, NativeCollector{c})
 	return c, nil
 }
-func (c *Collector) Registry() *prometheus.Registry            { return c.registry }
-func (c *Collector) CollectedAt() time.Time                    { return c.collectedAt }
-func (c *Collector) SnapshotResources() *Resources             { return c.hostResources }
-func (c *Collector) SnapshotInstances() []Instance             { return c.instances }
-func (c *Collector) SnapshotStates() map[string]*InstanceState { return c.instanceState }
-func (c *Collector) SnapshotPools() []StoragePool              { return c.storagePools }
-func (c *Collector) SnapshotVolumes() []VolumeMetric           { return c.volumes }
-func (c *Collector) SnapshotPoolUsage() map[string]int64       { return c.poolUsage }
-func (c *Collector) SnapshotPoolTotal() map[string]int64       { return c.poolTotal }
-func (c *Collector) SnapshotNetworks() []Network               { return c.networks }
-func (c *Collector) SnapshotImages() []Image                   { return c.images }
+func (c *Collector) Registry() *prometheus.Registry { return c.registry }
+func (c *Collector) CollectedAt() time.Time {
+	c.mu.RLock()
+	defer c.mu.RUnlock()
+	return c.collectedAt
+}
+func (c *Collector) SnapshotResources() *Resources {
+	c.mu.RLock()
+	defer c.mu.RUnlock()
+	return c.hostResources
+}
+func (c *Collector) SnapshotInstances() []Instance {
+	c.mu.RLock()
+	defer c.mu.RUnlock()
+	return append([]Instance(nil), c.instances...)
+}
+func (c *Collector) SnapshotStates() map[string]*InstanceState {
+	c.mu.RLock()
+	defer c.mu.RUnlock()
+	return c.instanceState
+}
+func (c *Collector) SnapshotPools() []StoragePool {
+	c.mu.RLock()
+	defer c.mu.RUnlock()
+	return append([]StoragePool(nil), c.storagePools...)
+}
+func (c *Collector) SnapshotVolumes() []VolumeMetric {
+	c.mu.RLock()
+	defer c.mu.RUnlock()
+	return append([]VolumeMetric(nil), c.volumes...)
+}
+func (c *Collector) SnapshotPoolUsage() map[string]int64 {
+	c.mu.RLock()
+	defer c.mu.RUnlock()
+	return cloneCounters(c.poolUsage)
+}
+func (c *Collector) SnapshotPoolTotal() map[string]int64 {
+	c.mu.RLock()
+	defer c.mu.RUnlock()
+	return cloneCounters(c.poolTotal)
+}
+func (c *Collector) SnapshotNetworks() []Network {
+	c.mu.RLock()
+	defer c.mu.RUnlock()
+	return append([]Network(nil), c.networks...)
+}
+func (c *Collector) SnapshotImages() []Image {
+	c.mu.RLock()
+	defer c.mu.RUnlock()
+	return append([]Image(nil), c.images...)
+}
 
 func (c *Collector) command(args ...string) (json.RawMessage, error) {
-	out, err := exec.Command(c.engine, args...).Output()
+	ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
+	defer cancel()
+	out, err := exec.CommandContext(ctx, c.engine, args...).Output()
+	if ctx.Err() != nil {
+		return nil, ctx.Err()
+	}
 	if err != nil {
 		return nil, err
 	}
@@ -80,6 +128,8 @@ func (c *Collector) inventory(kind string) ([]map[string]any, error) {
 	return report.Data, nil
 }
 func (c *Collector) Collect() error {
+	c.mu.Lock()
+	defer c.mu.Unlock()
 	failed := false
 	cpu := runtime.NumCPU()
 	c.hostResources = &Resources{CPU: CPUResource{Total: cpu}}
@@ -202,6 +252,13 @@ func (c *Collector) Collect() error {
 	}
 	c.up.Set(1)
 	return nil
+}
+func cloneCounters(input map[string]int64) map[string]int64 {
+	output := make(map[string]int64, len(input))
+	for key, value := range input {
+		output[key] = value
+	}
+	return output
 }
 func stringValue(v any) string { s, _ := v.(string); return s }
 func uintValue(v any) uint64 {

@@ -15,6 +15,8 @@ type NativeCollector struct {
 
 // Collect emits every resource metric from the cached snapshot.
 func (ic NativeCollector) Collect(ch chan<- prometheus.Metric) {
+	ic.c.mu.RLock()
+	defer ic.c.mu.RUnlock()
 	node := hostname()
 	base := prometheus.Labels{"host": node, "node": node}
 
@@ -141,6 +143,8 @@ func (ic NativeCollector) Describe(ch chan<- *prometheus.Desc) {
 // PoolUsageBytes sums the sizes of volumes hosted on the pool as a usable
 // proxy for utilised capacity.
 func (c *Collector) PoolUsageBytes(pool string) int64 {
+	c.mu.RLock()
+	defer c.mu.RUnlock()
 	var total int64
 	for _, v := range c.volumes {
 		if v.Pool == pool {
