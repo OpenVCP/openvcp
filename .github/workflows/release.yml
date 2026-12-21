@@ -99,12 +99,10 @@ jobs:
           go-version: '1.22'
           cache: true
 
-      - name: Build Backend
-        if: hashFiles('backend/openvcp-manager/pom.xml') != ''
-        working-directory: backend/openvcp-manager
+      - name: Build native Manager and Engine
         run: |
-          ./mvnw -B clean package -DskipTests
-          ./mvnw spring-boot:build-image -Dspring-boot.build-image.imageName=openvcp-manager:${{ needs.validate.outputs.version }}
+          cd control-plane && go build -o ../dist/openvcp-manager ./openvcp-manager
+          cd .. && cargo build --release -p openvcp-engine
 
       - name: Build Frontend
         if: hashFiles('frontend/openvcp-ui/package.json') != ''

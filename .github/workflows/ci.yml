@@ -124,10 +124,10 @@ jobs:
           path: dependency-check-report/
 
   # ============================================================
-  # BACKEND CI
+  # NATIVE CONTROL PLANE CI
   # ============================================================
   backend:
-    name: Backend (Spring Boot)
+    name: Backend (Go and Rust)
     needs: [lint, security]
     runs-on: ubuntu-latest
     if: needs.lint.outputs.backend == 'true'
@@ -135,51 +135,28 @@ jobs:
       - name: Checkout
         uses: actions/checkout@v4
 
-      - name: Set up JDK 21
-        uses: actions/setup-java@v4
+      - name: Set up Go
+        uses: actions/setup-go@v5
         with:
-          distribution: 'temurin'
-          java-version: '21'
-          cache: 'maven'
+          go-version: '1.22'
+          cache: true
 
-      - name: Cache Maven packages
-        uses: actions/cache@v4
+      - name: Set up Rust
+        uses: dtolnay/rust-toolchain@stable
         with:
-          path: ~/.m2/repository
-          key: ${{ runner.os }}-maven-${{ hashFiles('**/pom.xml') }}
-          restore-keys: |
-            ${{ runner.os }}-maven-
+          components: rustfmt, clippy
 
-      - name: Build with Maven
-        working-directory: backend/openvcp-manager
-        run: ./mvnw -B clean verify -DskipTests=false
+      - name: Test Go Control Plane
+        working-directory: control-plane
+        run: go test ./...
 
-      - name: Run Tests
-        working-directory: backend/openvcp-manager
-        run: ./mvnw test
+      - name: Build Go Manager
+        run: go build -o /tmp/openvcp-manager ./control-plane/openvcp-manager
 
-      - name: Generate Test Report
-        if: always()
-        working-directory: backend/openvcp-manager
-        run: ./mvnw surefire-report:report-only
-
-      - name: Upload Test Results
-        if: always()
-        uses: actions/upload-artifact@v4
-        with:
-          name: backend-test-results
-          path: backend/openvcp-manager/**/target/surefire-reports/
-
-      - name: Upload Coverage Report
-        if: hashFiles('backend/openvcp-manager/**/target/site/jacoco/index.html') != ''
-        uses: actions/upload-artifact@v4
-        with:
-          name: backend-coverage
-          path: backend/openvcp-manager/**/target/site/jacoco/
-
-      - name: Build Docker Image
-        working-directory: backend/openvcp-manager
-        run: ./mvnw spring-boot:build-image -Dspring-boot.build-image.imageName=openvcp-manager:${{ github.sha }}
+      - name: Format and test Rust Engine
+        run: |
+          cargo fmt --all -- --check
+          cargo test -p openvcp-engine
 
   # ============================================================
   # FRONTEND CI
