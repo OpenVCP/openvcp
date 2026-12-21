@@ -296,6 +296,7 @@ func WithFabric(auth Auth, inventory Inventory, nodes Nodes, disks DiskReader, f
 	protected("DELETE /api/v1/networks/{name}", fabric.delete("switch"))
 	protected("GET /api/v1/storage-pools", fabric.list("pools"))
 	protected("GET /api/v1/storage-pools/{name}", fabric.detail("pools"))
+	protected("PUT /api/v1/storage-pools/{name}", fabric.poolUpdate())
 	protected("GET /api/v1/storage-pools/{name}/resources", fabric.resources())
 	protected("GET /api/v1/storage-capabilities", fabric.storageCapabilities())
 	protected("GET /api/v1/storage-pools/{pool}/volumes", fabric.volumeList())

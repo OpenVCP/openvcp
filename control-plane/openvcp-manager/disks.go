@@ -37,6 +37,7 @@ func localPoolResources(parent context.Context, name string) (json.RawMessage, e
 func localStorageCapabilities(parent context.Context) (json.RawMessage, error) {
 	return localEngineCommand(parent, "storage-capabilities")
 }
+func localPoolUpdate(parent context.Context, name, description string) (json.RawMessage, error) { return localEngineCommand(parent, "pool-update", name, description) }
 
 func localVolumes(parent context.Context, pool string) (json.RawMessage, error) {
 	return localEngineCommand(parent, "volumes", pool)

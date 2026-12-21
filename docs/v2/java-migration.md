@@ -54,6 +54,7 @@ de compatibilidade até que cada rota tenha uma implementação nativa testada.
 | `GET/POST /api/v1/api-keys`, `DELETE /api/v1/api-keys/{id}` | JWT Go assinado com chave do Manager, hash SHA-256 persistido e revogação PostgreSQL | IMPLEMENTED; token é exibido somente na criação |
 | `WS /ws/console/{name}` | Proxy WebSocket Go autenticado para o socket Unix de console do Engine Rust | IMPLEMENTED para consoles de VMs nativas |
 | `GET/PUT/DELETE /api/v1/firewall/networks/{name}` | Engine Rust valida, persiste e aplica regras nftables com auditoria Go | IMPLEMENTED no endpoint nativo; rota Java antiga permanece como compatibilidade temporária |
+| `PUT /api/v1/storage-pools/{name}` | Engine Rust atualiza metadados do pool com sidecar atômico protegido | IMPLEMENTED para pools nativos de diretório |
 | `POST /api/v1/machines/{name}/clone` | Cópia offline de manifest/disco pelo Engine Rust + Manager Go auditado | IMPLEMENTED somente com origem parada; sem clone online ou incremental |
 | `GET /api/v1/instances[/{name}]` | Visão combinada nativa de VMs Rust e containers liblxc + aliases Go | IMPLEMENTED somente leitura e com filtro `type`; mutações do InstanceController ainda estão em migração |
 | `POST /api/v1/instances` | Manager Go → VMM Rust (`machine create`) | IMPLEMENTED para `type=virtual-machine` com campos nativos e confirmação; configuração Incus avançada e criação de container por imagem continuam bloqueadas |

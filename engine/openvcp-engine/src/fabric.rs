@@ -126,6 +126,23 @@ fn pool_resources(name: &str) -> io::Result<Value> {
         .saturating_mul(1024);
     Ok(json!({"totalBytes":total,"usedBytes":used,"inodesTotal":null,"inodesUsed":null}))
 }
+pub fn pool_update(name: &str, description: &str) -> io::Result<Value> {
+    if !valid(name) || description.len() > 500 || description.contains('\n') {
+        return Err(invalid());
+    }
+    let root = Path::new(POOLS).join(name);
+    if !root.is_dir() {
+        return Err(io::Error::new(io::ErrorKind::NotFound, "pool not found"));
+    }
+    let metadata = root.join("openvcp-meta.json");
+    let tmp = root.join("openvcp-meta.json.tmp");
+    fs::write(
+        &tmp,
+        serde_json::to_vec(&json!({"description":description})).map_err(|_| invalid())?,
+    )?;
+    fs::rename(tmp, metadata)?;
+    Ok(json!({"name":name,"description":description,"status":"updated"}))
+}
 fn bridge(name: &str) -> io::Result<()> {
     if !valid(name) {
         return Err(invalid());

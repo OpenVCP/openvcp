@@ -174,6 +174,13 @@ paths:
       parameters: [{name: name, in: path, required: true, schema: {type: string}}]
       requestBody: {required: true, content: {application/json: {schema: {type: object, required: [confirm], properties: {confirm: {type: boolean, const: true}}}}}}
       responses: {'200': {description: Política removida}, '400': {description: Confirmação inválida}, '503': {description: Engine indisponível}}
+  /api/v1/storage-pools/{name}:
+    put:
+      operationId: updateNativeStoragePool
+      security: [{bearer: []}]
+      parameters: [{name: name, in: path, required: true, schema: {type: string}}]
+      requestBody: {required: true, content: {application/json: {schema: {type: object, properties: {description: {type: string, maxLength: 500}}}}}}
+      responses: {'200': {description: Pool atualizado}, '400': {description: Dados inválidos}, '503': {description: Engine indisponível}}
   /api/v1/hosts/{name}:
     get:
       operationId: getHost
