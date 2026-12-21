@@ -583,6 +583,7 @@ func (f Fabric) update(operation string) func(http.ResponseWriter, *http.Request
 
 var localName = regexp.MustCompile("^[a-z][a-z0-9-]{0,9}$")
 var hostName = regexp.MustCompile("^[A-Za-z0-9][A-Za-z0-9.-]{0,127}$")
+var roleName = regexp.MustCompile("^[A-Za-z][A-Za-z0-9_-]{0,63}$")
 var interfaceName = regexp.MustCompile("^[A-Za-z0-9_.-]{1,15}$")
 
 // fabricReport accepts only the engine inventory envelope {"data":[...]}.

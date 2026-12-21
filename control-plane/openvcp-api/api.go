@@ -147,6 +147,20 @@ type HostManager interface {
 	DeleteHost(context.Context, Scope, string) error
 }
 
+type Role struct {
+	ID          string `json:"id"`
+	Name        string `json:"name"`
+	Description string `json:"description,omitempty"`
+	Permissions int    `json:"permissions"`
+	Builtin     bool   `json:"builtin"`
+}
+
+type RoleManager interface {
+	ListRoles(context.Context, Scope) ([]Role, error)
+	CreateRole(context.Context, Scope, Role) (Role, error)
+	DeleteRole(context.Context, Scope, string) error
+}
+
 type Nodes interface{ Snapshot() []scheduler.Status }
 
 func New(auth Auth, inventory Inventory) http.Handler {
@@ -284,6 +298,69 @@ func WithFabric(auth Auth, inventory Inventory, nodes Nodes, disks DiskReader, f
 	protected("GET /api/v1/system/timezone", fabric.timezoneGet())
 	protected("PUT /api/v1/system/timezone", fabric.timezoneSet())
 	protected("POST /api/v1/system/processes/{pid}/signal", fabric.processSignal())
+	protected("GET /api/v1/roles", func(w http.ResponseWriter, r *http.Request, scope Scope) {
+		manager, ok := inventory.(RoleManager)
+		if !ok {
+			unavailable(w)
+			return
+		}
+		roles, err := manager.ListRoles(r.Context(), scope)
+		if errors.Is(err, ErrForbidden) {
+			reply(w, 403, map[string]string{"detail": "permission denied"})
+			return
+		}
+		if err != nil {
+			unavailable(w)
+			return
+		}
+		reply(w, 200, map[string][]Role{"data": roles})
+	})
+	protected("POST /api/v1/roles", func(w http.ResponseWriter, r *http.Request, scope Scope) {
+		manager, ok := inventory.(RoleManager)
+		if !ok {
+			unavailable(w)
+			return
+		}
+		var role Role
+		dec := json.NewDecoder(http.MaxBytesReader(w, r.Body, 4096))
+		dec.DisallowUnknownFields()
+		if dec.Decode(&role) != nil || dec.Decode(new(any)) != io.EOF || !roleName.MatchString(role.Name) || len(role.Description) > 500 || role.Permissions < 0 {
+			reply(w, 400, map[string]string{"detail": "invalid role"})
+			return
+		}
+		created, err := manager.CreateRole(r.Context(), scope, role)
+		if errors.Is(err, ErrForbidden) {
+			reply(w, 403, map[string]string{"detail": "permission denied"})
+			return
+		}
+		if err != nil {
+			reply(w, 409, map[string]string{"detail": "role already exists"})
+			return
+		}
+		reply(w, 201, created)
+	})
+	protected("DELETE /api/v1/roles/{id}", func(w http.ResponseWriter, r *http.Request, scope Scope) {
+		manager, ok := inventory.(RoleManager)
+		if !ok {
+			unavailable(w)
+			return
+		}
+		id := strings.TrimSpace(r.PathValue("id"))
+		if id == "" || len(id) > 64 {
+			reply(w, 400, map[string]string{"detail": "invalid role id"})
+			return
+		}
+		err := manager.DeleteRole(r.Context(), scope, id)
+		if errors.Is(err, ErrForbidden) {
+			reply(w, 403, map[string]string{"detail": "permission denied"})
+			return
+		}
+		if err != nil {
+			reply(w, 404, map[string]string{"detail": "role not found"})
+			return
+		}
+		reply(w, 200, map[string]string{"message": "Role deleted"})
+	})
 	protected("GET /api/v1/hosts", func(w http.ResponseWriter, r *http.Request, scope Scope) {
 		hosts, err := inventory.ListHosts(r.Context(), scope)
 		if err != nil {

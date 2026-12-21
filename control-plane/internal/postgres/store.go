@@ -127,6 +127,53 @@ func (s Store) DeleteHost(ctx context.Context, scope api.Scope, name string) err
 	return nil
 }
 
+func (s Store) ListRoles(ctx context.Context, scope api.Scope) ([]api.Role, error) {
+	if !scope.PlatformAdmin || scope.Subject == "" {
+		return nil, api.ErrForbidden
+	}
+	rows, err := s.Pool.Query(ctx, `SELECT id::text,name,coalesce(description,''),coalesce(permissions,0),coalesce(builtin,false) FROM roles ORDER BY name`)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var out []api.Role
+	for rows.Next() {
+		var role api.Role
+		if err := rows.Scan(&role.ID, &role.Name, &role.Description, &role.Permissions, &role.Builtin); err != nil {
+			return nil, err
+		}
+		out = append(out, role)
+	}
+	return out, rows.Err()
+}
+
+func (s Store) CreateRole(ctx context.Context, scope api.Scope, role api.Role) (api.Role, error) {
+	if !scope.PlatformAdmin || scope.Subject == "" {
+		return api.Role{}, api.ErrForbidden
+	}
+	var created api.Role
+	err := s.Pool.QueryRow(ctx, `
+ INSERT INTO roles(name,description,permissions,builtin) VALUES($1,$2,$3,$4)
+ RETURNING id::text,name,coalesce(description,''),coalesce(permissions,0),coalesce(builtin,false)`,
+		role.Name, role.Description, role.Permissions, role.Builtin).
+		Scan(&created.ID, &created.Name, &created.Description, &created.Permissions, &created.Builtin)
+	return created, err
+}
+
+func (s Store) DeleteRole(ctx context.Context, scope api.Scope, id string) error {
+	if !scope.PlatformAdmin || scope.Subject == "" {
+		return api.ErrForbidden
+	}
+	result, err := s.Pool.Exec(ctx, `DELETE FROM roles WHERE id=$1::uuid AND NOT builtin`, id)
+	if err != nil {
+		return err
+	}
+	if result.RowsAffected() != 1 {
+		return pgx.ErrNoRows
+	}
+	return nil
+}
+
 // Select only the fields in the v1 DTOs. Table and column names never come
 // from the request. Keep the membership check inside each read snapshot.
 func (s Store) ListHistory(ctx context.Context, scope api.Scope, resource api.History, limit int) ([]map[string]any, error) {

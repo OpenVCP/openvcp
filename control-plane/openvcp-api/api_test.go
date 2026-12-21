@@ -217,6 +217,38 @@ func TestInstanceRenameCompatibility(t *testing.T) {
 	}
 }
 
+type roleFixture struct{ fixture }
+
+func (roleFixture) ListRoles(context.Context, Scope) ([]Role, error) {
+	return []Role{{ID: "role-1", Name: "OPERATOR"}}, nil
+}
+func (roleFixture) CreateRole(_ context.Context, _ Scope, role Role) (Role, error) {
+	role.ID = "role-2"
+	return role, nil
+}
+func (roleFixture) DeleteRole(context.Context, Scope, string) error { return nil }
+
+func TestRoleCompatibility(t *testing.T) {
+	f := &roleFixture{}
+	h := New(f, f)
+	request := func(method, path, body string) *httptest.ResponseRecorder {
+		w := httptest.NewRecorder()
+		r := httptest.NewRequest(method, path, strings.NewReader(body))
+		r.Header.Set("Authorization", "Bearer valid")
+		h.ServeHTTP(w, r)
+		return w
+	}
+	if w := request(http.MethodGet, "/api/v1/roles", ""); w.Code != 200 || !strings.Contains(w.Body.String(), "OPERATOR") {
+		t.Fatalf("list roles: %d %s", w.Code, w.Body.String())
+	}
+	if w := request(http.MethodPost, "/api/v1/roles", `{"name":"AUDITOR","permissions":4}`); w.Code != 201 {
+		t.Fatalf("create role: %d %s", w.Code, w.Body.String())
+	}
+	if w := request(http.MethodDelete, "/api/v1/roles/role-2", ""); w.Code != 200 {
+		t.Fatalf("delete role: %d %s", w.Code, w.Body.String())
+	}
+}
+
 func (f *fixture) ListHistory(_ context.Context, s Scope, resource History, limit int) ([]map[string]any, error) {
 	f.calls++
 	if !s.PlatformAdmin {

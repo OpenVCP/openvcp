@@ -90,6 +90,34 @@ paths:
         '400': {description: Dados inválidos}
         '403': {description: Permissão insuficiente}
         '409': {description: Host já registrado}
+  /api/v1/roles:
+    get:
+      operationId: listRoles
+      security: [{bearer: []}]
+      responses:
+        '200': {description: Roles disponíveis}
+        '403': {description: Permissão insuficiente}
+    post:
+      operationId: createRole
+      security: [{bearer: []}]
+      requestBody:
+        required: true
+        content: {application/json: {schema: {$ref: '#/components/schemas/Role'}}}
+      responses:
+        '201': {description: Role criada}
+        '400': {description: Dados inválidos}
+        '403': {description: Permissão insuficiente}
+        '409': {description: Role já existente}
+  /api/v1/roles/{id}:
+    delete:
+      operationId: deleteRole
+      security: [{bearer: []}]
+      parameters:
+        - {name: id, in: path, required: true, schema: {type: string, format: uuid}}
+      responses:
+        '200': {description: Role removida}
+        '403': {description: Permissão insuficiente}
+        '404': {description: Role não encontrada ou incorporada}
   /api/v1/hosts/{name}:
     get:
       operationId: getHost
@@ -1640,6 +1668,16 @@ components:
         sshUser: {type: string, maxLength: 64}
         authType: {type: string, enum: [ssh-key, password, mtls]}
         authSecret: {type: string, format: password, maxLength: 4000}
+    Role:
+      type: object
+      additionalProperties: false
+      required: [name]
+      properties:
+        id: {type: string, format: uuid, readOnly: true}
+        name: {type: string, minLength: 1, maxLength: 64}
+        description: {type: string, maxLength: 500}
+        permissions: {type: integer, minimum: 0}
+        builtin: {type: boolean}
     Task:
       type: object
       properties:

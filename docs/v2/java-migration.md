@@ -48,6 +48,7 @@ de compatibilidade até que cada rota tenha uma implementação nativa testada.
 | `POST/PUT/DELETE /api/v1/hosts[/{name}]` | Persistência nativa PostgreSQL pelo Control Plane Go, com validação, RBAC e confirmação de remoção | IMPLEMENTED para cadastro administrativo |
 | `POST /api/v1/hosts/{name}/{reboot|reset}` | Engine Rust com allowlist, confirmação, validação do host local e auditoria Go | IMPLEMENTED somente para o host local; ações remotas dependem de agente mTLS |
 | `POST /api/v1/instances/{name}/rename` | Engine Rust renomeia manifest e disco RAW somente com a VM parada, com confirmação e auditoria Go | IMPLEMENTED para VMs nativas |
+| `GET/POST /api/v1/roles`, `DELETE /api/v1/roles/{id}` | RBAC nativo do Control Plane Go sobre PostgreSQL | IMPLEMENTED; roles builtin não podem ser removidas |
 | `POST /api/v1/machines/{name}/clone` | Cópia offline de manifest/disco pelo Engine Rust + Manager Go auditado | IMPLEMENTED somente com origem parada; sem clone online ou incremental |
 | `GET /api/v1/instances[/{name}]` | Visão combinada nativa de VMs Rust e containers liblxc + aliases Go | IMPLEMENTED somente leitura e com filtro `type`; mutações do InstanceController ainda estão em migração |
 | `POST /api/v1/instances` | Manager Go → VMM Rust (`machine create`) | IMPLEMENTED para `type=virtual-machine` com campos nativos e confirmação; configuração Incus avançada e criação de container por imagem continuam bloqueadas |
