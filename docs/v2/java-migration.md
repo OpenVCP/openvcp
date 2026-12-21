@@ -43,6 +43,7 @@ de compatibilidade até que cada rota tenha uma implementação nativa testada.
 | `GET /api/v1/images` | Engine Rust image store (`/usr/share/openvcp/images`) + Manager Go | IMPLEMENTED para imagens de VM instaladas; sem dependência de catálogo Incus |
 | `GET /api/v1/firewall` | Engine Rust `nft -j list ruleset` + Manager Go | IMPLEMENTED somente leitura; mutações aguardam compilador nftables validado |
 | `GET /api/v1/mounts` | Engine Rust `/proc/self/mountinfo` + Manager Go | IMPLEMENTED somente leitura; mount/umount continuam fora do contrato |
+| `GET /api/v1/routing` | Engine Rust `ip -j route show` + Manager Go | IMPLEMENTED somente leitura do kernel; BGP/EVPN/FRR permanece não implementado |
 | Sistema completo | Engine Rust + API Go | Contrato completo migrado; `SystemController.java` não é mais necessário |
 
 ## Fronteira de segurança

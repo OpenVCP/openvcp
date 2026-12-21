@@ -17,6 +17,15 @@
 - O Manager Go publica `GET /api/v1/mounts`. O lote é somente leitura: não
   aceita caminhos do cliente e não executa mount ou umount.
 
+## 2026-12-20: inventário nativo de roteamento
+
+- O Manager Go publica `GET /api/v1/routing`, projetando a tabela de rotas
+  estruturada do Engine Rust (`ip -j route show`) com `source=kernel` e
+  `managed=false`.
+- O lote substitui a leitura de roteamento baseada em comandos Java/FRR sem
+  habilitar BGP, EVPN, FRR ou alteração de rotas. Mutações continuam fora do
+  contrato até existir validação e rollback específicos para Alpine.
+
 ## 2026-12-20: inventário nativo de imagens
 
 - `ImageController.java` ganhou substituição nativa para leitura: o Engine Rust

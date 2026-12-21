@@ -182,6 +182,7 @@ func WithFabric(auth Auth, inventory Inventory, nodes Nodes, disks DiskReader, f
 	protected("GET /api/v1/images", fabric.imageList())
 	protected("GET /api/v1/firewall", fabric.firewallInfo())
 	protected("GET /api/v1/mounts", fabric.mountList())
+	protected("GET /api/v1/routing", fabric.routingInfo())
 	protected("GET /api/v1/services", fabric.serviceList())
 	protected("POST /api/v1/services/{name}/{action}", fabric.serviceAction())
 	protected("GET /api/v1/packages", fabric.packageList())

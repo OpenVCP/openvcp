@@ -537,6 +537,15 @@ paths:
         '401': {description: Sessão inválida}
         '403': {description: Requer ADMIN}
         '503': {description: procfs indisponível}
+  /api/v1/routing:
+    get:
+      operationId: getRoutingInventory
+      security: [{bearer: []}]
+      responses:
+        '200': {description: Rotas reais do kernel, sem FRR gerenciado, content: {application/json: {schema: {type: object}}}}
+        '401': {description: Sessão inválida}
+        '403': {description: Requer ADMIN}
+        '503': {description: Inventário de rotas indisponível}
   /api/v1/networks:
     get:
       operationId: listNetworks

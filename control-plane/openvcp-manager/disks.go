@@ -155,6 +155,20 @@ func localMounts(parent context.Context) (json.RawMessage, error) {
 	return localEngineCommand(parent, "mounts")
 }
 
+func localRouting(parent context.Context) (json.RawMessage, error) {
+	payload, err := localInventory(parent, "routes")
+	if err != nil {
+		return nil, err
+	}
+	var report struct {
+		Data []json.RawMessage `json:"data"`
+	}
+	if err := json.Unmarshal(payload, &report); err != nil {
+		return nil, err
+	}
+	return json.Marshal(map[string]any{"source": "kernel", "managed": false, "routes": report.Data})
+}
+
 func localContainer(parent context.Context, name string) (json.RawMessage, error) {
 	return localEngineCommand(parent, "container-info", name)
 }

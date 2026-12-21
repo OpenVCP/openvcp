@@ -49,6 +49,7 @@ type Fabric struct {
 	Images                 func(context.Context, string) (json.RawMessage, error)
 	Firewall               func(context.Context) (json.RawMessage, error)
 	Mounts                 func(context.Context) (json.RawMessage, error)
+	Routing                func(context.Context) (json.RawMessage, error)
 	Create                 func(context.Context, string, string) string
 	Delete                 func(context.Context, string, string) string
 	Update                 func(context.Context, string, string, string) string
