@@ -196,6 +196,8 @@ workloads.
 
 - [x] Kernel configuration check com fontes e hashes pinados.
 - [x] Boot do ISO existente em QEMU com GRUB e OpenRC observados.
+- [ ] Regenerar ISO reproduzível: o arquivo local atual inicializa, mas o
+  checksum fornecido não corresponde ao conteúdo e o artefato não é release.
 - [ ] Build completo do kernel em ambiente com espaço persistente suficiente.
 - [ ] Produção de `vmlinuz-openvcp`, módulos, `System.map` e `initramfs-openvcp`.
 - [ ] Rootfs Alpine validado por checksum e ausência de Java/Maven.
