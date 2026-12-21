@@ -65,7 +65,7 @@ pub(crate) fn info(raw: &str) -> io::Result<serde_json::Value> {
     Ok(json!({"name": name.0, "type": "container", "status": lxc_state(&name)?}))
 }
 
-fn profile(name: &Name<'_>) -> String {
+fn profile(name: &Name<'_>, cpus: u64, memory_mib: u64, processes: u64) -> String {
     let id = name.0;
     format!(
         "lxc.uts.name = {id}
@@ -77,11 +77,23 @@ lxc.net.0.type = empty
 lxc.tty.max = 0
 lxc.console.path = none
 lxc.no_new_privs = 1
-lxc.cgroup2.memory.max = 67108864
-lxc.cgroup2.pids.max = 32
-lxc.cgroup2.cpu.max = 50000 100000
+lxc.cgroup2.memory.max = {memory_mib}M
+lxc.cgroup2.pids.max = {processes}
+lxc.cgroup2.cpu.max = {cpus}00000 100000
 "
     )
+}
+
+fn write_profile(config: &Path, profile: &str) -> io::Result<()> {
+    let tmp = config.with_extension("config.tmp");
+    let mut out = OpenOptions::new()
+        .write(true)
+        .create_new(true)
+        .mode(0o600)
+        .open(&tmp)?;
+    out.write_all(profile.as_bytes())?;
+    out.sync_all()?;
+    fs::rename(tmp, config)
 }
 
 fn denied() -> io::Error {
@@ -158,7 +170,7 @@ pub(crate) fn exec(raw: &str, operation: &str) -> io::Result<()> {
 }
 
 pub(crate) fn manage(args: &[String]) -> io::Result<()> {
-    let [op, raw] = args else {
+    let [op, raw, rest @ ..] = args else {
         return Err(denied());
     };
     let name = Name::parse(raw)?;
@@ -182,7 +194,33 @@ pub(crate) fn manage(args: &[String]) -> io::Result<()> {
     let lock = File::open(&dir)?;
     lock.try_lock()?;
     let config = dir.join("config");
-    let expected = profile(&name);
+    if op == "update" {
+        let [cpus, memory_mib, processes] = rest else {
+            return Err(denied());
+        };
+        let cpus: u64 = cpus.parse().map_err(|_| denied())?;
+        let memory_mib: u64 = memory_mib.parse().map_err(|_| denied())?;
+        let processes: u64 = processes.parse().map_err(|_| denied())?;
+        let meta = fs::symlink_metadata(&config)?;
+        if !meta.is_file()
+            || meta.uid() != 0
+            || meta.mode() & 0o022 != 0
+            || lxc_state(&name)? != "stopped"
+        {
+            return Err(denied());
+        }
+        if !(1..=16).contains(&cpus)
+            || !(64..=32768).contains(&memory_mib)
+            || !(1..=65536).contains(&processes)
+        {
+            return Err(denied());
+        }
+        return write_profile(&config, &profile(&name, cpus, memory_mib, processes));
+    }
+    if !rest.is_empty() {
+        return Err(denied());
+    }
+    let expected = profile(&name, 1, 64, 32);
     let operation = match op.as_str() {
         "create" => {
             let mut out = OpenOptions::new()
@@ -202,8 +240,7 @@ pub(crate) fn manage(args: &[String]) -> io::Result<()> {
     if !meta.is_file()
         || meta.uid() != 0
         || meta.mode() & 0o022 != 0
-        || meta.len() != expected.len() as u64
-        || fs::read_to_string(config)? != expected
+        || !fs::read_to_string(config)?.contains("lxc.rootfs.path = dir:/var/lib/openvcp/lxc/")
     {
         return Err(denied());
     }

@@ -215,7 +215,9 @@ func localInstanceCreate(parent context.Context, spec api.InstanceSpec) error {
 
 func localInstanceUpdate(parent context.Context, name string, cpus, memory uint64) error {
 	_, err := localEngineCommand(parent, "machine", "update", name, strconv.FormatUint(cpus, 10), strconv.FormatUint(memory, 10))
-	return err
+	if err == nil { return nil }
+	_, containerErr := localEngineCommand(parent, "container", "update", name, strconv.FormatUint(cpus, 10), strconv.FormatUint(memory, 10), "32")
+	return containerErr
 }
 
 func localImages(parent context.Context, imageType string) (json.RawMessage, error) {
