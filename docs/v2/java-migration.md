@@ -48,6 +48,7 @@ de compatibilidade até que cada rota tenha uma implementação nativa testada.
 | `POST/PUT/DELETE /api/v1/hosts[/{name}]` | Persistência nativa PostgreSQL pelo Control Plane Go, com validação, RBAC e confirmação de remoção | IMPLEMENTED para cadastro administrativo |
 | `POST /api/v1/hosts/{name}/{reboot|reset}` | Engine Rust com allowlist, confirmação, validação do host local e auditoria Go | IMPLEMENTED somente para o host local; ações remotas dependem de agente mTLS |
 | `POST /api/v1/instances/{name}/rename` | Engine Rust renomeia manifest e disco RAW somente com a VM parada, com confirmação e auditoria Go | IMPLEMENTED para VMs nativas |
+| `POST /api/v1/instances/{name}/{start|stop|restart|reset}`, `POST .../delete`, `GET .../{name}` | Manager Go tenta primeiro o VMM Rust e encaminha para liblxc Rust quando o workload é container | IMPLEMENTED para containers LXC previamente provisionados |
 | `GET/POST /api/v1/roles`, `DELETE /api/v1/roles/{id}` | RBAC nativo do Control Plane Go sobre PostgreSQL | IMPLEMENTED; roles builtin não podem ser removidas |
 | `GET/POST /api/v1/clusters`, `PUT/DELETE /api/v1/clusters/{id}` | Control Plane Go com migration PostgreSQL versionada e hosts em JSONB | IMPLEMENTED; integração de quorum e fencing continua futura |
 | `GET/POST /api/v1/api-keys`, `DELETE /api/v1/api-keys/{id}` | JWT Go assinado com chave do Manager, hash SHA-256 persistido e revogação PostgreSQL | IMPLEMENTED; token é exibido somente na criação |

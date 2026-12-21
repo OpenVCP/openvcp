@@ -102,7 +102,9 @@ func localMachines(parent context.Context) (json.RawMessage, error) {
 }
 
 func localMachine(parent context.Context, name string) (json.RawMessage, error) {
-	return localEngineCommand(parent, "machine-info", name)
+	payload, err := localEngineCommand(parent, "machine-info", name)
+	if err == nil { return payload, nil }
+	return localEngineCommand(parent, "container-info", name)
 }
 
 func localMachineCreate(parent context.Context, spec api.MachineSpec) error {
@@ -122,12 +124,18 @@ func localMachineAction(parent context.Context, name, action string) error {
 		action = "restart"
 	}
 	_, err := localEngineCommand(parent, "machine", action, name)
-	return err
+	if err == nil { return nil }
+	containerAction := action
+	if action == "restart" || action == "reset" { containerAction = "shutdown" }
+	_, containerErr := localEngineCommand(parent, "container", containerAction, name)
+	return containerErr
 }
 
 func localMachineDelete(parent context.Context, name string) error {
 	_, err := localEngineCommand(parent, "machine", "delete", name)
-	return err
+	if err == nil { return nil }
+	_, containerErr := localEngineCommand(parent, "container", "delete", name)
+	return containerErr
 }
 func localMachineRename(parent context.Context, source, target string) error {
 	_, err := localEngineCommand(parent, "machine", "rename", source, target)

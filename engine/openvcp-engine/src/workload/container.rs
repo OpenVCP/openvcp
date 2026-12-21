@@ -163,6 +163,21 @@ pub(crate) fn manage(args: &[String]) -> io::Result<()> {
     };
     let name = Name::parse(raw)?;
     let dir = Path::new("/var/lib/openvcp/lxc").join(raw);
+    if op == "delete" {
+        let meta = fs::symlink_metadata(&dir)?;
+        if !meta.is_dir()
+            || meta.uid() != 0
+            || meta.mode() & 0o022 != 0
+            || lxc_state(&name)? != "stopped"
+        {
+            return Err(denied());
+        }
+        let root = fs::symlink_metadata(dir.join("rootfs"))?;
+        if !root.is_dir() || root.uid() != 100000 || root.gid() != 100000 {
+            return Err(denied());
+        }
+        return fs::remove_dir_all(dir);
+    }
     managed_dir(&name)?;
     let lock = File::open(&dir)?;
     lock.try_lock()?;
