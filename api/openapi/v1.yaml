@@ -344,6 +344,28 @@ paths:
         '401': {description: Sessão inválida}
         '403': {description: Requer ADMIN}
         '503': {description: Engine indisponível}
+    post:
+      operationId: createNativeInstanceCompatibility
+      description: Criação compatível limitada a máquinas virtuais nativas; containers exigem rootfs preparado e contrato próprio.
+      security: [{bearer: []}]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              allOf:
+                - {$ref: '#/components/schemas/NativeMachineSpec'}
+                - type: object
+                  required: [type, confirm]
+                  properties:
+                    type: {type: string, enum: [virtual-machine]}
+                    confirm: {type: boolean, const: true}
+      responses:
+        '201': {description: Máquina virtual criada}
+        '400': {description: Entrada inválida ou tipo não suportado}
+        '401': {description: Sessão inválida}
+        '403': {description: Requer ADMIN}
+        '503': {description: Engine ou auditoria indisponível}
   /api/v1/instances/{name}:
     get:
       operationId: getNativeInstanceCompatibility

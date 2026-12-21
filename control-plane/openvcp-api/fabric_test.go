@@ -265,6 +265,25 @@ func TestNativeInstanceInventoryContract(t *testing.T) {
 	}
 }
 
+func TestNativeInstanceCreateContract(t *testing.T) {
+	f := new(fixture)
+	var created MachineSpec
+	handler := WithFabric(f, f, nil, nil, Fabric{
+		InstanceCreate: func(_ context.Context, spec InstanceSpec) error {
+			created = spec.MachineSpec
+			return nil
+		},
+		Audit: func(context.Context, Scope, string, string, string) error { return nil },
+	})
+	req := httptest.NewRequest("POST", "/api/v1/instances", strings.NewReader(`{"name":"vm-1","type":"virtual-machine","image":"alpine","cpus":2,"memory_mib":512,"confirm":true}`))
+	req.Header.Set("Authorization", "Bearer valid")
+	w := httptest.NewRecorder()
+	handler.ServeHTTP(w, req)
+	if w.Code != 201 || created.Name != "vm-1" || created.CPUs != 2 || created.MemoryMiB != 512 {
+		t.Fatal(w.Code, w.Body.String(), created)
+	}
+}
+
 func TestStorageCapabilitiesContract(t *testing.T) {
 	f := new(fixture)
 	handler := WithFabric(f, f, nil, nil, Fabric{StorageCapabilities: func(context.Context) (json.RawMessage, error) {

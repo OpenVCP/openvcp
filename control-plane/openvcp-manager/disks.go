@@ -191,6 +191,13 @@ func localInstance(parent context.Context, name string) (json.RawMessage, error)
 	return localContainer(parent, name)
 }
 
+func localInstanceCreate(parent context.Context, spec api.InstanceSpec) error {
+	if spec.Type != "virtual-machine" {
+		return errors.New("native container creation requires a prepared rootfs")
+	}
+	return localMachineCreate(parent, spec.MachineSpec)
+}
+
 func localImages(parent context.Context, imageType string) (json.RawMessage, error) {
 	if imageType == "" {
 		return localEngineCommand(parent, "images")

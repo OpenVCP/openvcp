@@ -34,6 +34,11 @@
 - Este lote é somente leitura: criação, atualização e demais mutações do
   `InstanceController.java` continuam pendentes de contratos nativos próprios.
 
+- A criação compatível foi adicionada para `POST /api/v1/instances` quando
+  `type=virtual-machine`: o Manager Go encaminha somente `MachineSpec` validado
+  ao VMM Rust, com confirmação e auditoria. Não há tradução de `raw.lxc`,
+  dispositivos Incus ou imagens remotas; containers exigem rootfs preparado.
+
 - `VolumeController.java` foi removido do legado versionado neste lote. A
   implementação Rust/Go nativa passou a ser a fonte do contrato de volumes;
   `StoragePoolController.java` permanece por ainda conter NFS e metadados de
