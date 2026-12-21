@@ -148,6 +148,9 @@ func localImages(parent context.Context, imageType string) (json.RawMessage, err
 	}
 	return localEngineCommand(parent, "images", imageType)
 }
+func localFirewall(parent context.Context) (json.RawMessage, error) {
+	return localEngineCommand(parent, "firewall")
+}
 
 func localContainer(parent context.Context, name string) (json.RawMessage, error) {
 	return localEngineCommand(parent, "container-info", name)

@@ -47,6 +47,7 @@ type Fabric struct {
 	ContainerCreate        func(context.Context, string) error
 	ContainerAction        func(context.Context, string, string) error
 	Images                 func(context.Context, string) (json.RawMessage, error)
+	Firewall               func(context.Context) (json.RawMessage, error)
 	Create                 func(context.Context, string, string) string
 	Delete                 func(context.Context, string, string) string
 	Update                 func(context.Context, string, string, string) string

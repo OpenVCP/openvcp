@@ -1,5 +1,14 @@
 # Checkpoint de 19/12/2026
 
+## 2026-12-20: inventário nativo do firewall
+
+- O Engine Rust consulta nftables diretamente com `nft -j list ruleset`, usando
+  binário fixo, ambiente limpo e limite de 4 MiB. O Manager Go publica
+  `GET /api/v1/firewall` com as regras reais do host.
+- Este lote substitui a leitura Incus do FirewallController, mas não habilita
+  mutações: compilação de políticas, rollback atômico e isolamento por bridge
+  ainda precisam de testes específicos no Alpine.
+
 ## 2026-12-20: inventário nativo de imagens
 
 - `ImageController.java` ganhou substituição nativa para leitura: o Engine Rust

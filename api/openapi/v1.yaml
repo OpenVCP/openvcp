@@ -519,6 +519,15 @@ paths:
         '401': {description: Sessão inválida}
         '403': {description: Requer ADMIN}
         '503': {description: Repositório de imagens indisponível}
+  /api/v1/firewall:
+    get:
+      operationId: getFirewallInventory
+      security: [{bearer: []}]
+      responses:
+        '200': {description: Regras nftables reais do host, content: {application/json: {schema: {type: object}}}}
+        '401': {description: Sessão inválida}
+        '403': {description: Requer ADMIN}
+        '503': {description: nftables indisponível}
   /api/v1/networks:
     get:
       operationId: listNetworks
