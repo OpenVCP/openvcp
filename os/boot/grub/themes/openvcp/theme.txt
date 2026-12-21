@@ -1,0 +1,13 @@
+title-text: "OpenVCP OS"
+desktop-color: "#17151D"
+desktop-image: "logo_openvcp.png"
+terminal-font: "DejaVu Sans Mono 14"
+terminal-left: 12%
+terminal-top: 68%
+terminal-width: 76%
+terminal-height: 24%
+terminal-border: 0
+item_color = "#F4EFFA"
+selected_item_color = "#17151D"
+selected_item_pixmap_style = "#C3A6F1"
+

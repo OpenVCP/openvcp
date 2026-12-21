@@ -19,6 +19,8 @@ sh os/installer/image.sh out "$HOME/openvcp-instance"
 
 ## Assistente e console
 
+O instalador visual TUI oficial é o binário `/usr/bin/ovsh-installer`, compilado a partir do repositório OpenVCP/ovsh. Ele usa o mesmo backend de preflight e plano do shell, e os modos LAB/PREVIEW não alteram discos nem bootloader.
+
 O primeiro boot prepara o banco com autenticação local peer, gera a chave JWT, duas autoridades certificadoras, os certificados de serviço e um UUID para o nó. O assistente oculta todas as entradas. Informe o código, um usuário de 3 a 32 caracteres iniciado por letra minúscula (demais caracteres a-z, 0-9, hífen ou sublinhado), uma senha com pelo menos 15 caracteres e no máximo 72 bytes e a confirmação.
 
 A criação do usuário com bcrypt, a associação ADMIN e a auditoria bootstrap.admin são atômicas. A conta PostgreSQL do Manager continua somente leitura. Não há usuário administrativo predefinido. Após ativar, descarte o código conforme a política de segredos. Ele não recupera uma senha perdida.

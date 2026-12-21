@@ -8,7 +8,7 @@ RUN apk add --no-cache alpine-base openrc ca-certificates iproute2 nftables \
     install -d -m 0700 -o openvcp-agent -g openvcp-agent /var/lib/openvcp/machines && \
     install -d -m 0700 -o openvcp-agent -g openvcp-agent /var/lib/openvcp/agent && \
     install -d -m 0755 /etc/openvcp /var/lib/openvcp/lxc /usr/libexec/openvcp
-COPY bin/ovc /usr/bin/ovc
+COPY bin/ovc bin/ovsh-installer /usr/bin/
 COPY bin/openvcp-manager bin/openvcp-agent-native /usr/sbin/
 COPY bin/openvcp-engine /usr/libexec/openvcp/
 COPY --chmod=0755 bin/openvcp-bootstrap /usr/libexec/openvcp/openvcp-bootstrap
@@ -19,7 +19,7 @@ COPY openrc/ /tmp/services/
 COPY nginx.conf /etc/nginx/nginx.conf
 COPY os-release /usr/lib/os-release
 RUN set -eu; \
-    chmod 0755 /usr/bin/ovc /usr/sbin/openvcp-* /usr/libexec/openvcp/openvcp-engine; \
+    chmod 0755 /usr/bin/ovc /usr/bin/ovsh-installer /usr/sbin/openvcp-* /usr/libexec/openvcp/openvcp-engine; \
     for name in openvcp-manager openvcp-agent-native; do \
       install -m755 /tmp/services/$name.initd /etc/init.d/$name; \
       install -m640 /tmp/services/$name.confd /etc/conf.d/$name; \

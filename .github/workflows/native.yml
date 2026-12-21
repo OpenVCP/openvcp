@@ -31,6 +31,8 @@ jobs:
         with:
           persist-credentials: false
           fetch-depth: 0
+      - name: Verify official OpenVCP boot branding
+        run: sh os/boot/verify-assets.sh
       - name: Go control plane
         working-directory: control-plane
         run: |
@@ -93,6 +95,12 @@ jobs:
           grep -Fx 'linux-x86_64-musl-build=present' report
           grep -Fx 'alpine-release=present' report
 
+      - name: Build OVSH installer TUI
+        run: |
+          git clone --depth 1 https://github.com/OpenVCP/ovsh.git /tmp/ovsh
+          cargo build --locked --release --manifest-path /tmp/ovsh/Cargo.toml -p ovsh-installer
+          install -m755 /tmp/ovsh/target/release/ovsh-installer /tmp/ovsh-installer
+
       - name: Query real QMP with TCG and load liblxc
         run: |
           mkdir -p /run/openvcp/qmp /var/lib/openvcp/lxc
@@ -113,7 +121,7 @@ jobs:
       - name: Stage native programs
         run: |
           mkdir -p /tmp/openvcp-bin
-          cp /tmp/openvcp-bootstrap /tmp/session-probe /tmp/ovc /tmp/openvcp-agent-native /tmp/openvcp-manager target/debug/openvcp-engine /tmp/openvcp-bin/
+          cp /tmp/openvcp-bootstrap /tmp/session-probe /tmp/ovc /tmp/ovsh-installer /tmp/openvcp-agent-native /tmp/openvcp-manager target/debug/openvcp-engine /tmp/openvcp-bin/
           strip /tmp/openvcp-bin/*
       - uses: actions/upload-artifact@v4
         with:
