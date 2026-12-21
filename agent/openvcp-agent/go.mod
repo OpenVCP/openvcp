@@ -3,7 +3,6 @@ module github.com/OpenVCP/openvcp/agent/openvcp-agent
 go 1.25.6
 
 require (
-	github.com/lxc/incus/v6 v6.23.0
 	github.com/prometheus/client_golang v1.24.1
 	github.com/spf13/cobra v1.10.2
 	go.opentelemetry.io/otel v1.46.0

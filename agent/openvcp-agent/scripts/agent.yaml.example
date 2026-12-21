@@ -1,6 +1,6 @@
-# OpenVCP Agent configuration (systemd EnvironmentFile)
-# Interval between Incus resource collections.
+# OpenVCP Agent configuration
+# Interval between native Engine resource collections.
 INTERVAL=15s
 METRICS_ADDR=:9100
-INCUS_SOCKET=/run/incus/unix.socket
+ENGINE_PATH=/usr/libexec/openvcp/openvcp-engine
 OTLP_ENDPOINT=10.124.0.19:4318

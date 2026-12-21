@@ -1,5 +1,5 @@
 // Package otel wires OpenTelemetry metric export for the OpenVCP agent.
-// The agent reports host + Incus resource gauge data via OTLP/HTTP so that
+// The agent reports host and native Engine resource gauge data via OTLP/HTTP so that
 // the OpenTelemetry Collector (and Prometheus behind it) can ingest it.
 package otel
 

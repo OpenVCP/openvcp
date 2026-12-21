@@ -1,12 +1,11 @@
 [Unit]
 Description=OpenVCP Agent (host metrics, Prometheus + OTLP)
-After=network.target incus.service
-Wants=incus.service
+After=network.target
 
 [Service]
 Type=simple
 User=root
-ExecStart=/usr/local/bin/openvcp-agent
+ExecStart=/usr/local/bin/openvcp-agent --engine /usr/libexec/openvcp/openvcp-engine
 EnvironmentFile=-/etc/openvcp/agent.yaml
 Restart=on-failure
 RestartSec=5

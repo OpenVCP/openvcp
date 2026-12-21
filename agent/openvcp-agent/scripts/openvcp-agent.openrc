@@ -1,0 +1,15 @@
+#!/sbin/openrc-run
+
+name="openvcp-agent"
+description="OpenVCP native resource collection agent"
+command="/usr/local/bin/openvcp-agent"
+command_args="--engine /usr/libexec/openvcp/openvcp-engine"
+command_user="root:root"
+command_background="yes"
+pidfile="/run/${RC_SVCNAME}.pid"
+output_log="/var/log/openvcp-agent.log"
+error_log="/var/log/openvcp-agent.err"
+
+depend() {
+	need net
+}

@@ -1,5 +1,5 @@
 // Command openvcp-agent is the host component of the OpenVCP observability
-// stack. It scrapes every Incus resource (host, workloads, storage pools,
+// stack. It scrapes native Engine resources (host, workloads, storage pools,
 // volumes, networks, images) and exposes them on a Prometheus endpoint and
 // through OpenTelemetry OTLP to the observability collector.
 package main
@@ -27,7 +27,7 @@ var (
 
 	collectionInterval time.Duration
 	metricsAddr        string
-	incusSocket        string
+	enginePath         string
 	otlpEndpoint       string
 )
 
@@ -42,7 +42,7 @@ func main() {
 	flags := root.PersistentFlags()
 	flags.DurationVarP(&collectionInterval, "interval", "i", 15*time.Second, "resource collection interval")
 	flags.StringVarP(&metricsAddr, "metrics-addr", "m", ":9100", "address to serve Prometheus /metrics on")
-	flags.StringVarP(&incusSocket, "socket", "s", "/run/incus/unix.socket", "Incus unix socket path")
+	flags.StringVarP(&enginePath, "engine", "e", "/usr/libexec/openvcp/openvcp-engine", "OpenVCP native Engine path")
 	flags.StringVar(&otlpEndpoint, "otlp-endpoint", "", "OpenTelemetry OTLP/HTTP endpoint (e.g. 10.124.0.19:4318), empty disables OTLP")
 
 	if err := root.Execute(); err != nil {
@@ -54,7 +54,7 @@ func run(cmd *cobra.Command, args []string) error {
 	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
 	defer stop()
 
-	col, err := collector.New(incusSocket)
+	col, err := collector.New(enginePath)
 	if err != nil {
 		return err
 	}
@@ -64,7 +64,6 @@ func run(cmd *cobra.Command, args []string) error {
 		return err
 	}
 	defer exp.Shutdown(ctx)
-	exp.RegisterBridges(col)
 	exp.RegisterBridges(col)
 
 	// Collect immediately, then on interval.

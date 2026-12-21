@@ -6,15 +6,15 @@ import (
 	"github.com/prometheus/client_golang/prometheus"
 )
 
-// IncusCollector implements prometheus.Collector, materialising metrics from
-// the latest Incus snapshot on every scrape so that stale resources disappear
+// NativeCollector implements prometheus.Collector, materialising metrics from
+// the latest native Engine snapshot on every scrape so stale resources disappear
 // automatically and no gauges need pre-registration.
-type IncusCollector struct {
+type NativeCollector struct {
 	c *Collector
 }
 
 // Collect emits every resource metric from the cached snapshot.
-func (ic IncusCollector) Collect(ch chan<- prometheus.Metric) {
+func (ic NativeCollector) Collect(ch chan<- prometheus.Metric) {
 	node := hostname()
 	base := prometheus.Labels{"host": node, "node": node}
 
@@ -119,9 +119,13 @@ func (ic IncusCollector) Collect(ch chan<- prometheus.Metric) {
 
 	// Images
 	for _, img := range ic.c.images {
+		fingerprint := img.Fingerprint
+		if len(fingerprint) > 12 {
+			fingerprint = fingerprint[:12]
+		}
 		il := prometheus.Labels{
 			"host": node, "node": node,
-			"image": img.Fingerprint[:12], "architecture": img.Architecture,
+			"image": fingerprint, "architecture": img.Architecture,
 		}
 		ch <- prometheus.MustNewConstMetric(
 			prometheus.NewDesc(metric("image_size_bytes"), "Image size in bytes.", nil, il),
@@ -130,7 +134,7 @@ func (ic IncusCollector) Collect(ch chan<- prometheus.Metric) {
 }
 
 // Describe implements prometheus.Collector.
-func (ic IncusCollector) Describe(ch chan<- *prometheus.Desc) {
+func (ic NativeCollector) Describe(ch chan<- *prometheus.Desc) {
 	ch <- prometheus.NewDesc(metric("collector"), "OpenVCP resource collector.", nil, nil)
 }
 
