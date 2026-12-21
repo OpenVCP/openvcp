@@ -30,7 +30,7 @@ jobs:
     container: golang:1.26-alpine3.23
     steps:
       - name: Install Alpine build dependencies
-        run: apk add --no-cache git curl openrc postgresql17 postgresql17-client cargo rust rustfmt cmd:cargo-clippy build-base
+        run: apk add --no-cache git curl openssl openrc postgresql17 postgresql17-client cargo rust rustfmt cmd:cargo-clippy build-base
       - uses: actions/checkout@v4
         with:
           persist-credentials: false
