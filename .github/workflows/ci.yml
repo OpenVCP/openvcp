@@ -133,7 +133,8 @@ jobs:
         run: go test ./...
 
       - name: Build Go Manager
-        run: go build -o /tmp/openvcp-manager ./control-plane/openvcp-manager
+        working-directory: control-plane
+        run: go build -o /tmp/openvcp-manager ./openvcp-manager
 
       - name: Format and test Rust Engine
         run: |
