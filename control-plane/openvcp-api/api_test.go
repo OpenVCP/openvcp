@@ -197,6 +197,26 @@ func TestHostActionCompatibility(t *testing.T) {
 	}
 }
 
+func TestInstanceRenameCompatibility(t *testing.T) {
+	f := &fixture{}
+	h := WithFabric(f, f, nil, nil, Fabric{
+		MachineRename: func(_ context.Context, source, target string) error {
+			if source != "old-vm" || target != "new-vm" {
+				t.Fatal("unexpected rename")
+			}
+			return nil
+		},
+		Audit: func(context.Context, Scope, string, string, string) error { return nil },
+	})
+	w := httptest.NewRecorder()
+	r := httptest.NewRequest(http.MethodPost, "/api/v1/instances/old-vm/rename", strings.NewReader(`{"new_name":"new-vm","confirm":true}`))
+	r.Header.Set("Authorization", "Bearer valid")
+	h.ServeHTTP(w, r)
+	if w.Code != http.StatusOK || !strings.Contains(w.Body.String(), "Instance renamed") {
+		t.Fatalf("instance rename: %d %s", w.Code, w.Body.String())
+	}
+}
+
 func (f *fixture) ListHistory(_ context.Context, s Scope, resource History, limit int) ([]map[string]any, error) {
 	f.calls++
 	if !s.PlatformAdmin {

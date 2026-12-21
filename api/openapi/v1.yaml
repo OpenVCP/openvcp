@@ -494,6 +494,19 @@ paths:
         '401': {description: Sessão inválida}
         '403': {description: Requer ADMIN}
         '503': {description: VM em execução ou Engine indisponível}
+  /api/v1/instances/{name}/rename:
+    post:
+      operationId: renameNativeInstance
+      description: Renomeia uma VM nativa parada sem mover ou copiar seus dados.
+      security: [{bearer: []}]
+      parameters:
+        - {name: name, in: path, required: true, schema: {type: string, pattern: '^[a-z][a-z0-9-]{0,62}$'}}
+      requestBody: {required: true, content: {application/json: {schema: {type: object, required: [new_name, confirm], properties: {new_name: {type: string, pattern: '^[a-z][a-z0-9-]{0,62}$'}, confirm: {type: boolean, const: true}}}}}}
+      responses:
+        '200': {description: Instância renomeada}
+        '400': {description: Entrada inválida}
+        '409': {description: Nome ocupado ou VM em execução}
+        '503': {description: Engine ou auditoria indisponível}
   /api/v1/instances/{name}/{action}:
     post:
       operationId: legacyInstanceLifecycle

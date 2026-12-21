@@ -443,6 +443,38 @@ pub(crate) fn manage(args: &[String]) -> io::Result<()> {
         .with_disk(current.get("disk_mib").and_then(serde_json::Value::as_u64))?;
         return update_manifest(&path, &spec);
     }
+    if let ("rename", [target]) = (op.as_str(), rest) {
+        let target = Name::parse(target)?;
+        if target.0 == name.0 {
+            return Err(io::Error::new(
+                io::ErrorKind::AlreadyExists,
+                "machine name is unchanged",
+            ));
+        }
+        if state(&name)? != "stopped" {
+            return Err(io::Error::new(
+                io::ErrorKind::WouldBlock,
+                "machine must be stopped",
+            ));
+        }
+        let target_manifest = store.join(format!("{}.json", target.0));
+        let target_disk = store.join(format!("{}.raw", target.0));
+        if target_manifest.exists() || target_disk.exists() {
+            return Err(io::Error::new(
+                io::ErrorKind::AlreadyExists,
+                "target machine exists",
+            ));
+        }
+        fs::rename(&path, &target_manifest)?;
+        let disk = path.with_extension("raw");
+        if disk.exists() {
+            if let Err(error) = fs::rename(&disk, &target_disk) {
+                let _ = fs::rename(&target_manifest, &path);
+                return Err(error);
+            }
+        }
+        return Ok(());
+    }
     if !rest.is_empty() || !fs::symlink_metadata(&path)?.is_file() {
         return Err(invalid());
     }

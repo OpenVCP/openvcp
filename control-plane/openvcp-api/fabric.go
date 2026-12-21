@@ -39,6 +39,7 @@ type Fabric struct {
 	MachineCreate          func(context.Context, MachineSpec) error
 	MachineAction          func(context.Context, string, string) error
 	MachineDelete          func(context.Context, string) error
+	MachineRename          func(context.Context, string, string) error
 	MachineClone           func(context.Context, string, string) error
 	MachineSnapshots       func(context.Context, string) (json.RawMessage, error)
 	MachineSnapshotCreate  func(context.Context, string, string) error
