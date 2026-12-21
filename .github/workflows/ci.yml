@@ -38,7 +38,7 @@ jobs:
       - name: Detect modules after checkout
         id: modules
         run: |
-          echo "backend=${{ hashFiles('backend/openvcp-manager/pom.xml') != '' }}" >> "$GITHUB_OUTPUT"
+          echo "backend=${{ hashFiles('control-plane/go.mod') != '' }}" >> "$GITHUB_OUTPUT"
           echo "frontend=${{ hashFiles('frontend/openvcp-ui/package.json') != '' }}" >> "$GITHUB_OUTPUT"
           echo "agent=${{ hashFiles('agent/openvcp-agent/go.mod') != '' }}" >> "$GITHUB_OUTPUT"
           echo "appliance=${{ hashFiles('appliance/installer/Makefile') != '' }}" >> "$GITHUB_OUTPUT"
@@ -77,14 +77,6 @@ jobs:
       - name: Checkout
         uses: actions/checkout@v4
 
-      - name: Reuse backend Maven metadata for Trivy
-        uses: actions/cache/restore@v4
-        with:
-          path: ~/.m2/repository
-          key: ${{ runner.os }}-maven-${{ hashFiles('**/pom.xml') }}
-          restore-keys: |
-            ${{ runner.os }}-maven-
-
       - name: Run Trivy vulnerability scanner (filesystem)
         uses: aquasecurity/trivy-action@master
         with:
@@ -106,22 +98,6 @@ jobs:
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
 
-      - name: Run OWASP Dependency Check (Java)
-        if: hashFiles('backend/openvcp-manager/pom.xml') != ''
-        uses: dependency-check/Dependency-Check_Action@main
-        with:
-          project: 'openvcp-manager'
-          path: 'backend/openvcp-manager'
-          format: 'HTML'
-          out: 'dependency-check-report'
-          args: '--failOnCVSS 7'
-
-      - name: Upload Dependency Check Report
-        if: hashFiles('backend/openvcp-manager/pom.xml') != '' && always()
-        uses: actions/upload-artifact@v4
-        with:
-          name: dependency-check-report
-          path: dependency-check-report/
 
   # ============================================================
   # NATIVE CONTROL PLANE CI
@@ -336,8 +312,7 @@ jobs:
 
       - name: Run Integration Tests
         run: |
-          # Backend integration tests
-          cd backend/openvcp-manager && ./mvnw verify -Pintegration-tests
+          cd control-plane && go test ./...
 
       - name: Stop Test Stack
         if: always()

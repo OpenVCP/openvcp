@@ -190,10 +190,10 @@ OpenVCP includes a full Backup / Disaster Recovery layer:
 
 | Component                       | Technology      |
 | ------------------------------- | --------------- |
-| Host OS                         | Rocky Linux     |
-| Container/Virtualization Engine | Incus           |
-| Backend                         | Spring Boot (Java 21) |
-| ORM                             | JPA / Hibernate |
+| Host OS                         | Alpine Linux |
+| Container/Virtualization Engine | Rust with liblxc and KVM/QEMU |
+| Backend                         | Go Control Plane |
+| ORM                             | Go Store with pgx |
 | Database                        | PostgreSQL      |
 | Connection Pool                 | HikariCP        |
 | Database Migration              | Flyway          |
@@ -213,15 +213,11 @@ OpenVCP includes a full Backup / Disaster Recovery layer:
 
 ```text
 openvcp/
-├── backend/
-│   └── openvcp-manager/           # Spring Boot (Java 21) multi-module
-│       ├── openvcp-api-gateway    # REST API, security, CORS, Profile
-│       ├── openvcp-auth           # JWT auth
-│       ├── openvcp-rbac           # Roles & permissions
-│       ├── openvcp-inventory      # Instances, hosts, images,
-│       │                          #   backups, storage pools, quotas,
-│       │                          #   compute/memory/ip allocators
-│       ├── openvcp-database       # Entities + Flyway migrations
+├── control-plane/                 # Go Manager, API, Auth and Scheduler
+├── engine/                        # Rust Runtime, VMM, Storage and Network
+├── migrations/                    # PostgreSQL schema migrations
+├── backend/                       # Historical non-runtime reference files
+│       ├── openvcp-database       # Historical schema reference
 │       ├── openvcp-storage        # Storage pools
 │       ├── openvcp-network        # Networks
 │       ├── openvcp-scheduler      # Cron jobs
@@ -260,8 +256,7 @@ openvcp/
 ## Quick Start
 
 ```bash
-# Prerequisites: Rocky Linux 10+ / Ubuntu 24.04+ / Debian 12+,
-# Git, Java 21+, Node.js 22+, Go 1.22+, PostgreSQL, Incus on target hosts
+# Prerequisites: Alpine Linux x86_64, Git, Rust, Go 1.22+, Node.js 22+ and PostgreSQL
 
 git clone --recurse-submodules https://github.com/OpenVCP/openvcp.git openvcp
 cd openvcp
@@ -269,9 +264,12 @@ cd openvcp
 make build          # Build all components
 make test           # Run tests
 
-# Backend
-cd backend/openvcp-manager
-./mvnw -pl openvcp-api-gateway -am package -DskipTests
+# Native backend
+cd control-plane
+go test ./...
+go build -o ../dist/openvcp-manager ./openvcp-manager
+cd ..
+cargo build --release -p openvcp-engine
 
 # Frontend
 cd frontend/openvcp-ui

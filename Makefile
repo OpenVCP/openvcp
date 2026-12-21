@@ -64,9 +64,6 @@ build-backend:
 	@go build -o dist/openvcp-manager ./control-plane/openvcp-manager
 	@cargo build --release -p openvcp-engine
 
-build-legacy-java:
-	@cd backend/openvcp-manager && ./mvnw clean package -DskipTests
-
 build-frontend:
 	@echo "Building frontend..."
 	@cd frontend/openvcp-ui && pnpm install --frozen-lockfile && pnpm build
@@ -86,9 +83,6 @@ test: test-backend test-frontend test-agent test-cli
 test-backend:
 	@cd control-plane && go test ./...
 	@cargo test -p openvcp-engine
-
-test-legacy-java:
-	@cd backend/openvcp-manager && ./mvnw test
 
 test-frontend:
 	@cd frontend/openvcp-ui && pnpm test --run
@@ -125,7 +119,6 @@ security:
 # Clean build artifacts
 clean:
 	@echo "Cleaning build artifacts..."
-	@rm -rf backend/openvcp-manager/**/target
 	@rm -rf frontend/openvcp-ui/dist frontend/openvcp-ui/node_modules frontend/openvcp-ui/.vite
 	@rm -rf agent/openvcp-agent/bin agent/openvcp-agent/coverage.out
 	@rm -rf cli/openvcp-cli/bin

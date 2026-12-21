@@ -32,22 +32,6 @@ updates:
       prefix: "ci(deps):"
       include: "scope"
 
-  # Maven (Backend)
-  - package-ecosystem: "maven"
-    directory: "/backend/openvcp-manager"
-    schedule:
-      interval: "weekly"
-      day: "monday"
-      time: "05:00"
-    open-pull-requests-limit: 10
-    labels:
-      - "dependencies"
-      - "backend"
-      - "java"
-    commit-message:
-      prefix: "ci(deps):"
-      include: "scope"
-
   # npm/pnpm (Frontend)
   - package-ecosystem: "npm"
     directory: "/frontend/openvcp-ui"
