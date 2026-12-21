@@ -6,7 +6,9 @@ test "$(uname -m)" = x86_64
 here=$(cd "$(dirname "$0")" && pwd)
 mkdir "${2:?new output directory required}"
 out=$(cd "$2" && pwd)
-work=$(mktemp -d)
+tmp_root=${OPENVCP_KERNEL_TMPDIR:-${TMPDIR:-/tmp}}
+mkdir -p "$tmp_root"
+work=$(mktemp -d "$tmp_root/openvcp-kernel.XXXXXX")
 trap 'rm -rf "$work"' EXIT
 cd "$work"
 # Kbuild and objtool invoke awk by name. Use the same implementation as aports.

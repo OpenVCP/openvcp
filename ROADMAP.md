@@ -192,6 +192,53 @@ workloads.
 - [ ] Suportar múltiplos clusters e datacenters apenas após contratos de
   federação, identidade e isolamento serem testados.
 
+## OpenCCP e diagnóstico nativo de hardware
+
+As diretrizes de `pt/openccp2.md` entram como requisitos compartilhados da
+plataforma. A console e a OVC devem usar a identidade Mineral Iris, com dados
+reais e origem explícita. Informação SMBIOS não será tratada isoladamente como
+prova de saúde física.
+
+### Inventário físico
+
+- [ ] Integrar `dmidecode` Alpine com argumentos estruturados e caminho
+  absoluto.
+- [ ] Combinar DMI com sysfs, PCI, hwmon, EDAC, Netlink e `/proc`.
+- [ ] Implementar `ovc hw inventory`, `hw health` e `hw diagnose`.
+- [ ] Implementar namespaces `ovc hw dmi`, `bios`, `firmware`, `system`,
+  `motherboard`, `chassis`, `memory slots`, `memory ecc`, `pci` e `gpu`.
+- [ ] Diferenciar hardware físico, virtual e informação indisponível.
+- [ ] Proteger serial numbers e UUIDs por autorização.
+
+### Storage e saúde de discos
+
+- [ ] Incluir `smartmontools` no perfil Alpine do appliance.
+- [ ] Avaliar `nvme-cli` conforme suporte real do ambiente.
+- [ ] Usar `smartctl --json` com parser testado e interpretação de bitmask.
+- [ ] Implementar `ovc st disk smart` e `ovc st nvme`.
+- [ ] Self tests somente com autorização, janela operacional e auditoria.
+- [ ] Não considerar disco virtual sem SMART como saudável automaticamente.
+
+### eBPF observacional para OpenVNP
+
+- [ ] Validar BPF, BTF, BPF JIT, cgroup BPF, XDP e TC no kernel final.
+- [ ] Coletar fluxos, drops, retransmissões, conexões, latência e protocolos.
+- [ ] Usar Go e `github.com/cilium/ebpf`, com C restrito aos programas BPF.
+- [ ] Usar CO-RE, limites de mapas, controle de cardinalidade e encerramento
+  seguro.
+- [ ] Não coletar payload, credenciais ou dados privados.
+- [ ] Não substituir programas XDP de outros serviços.
+- [ ] Expor os comandos `ovc net ebpf`, `net flows`, `net drops` e `net diagnose`
+  somente após carregamento real validado.
+
+### Integração
+
+- [ ] Agent Go realizar coleta contínua e normalização.
+- [ ] OVC formatar table, JSON e YAML sem duplicar regras de negócio.
+- [ ] OpenVMP consumir inventário sem criar uma segunda fonte de verdade.
+- [ ] OpenVNP receber apenas métricas e eventos autorizados.
+- [ ] OpenCCP aplicar isolamento por tenant antes de expor hardware.
+
 ## Ciclo vertical do appliance
 
 - [x] Kernel configuration check com fontes e hashes pinados.
