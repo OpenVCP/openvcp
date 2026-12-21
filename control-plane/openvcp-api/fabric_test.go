@@ -204,6 +204,20 @@ func TestStorageCapabilitiesContract(t *testing.T) {
 	}
 }
 
+func TestRoutingInventoryContract(t *testing.T) {
+	f := new(fixture)
+	handler := WithFabric(f, f, nil, nil, Fabric{Routing: func(context.Context) (json.RawMessage, error) {
+		return json.RawMessage(`{"source":"kernel","managed":false,"routes":[{"destination":"default"}]}`), nil
+	}})
+	req := httptest.NewRequest("GET", "/api/v1/routing", nil)
+	req.Header.Set("Authorization", "Bearer valid")
+	w := httptest.NewRecorder()
+	handler.ServeHTTP(w, req)
+	if w.Code != 200 || !strings.Contains(w.Body.String(), `"source":"kernel"`) {
+		t.Fatal(w.Code, w.Body.String())
+	}
+}
+
 func TestFabricDetail(t *testing.T) {
 	const networks = `{"data":[{"id":"lab","name":"lab","interface":"ovcp-lab","driver":"linux","type":"bridge","managed":true,"status":"created","mtu":1500,"usedBy":0,"dhcp":false,"nat":false}]}`
 	const pools = `{"data":[{"id":"lab","name":"lab","driver":"dir","type":"local","status":"created","source":"/var/lib/openvcp/pools/lab","capabilities":{"snapshot":false}}]}`
