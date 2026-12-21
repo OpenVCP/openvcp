@@ -126,6 +126,59 @@ o domínio de computação, storage ou multi-tenancy.
 - [ ] Modos `standalone`, `integrated` e `external`.
 - [ ] Transferência controlada de autoridade e prevenção de split-brain.
 
+### OpenVNP frontend e console
+
+Os documentos `pt/openvnp_ts_ui.md` e `pt/openvnp_ui.md` definem o contrato
+visual e funcional da console OpenVNP. Eles não são evidência de implementação.
+
+- [ ] Console React e TypeScript em modo strict, com Vite e build estático para
+  execução no Alpine sem Node.js em runtime.
+- [ ] Identidade Mineral Iris compartilhada com a família OpenVCP, usando a
+  logo oficial de `frontend/openvcp-ui/public/logo_openvcp.png` e o nome
+  OpenVNP.
+- [ ] Tema dark de alta densidade com fundo `#1B2A32`, painel `#17242B`,
+  superfície secundária `#21333B`, destaque `#4AAED9`, texto primário
+  `#EAEDF0`, texto secundário `#ACBAC3` e texto terciário `#495865`.
+- [ ] Application shell com topbar, cluster, escopo, modo `standalone`,
+  `integrated` ou `external`, busca global, conectividade, notificações,
+  idioma e sidebar com Overview, Topology, Fabric, Networking, Security, Edge,
+  Monitoring, Operations e System.
+- [ ] Telas de topologia, fabric, segmentos, roteadores, IPAM, DHCP, DNS, NAT,
+  firewall distribuído, grupos, edge, VPN, load balancer e diagnóstico eBPF.
+- [ ] Apache ECharts para gráficos técnicos e React Flow, ou equivalente, para
+  topologia interativa. O frontend só pode desenhar relações e métricas
+  fornecidas pelo backend.
+- [ ] Estados explícitos `AVAILABLE`, `NOT_IMPLEMENTED`, `UNSUPPORTED`,
+  `UNAVAILABLE`, `PERMISSION_DENIED`, `DEGRADED`, `UNKNOWN` e `STALE`.
+- [ ] Remover dados de demonstração da produção. Fixtures devem ficar restritas
+  a testes e protótipos identificados.
+- [ ] Integração com autenticação nativa, RBAC, MFA, OIDC e LDAP/AD apenas
+  quando suportados pelo backend real, sem credenciais fixas no frontend.
+- [ ] Testes Vitest, React Testing Library e Playwright cobrindo login,
+  navegação, estados de erro, autorização e dados reais da API.
+
+### Nomenclatura oficial de imagens dos appliances
+
+Conforme `pt/appliance.md`, os artefatos versionados seguem o padrão
+`<produto>-<versão>-<arquitetura>-<tipo>.<formato>`. Para a versão inicial
+`0.1.0`, os nomes oficiais são:
+
+| Produto | ISO instalável | Appliance QCOW2 |
+|---|---|---|
+| OpenVCP OS | `openvcp-0.1.0-x86_64-installer.iso` | `openvcp-0.1.0-x86_64-appliance.qcow2` |
+| OpenVMP | `openvmp-0.1.0-x86_64-installer.iso` | `openvmp-0.1.0-x86_64-appliance.qcow2` |
+| OpenVNP | `openvnp-0.1.0-x86_64-installer.iso` | `openvnp-0.1.0-x86_64-appliance.qcow2` |
+| OpenCCP | `openccp-0.1.0-x86_64-installer.iso` | `openccp-0.1.0-x86_64-appliance.qcow2` |
+| OpenDPP | `opendpp-0.1.0-x86_64-installer.iso` | `opendpp-0.1.0-x86_64-appliance.qcow2` |
+| OpenVCP Observability | `openvcp-observability-0.1.0-x86_64-installer.iso` | `openvcp-observability-0.1.0-x86_64-appliance.qcow2` |
+
+Os formatos adicionais permitidos são `.ova`, `.vhdx`, `.raw`, `.tar.zst` e
+`.apk`, conforme a finalidade do produto. O artefato atual
+`openvcp-lab-x86_64.iso` permanece explicitamente um ISO de diagnóstico e não
+deve ser publicado como ISO instalável. A pipeline só poderá usar o nome
+oficial de instalador quando houver instalação persistente validada em BIOS e
+UEFI, segundo boot, checksums e testes de recuperação.
+
 ### OpenVNP v0.5+  -  Segurança, edge e cloud networking
 
 - [ ] Distributed Firewall, Security Groups e microsegmentação.
@@ -277,6 +330,7 @@ demonstrarem isolamento, reconciliação, rollback e conectividade real.
 
 ## Fonte incorporada
 
-Este roadmap incorpora as diretrizes de `pt/openvnp.md` e deve ser revisado
+Este roadmap incorpora as diretrizes de `pt/openvnp.md`,
+`pt/openvnp_ts_ui.md`, `pt/openvnp_ui.md` e `pt/appliance.md` e deve ser revisado
 junto com `docs/v2/java-migration.md`, `docs/v2/progresso.md` e o roadmap
 histórico em `docs/18-roadmap/roadmap.md`.
