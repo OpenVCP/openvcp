@@ -8,7 +8,7 @@ if test -n "$tracked"; then
     exit 1
 fi
 
-spring=$(git grep -l -E 'org\.springframework|spring-boot|maven-surefire|flyway-maven' -- ':!*.md' ':!docs/**' 2>/dev/null || true)
+spring=$(git grep -l -E 'org\.springframework|spring-boot|maven-surefire|flyway-maven' -- ':!*.md' ':!docs/**' ':!scripts/check-no-java.sh' 2>/dev/null || true)
 if test -n "$spring"; then
     echo "legacy Spring or Maven references remain in tracked runtime files:" >&2
     printf '%s\n' "$spring" >&2
