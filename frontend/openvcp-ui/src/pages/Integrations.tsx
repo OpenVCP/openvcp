@@ -65,14 +65,18 @@ function loadTestDetailFromStorage(): Record<string, TestDetail> {
   try {
     const stored = localStorage.getItem(TEST_DETAIL_STORAGE_KEY)
     if (stored) return JSON.parse(stored)
-  } catch {}
+  } catch {
+    return {}
+  }
   return {}
 }
 
 function saveTestDetailToStorage(detail: Record<string, TestDetail>) {
   try {
     localStorage.setItem(TEST_DETAIL_STORAGE_KEY, JSON.stringify(detail))
-  } catch {}
+  } catch {
+    return
+  }
 }
 
 export function Integrations() {

@@ -207,7 +207,7 @@ jobs:
       - name: Set up Go
         uses: actions/setup-go@v5
         with:
-          go-version: '1.22'
+          go-version-file: agent/openvcp-agent/go.mod
           cache: true
           cache-dependency-path: agent/openvcp-agent/go.sum
 
