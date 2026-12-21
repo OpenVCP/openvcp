@@ -8,7 +8,7 @@ O appliance utiliza os mecanismos Alpine necessários para APK, OpenRC, musl e c
 
 ## O que a CI monta
 
-O workflow native.yml compila os programas e a console no Alpine 3.23. O job standalone reúne somente os arquivos de staging, excluindo o restante do checkout. O artefato de desenvolvimento openvcp-standalone-lab-x86_64 expira após três dias.
+O workflow native.yml compila os programas e a console no Alpine 3.23. O job standalone reúne somente os arquivos de staging, excluindo o restante do checkout. O artefato de desenvolvimento standalone expira após três dias.
 
 | Arquivo | Uso |
 |---|---|
@@ -58,7 +58,7 @@ sh os/iso/build.sh out iso
 sh tests/alpine/iso-boot.sh iso /usr/share/OVMF/OVMF_CODE_4M.fd
 ```
 
-Na CI, execute `kernel.yml` com `compile=true` ou invoque `native.yml` com `kernel_run` apontando para uma execução bem-sucedida do kernel na mesma organização e repositório. Antes de reutilizar o kernel, confira se a revisão de os/kernel é a pretendida. A CI valida origem, branch, tipo de evento e resultado do workflow. A imagem só é enviada ao Actions após boot por BIOS e UEFI em emulação. O artefato `openvcp-lab-iso-x86_64` expira após três dias. O teste não cobre Secure Boot.
+Na CI, execute `kernel.yml` com `compile=true` ou invoque `native.yml` com `kernel_run` apontando para uma execução bem-sucedida do kernel na mesma organização e repositório. Antes de reutilizar o kernel, confira se a revisão de os/kernel é a pretendida. A CI valida origem, branch, tipo de evento e resultado do workflow. A imagem só é enviada ao Actions após validação de BIOS e UEFI em emulação. O artefato `openvcp-installer-iso-x86_64` expira após três dias. O teste não cobre Secure Boot.
 
 ## Reproduzir o boot de laboratório
 
