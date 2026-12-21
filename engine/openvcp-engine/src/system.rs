@@ -51,8 +51,9 @@ pub fn collect(root: &Path) -> io::Result<Value> {
         .unwrap_or_default()
         .trim()
         .to_owned();
+    let (os_name, os_version) = os_release(root);
     Ok(
-        json!({"hostname":hostname,"kernel":kernel,"machine":"x86_64","cpuCores":cpu_cores,"load1":load1,"memTotal":total,"memUsed":total.saturating_sub(available),"memFree":available,"uptimeSeconds":read(root,"proc/uptime").ok().and_then(|v| v.split_whitespace().next().and_then(|x| x.parse::<f64>().ok()))}),
+        json!({"hostname":hostname,"kernel":kernel,"machine":"x86_64","osName":os_name,"osVersion":os_version,"cpuCores":cpu_cores,"load1":load1,"memTotal":total,"memUsed":total.saturating_sub(available),"memFree":available,"uptimeSeconds":read(root,"proc/uptime").ok().and_then(|v| v.split_whitespace().next().and_then(|x| x.parse::<f64>().ok()))}),
     )
 }
 pub fn processes() -> io::Result<Value> {
@@ -88,6 +89,27 @@ fn valid_value(value: &str) -> bool {
         && value
             .bytes()
             .all(|b| b.is_ascii_alphanumeric() || b"._:/-".contains(&b))
+}
+
+fn os_release(root: &Path) -> (String, String) {
+    let text = match read(root, "etc/os-release") {
+        Ok(value) => value,
+        Err(_) => return (String::new(), String::new()),
+    };
+    let mut name = String::new();
+    let mut version = String::new();
+    for line in text.lines() {
+        let Some((key, value)) = line.split_once('=') else {
+            continue;
+        };
+        let value = value.trim_matches('"');
+        match key {
+            "NAME" => name = value.to_owned(),
+            "VERSION_ID" => version = value.to_owned(),
+            _ => {}
+        }
+    }
+    (name, version)
 }
 pub fn sysctl_get(key: &str) -> io::Result<Value> {
     if !valid_key(key) {
@@ -206,6 +228,10 @@ mod tests {
         fs::create_dir_all(root.join("etc"))?;
         fs::write(root.join("etc/hostname"), "openvcp\n")?;
         fs::write(
+            root.join("etc/os-release"),
+            "NAME=Alpine Linux\nVERSION_ID=3.22\n",
+        )?;
+        fs::write(
             root.join("proc/meminfo"),
             "MemTotal: 8 kB\nMemAvailable: 3 kB\n",
         )?;
@@ -216,6 +242,8 @@ mod tests {
         assert_eq!(value["hostname"], "openvcp");
         assert_eq!(value["cpuCores"], 2);
         assert_eq!(value["memTotal"], 8192);
+        assert_eq!(value["osName"], "Alpine Linux");
+        assert_eq!(value["osVersion"], "3.22");
         fs::remove_dir_all(root)
     }
     #[test]

@@ -212,6 +212,9 @@ func localImages(parent context.Context, imageType string) (json.RawMessage, err
 	}
 	return localEngineCommand(parent, "images", imageType)
 }
+func localHostRuntime(parent context.Context, _ string) (json.RawMessage, error) {
+	return localEngineCommand(parent, "system")
+}
 func localImageDelete(parent context.Context, name string) error {
 	_, err := localEngineCommand(parent, "image-delete", name)
 	return err

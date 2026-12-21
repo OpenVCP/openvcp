@@ -58,6 +58,37 @@ type hostView struct {
 	Host
 }
 
+func enrichHostRuntime(ctx context.Context, h Host, runtime func(context.Context, string) (json.RawMessage, error)) Host {
+	if runtime == nil {
+		return h
+	}
+	payload, err := runtime(ctx, h.Name)
+	if err != nil {
+		return h
+	}
+	var report struct {
+		Hostname  string `json:"hostname"`
+		CPUCores  int    `json:"cpuCores"`
+		MemTotal  int64  `json:"memTotal"`
+		OSName    string `json:"osName"`
+		OSVersion string `json:"osVersion"`
+		Kernel    string `json:"kernel"`
+	}
+	if json.Unmarshal(payload, &report) != nil || report.Hostname != h.Name {
+		return h
+	}
+	h.Status = "online"
+	h.EngineStatus = "up"
+	h.Live = true
+	h.CPUCores = report.CPUCores
+	h.CPUThreads = report.CPUCores
+	h.MemoryBytes = report.MemTotal
+	h.OSName = report.OSName
+	h.OSVersion = report.OSVersion
+	h.Kernel = report.Kernel
+	return h
+}
+
 // Auth verifies credentials and resolves the subject and scope from a signed
 // token. AuthorizePlatform must enforce host read permission before any lookup.
 type Auth interface {
@@ -226,6 +257,7 @@ func WithFabric(auth Auth, inventory Inventory, nodes Nodes, disks DiskReader, f
 		}
 		data := make([]hostView, 0, len(hosts))
 		for _, h := range hosts {
+			h = enrichHostRuntime(r.Context(), h, fabric.HostRuntime)
 			data = append(data, hostView{ID: h.Name, Host: h})
 		}
 		reply(w, 200, map[string][]hostView{"data": data})
@@ -243,6 +275,7 @@ func WithFabric(auth Auth, inventory Inventory, nodes Nodes, disks DiskReader, f
 		}
 		for _, h := range hosts {
 			if h.Name == name {
+				h = enrichHostRuntime(r.Context(), h, fabric.HostRuntime)
 				reply(w, 200, hostView{ID: h.Name, Host: h})
 				return
 			}

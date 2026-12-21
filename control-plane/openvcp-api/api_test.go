@@ -2,6 +2,7 @@ package api
 
 import (
 	"context"
+	"encoding/json"
 	"errors"
 	"net/http"
 	"net/http/httptest"
@@ -115,6 +116,20 @@ func TestHostDetailCompatibility(t *testing.T) {
 		if w.Code != tc.code || !strings.Contains(w.Body.String(), tc.want) {
 			t.Errorf("host %s: %d %s", tc.name, w.Code, w.Body.String())
 		}
+	}
+}
+
+func TestHostRuntimeEnrichment(t *testing.T) {
+	f := &fixture{hosts: []Host{{Name: "compute"}}}
+	h := WithFabric(f, f, nil, nil, Fabric{HostRuntime: func(context.Context, string) (json.RawMessage, error) {
+		return json.RawMessage(`{"hostname":"compute","cpuCores":4,"memTotal":4096,"osName":"Alpine Linux","osVersion":"3.22","kernel":"6.18"}`), nil
+	}})
+	w := httptest.NewRecorder()
+	r := httptest.NewRequest(http.MethodGet, "/api/v1/hosts/compute", nil)
+	r.Header.Set("Authorization", "Bearer valid")
+	h.ServeHTTP(w, r)
+	if w.Code != 200 || !strings.Contains(w.Body.String(), `"live":true`) || !strings.Contains(w.Body.String(), `"osName":"Alpine Linux"`) {
+		t.Fatalf("runtime enrichment: %d %s", w.Code, w.Body.String())
 	}
 }
 
