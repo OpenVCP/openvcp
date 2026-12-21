@@ -1,5 +1,6 @@
 //! Local diagnostics and operator-controlled machine lifecycle.
 mod capabilities;
+mod ceph;
 mod disks;
 mod fabric;
 mod firewall;
@@ -11,6 +12,7 @@ mod services;
 mod storage;
 mod system;
 mod workload;
+mod zfs;
 use std::fs;
 use std::io;
 use std::os::unix::fs::{FileTypeExt, PermissionsExt};
@@ -249,6 +251,38 @@ fn main() -> ExitCode {
             }
             Err(_) => ExitCode::FAILURE,
         };
+    }
+    if let [cmd, op] = args.as_slice() {
+        if cmd == "ceph" {
+            let args = match op.to_str().unwrap_or_default() {
+                "status" => vec!["status"],
+                "health" => vec!["health"],
+                "mon" => vec!["mon", "stat"],
+                "osd" => vec!["osd", "tree"],
+                _ => return ExitCode::from(2),
+            };
+            return match ceph::command(&args) {
+                Ok(data) => {
+                    println!("{data}");
+                    ExitCode::SUCCESS
+                }
+                Err(_) => ExitCode::FAILURE,
+            };
+        }
+        if cmd == "zfs" {
+            let result = match op.to_str().unwrap_or_default() {
+                "pools" => zfs::pools(),
+                "datasets" => zfs::datasets(),
+                _ => Err(std::io::Error::other("unsupported zfs operation")),
+            };
+            return match result {
+                Ok(data) => {
+                    println!("{data}");
+                    ExitCode::SUCCESS
+                }
+                Err(_) => ExitCode::FAILURE,
+            };
+        }
     }
     if let [cmd, filter] = args.as_slice() {
         if cmd == "images" {
@@ -500,7 +534,7 @@ fn main() -> ExitCode {
     }
     if args != ["preflight"] {
         eprintln!(
-            "usage: openvcp-engine preflight|metrics|metrics-json|system|system-processes|sysctl-get <key>|sysctl-set <key> <value>|hostname-set <name>|timezone-get|timezone-set <zone>|packages|package <name>|package-action <action> <name>|package-update-all|services|service-action <name> <action>|disks|images [machine]|firewall|mounts|pool-resources <name>|volumes <pool>|volume-info <pool> <name>|volume create <pool> <name> <size_mib>|volume delete <pool> <name>|machines|machine-info <name>|machine-snapshots <name>|machine-snapshot-create <name> <snapshot>|machine-snapshot-restore <name> <snapshot>|machine-snapshot-delete <name> <snapshot>|containers|container-info <name>|status <machine|container> <name>"
+            "usage: openvcp-engine preflight|metrics|metrics-json|system|system-processes|sysctl-get <key>|sysctl-set <key> <value>|hostname-set <name>|timezone-get|timezone-set <zone>|packages|package <name>|package-action <action> <name>|package-update-all|services|service-action <name> <action>|disks|images [machine]|firewall|mounts|ceph <status|health|mon|osd>|zfs <pools|datasets>|pool-resources <name>|volumes <pool>|volume-info <pool> <name>|volume create <pool> <name> <size_mib>|volume delete <pool> <name>|machines|machine-info <name>|machine-snapshots <name>|machine-snapshot-create <name> <snapshot>|machine-snapshot-restore <name> <snapshot>|machine-snapshot-delete <name> <snapshot>|containers|container-info <name>|status <machine|container> <name>"
         );
         return ExitCode::from(2);
     }

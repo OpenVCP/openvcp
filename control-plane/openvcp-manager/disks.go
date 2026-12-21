@@ -168,6 +168,12 @@ func localRouting(parent context.Context) (json.RawMessage, error) {
 	}
 	return json.Marshal(map[string]any{"source": "kernel", "managed": false, "routes": report.Data})
 }
+func localCeph(parent context.Context, operation string) (json.RawMessage, error) {
+	return localEngineCommand(parent, "ceph", operation)
+}
+func localZfs(parent context.Context, operation string) (json.RawMessage, error) {
+	return localEngineCommand(parent, "zfs", operation)
+}
 
 func localContainer(parent context.Context, name string) (json.RawMessage, error) {
 	return localEngineCommand(parent, "container-info", name)

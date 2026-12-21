@@ -44,6 +44,8 @@ de compatibilidade até que cada rota tenha uma implementação nativa testada.
 | `GET /api/v1/firewall` | Engine Rust `nft -j list ruleset` + Manager Go | IMPLEMENTED somente leitura; mutações aguardam compilador nftables validado |
 | `GET /api/v1/mounts` | Engine Rust `/proc/self/mountinfo` + Manager Go | IMPLEMENTED somente leitura; mount/umount continuam fora do contrato |
 | `GET /api/v1/routing` | Engine Rust `ip -j route show` + Manager Go | IMPLEMENTED somente leitura do kernel; BGP/EVPN/FRR permanece não implementado |
+| `GET /api/v1/ceph/{operation}` | Engine Rust `ceph -f json` + Manager Go | IMPLEMENTED somente leitura quando Ceph está instalado; ausência retorna indisponível |
+| `GET /api/v1/zfs/{operation}` | Engine Rust `zpool`/`zfs` + Manager Go | IMPLEMENTED somente leitura quando ZFS está instalado; mutações permanecem bloqueadas |
 | Sistema completo | Engine Rust + API Go | Contrato completo migrado; `SystemController.java` não é mais necessário |
 
 ## Fronteira de segurança

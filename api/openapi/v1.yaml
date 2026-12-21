@@ -546,6 +546,26 @@ paths:
         '401': {description: Sessão inválida}
         '403': {description: Requer ADMIN}
         '503': {description: Inventário de rotas indisponível}
+  /api/v1/ceph/{operation}:
+    get:
+      operationId: getCephInventory
+      security: [{bearer: []}]
+      parameters: [{name: operation, in: path, required: true, schema: {type: string, enum: [status, health, mon, osd]}}]
+      responses:
+        '200': {description: Estado real Ceph, content: {application/json: {schema: {type: object}}}}
+        '401': {description: Sessão inválida}
+        '403': {description: Requer ADMIN}
+        '503': {description: Ceph ausente ou indisponível}
+  /api/v1/zfs/{operation}:
+    get:
+      operationId: getZfsInventory
+      security: [{bearer: []}]
+      parameters: [{name: operation, in: path, required: true, schema: {type: string, enum: [pools, datasets]}}]
+      responses:
+        '200': {description: Estado real ZFS, content: {application/json: {schema: {type: object}}}}
+        '401': {description: Sessão inválida}
+        '403': {description: Requer ADMIN}
+        '503': {description: ZFS ausente ou indisponível}
   /api/v1/networks:
     get:
       operationId: listNetworks

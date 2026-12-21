@@ -26,6 +26,15 @@
   habilitar BGP, EVPN, FRR ou alteração de rotas. Mutações continuam fora do
   contrato até existir validação e rollback específicos para Alpine.
 
+## 2026-12-20: inventários Ceph e ZFS nativos
+
+- O Engine Rust passou a consultar Ceph em JSON (`status`, `health`, `mon` e
+  `osd tree`) e ZFS (`zpool list` e `zfs list`) com binários fixos, ambiente
+  limpo e falha explícita quando os pacotes não estão instalados.
+- O Manager Go publica `/api/v1/ceph/{operation}` e `/api/v1/zfs/{operation}`
+  como leitura ADMIN. Nenhum pool, dataset, OSD ou snapshot é criado ou
+  alterado neste lote; não há dados fictícios em Alpine sem esses drivers.
+
 ## 2026-12-20: inventário nativo de imagens
 
 - `ImageController.java` ganhou substituição nativa para leitura: o Engine Rust
