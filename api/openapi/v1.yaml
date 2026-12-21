@@ -156,6 +156,24 @@ paths:
       security: [{bearer: []}]
       parameters: [{name: id, in: path, required: true, schema: {type: string, format: uuid}}]
       responses: {'200': {description: Chave revogada}, '403': {description: Permissão insuficiente}, '404': {description: Chave não encontrada}}
+  /api/v1/firewall/networks/{name}:
+    get:
+      operationId: getNativeNetworkFirewall
+      security: [{bearer: []}]
+      parameters: [{name: name, in: path, required: true, schema: {type: string}}]
+      responses: {'200': {description: Política de firewall}, '503': {description: Engine indisponível}}
+    put:
+      operationId: applyNativeNetworkFirewall
+      security: [{bearer: []}]
+      parameters: [{name: name, in: path, required: true, schema: {type: string}}]
+      requestBody: {required: true, content: {application/json: {schema: {type: object}}}}
+      responses: {'200': {description: Política aplicada}, '400': {description: Política inválida}, '503': {description: Engine indisponível}}
+    delete:
+      operationId: deleteNativeNetworkFirewall
+      security: [{bearer: []}]
+      parameters: [{name: name, in: path, required: true, schema: {type: string}}]
+      requestBody: {required: true, content: {application/json: {schema: {type: object, required: [confirm], properties: {confirm: {type: boolean, const: true}}}}}}
+      responses: {'200': {description: Política removida}, '400': {description: Confirmação inválida}, '503': {description: Engine indisponível}}
   /api/v1/hosts/{name}:
     get:
       operationId: getHost

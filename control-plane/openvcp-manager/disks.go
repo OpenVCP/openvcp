@@ -252,6 +252,15 @@ func localImageDelete(parent context.Context, name string) error {
 func localFirewall(parent context.Context) (json.RawMessage, error) {
 	return localEngineCommand(parent, "firewall")
 }
+func localFirewallNetwork(parent context.Context, name string) (json.RawMessage, error) {
+	return localEngineCommand(parent, "firewall-info", name)
+}
+func localFirewallApply(parent context.Context, name string, body json.RawMessage) (json.RawMessage, error) {
+	return localEngineCommand(parent, "firewall-apply", name, string(body))
+}
+func localFirewallDelete(parent context.Context, name string) (json.RawMessage, error) {
+	return localEngineCommand(parent, "firewall-delete", name)
+}
 func localMounts(parent context.Context) (json.RawMessage, error) {
 	return localEngineCommand(parent, "mounts")
 }

@@ -255,6 +255,41 @@ fn main() -> ExitCode {
             Err(_) => ExitCode::FAILURE,
         };
     }
+    if let [cmd, name] = args.as_slice() {
+        if cmd == "firewall-info" {
+            return match firewall::network(name.to_str().unwrap_or_default()) {
+                Ok(data) => {
+                    println!("{data}");
+                    ExitCode::SUCCESS
+                }
+                Err(_) => ExitCode::FAILURE,
+            };
+        }
+        if cmd == "firewall-delete" {
+            return match firewall::remove(name.to_str().unwrap_or_default()) {
+                Ok(data) => {
+                    println!("{data}");
+                    ExitCode::SUCCESS
+                }
+                Err(_) => ExitCode::FAILURE,
+            };
+        }
+    }
+    if let [cmd, name, body] = args.as_slice() {
+        if cmd == "firewall-apply" {
+            let value = match serde_json::from_str(body.to_str().unwrap_or_default()) {
+                Ok(value) => value,
+                Err(_) => return ExitCode::from(2),
+            };
+            return match firewall::apply(name.to_str().unwrap_or_default(), value) {
+                Ok(data) => {
+                    println!("{data}");
+                    ExitCode::SUCCESS
+                }
+                Err(_) => ExitCode::FAILURE,
+            };
+        }
+    }
     if args == ["mounts"] {
         return match mounts::inventory() {
             Ok(data) => {
@@ -599,7 +634,7 @@ fn main() -> ExitCode {
     }
     if args != ["preflight"] {
         eprintln!(
-            "usage: openvcp-engine preflight|metrics|metrics-json|system|host-action <reboot|reset>|system-processes|sysctl-get <key>|sysctl-set <key> <value>|hostname-set <name>|timezone-get|timezone-set <zone>|packages|package <name>|package-action <action> <name>|package-update-all|services|service-action <name> <action>|disks|images [machine]|firewall|mounts|ceph <status|health|mon|osd>|zfs <pools|datasets>|pool-resources <name>|volumes <pool>|volume-info <pool> <name>|volume create <pool> <name> <size_mib>|volume delete <pool> <name>|machines|machine-info <name>|machine-clone <source> <target>|machine-console <name>|machine-snapshots <name>|machine-snapshot-create <name> <snapshot>|machine-snapshot-restore <name> <snapshot>|machine-snapshot-delete <name> <snapshot>|containers|container-info <name>|status <machine|container> <name>"
+            "usage: openvcp-engine preflight|metrics|metrics-json|system|host-action <reboot|reset>|system-processes|sysctl-get <key>|sysctl-set <key> <value>|hostname-set <name>|timezone-get|timezone-set <zone>|packages|package <name>|package-action <action> <name>|package-update-all|services|service-action <name> <action>|disks|images [machine]|firewall|firewall-info <network>|firewall-apply <network> <json>|firewall-delete <network>|mounts|ceph <status|health|mon|osd>|zfs <pools|datasets>|pool-resources <name>|volumes <pool>|volume-info <pool> <name>|volume create <pool> <name> <size_mib>|volume delete <pool> <name>|machines|machine-info <name>|machine-clone <source> <target>|machine-console <name>|machine-snapshots <name>|machine-snapshot-create <name> <snapshot>|machine-snapshot-restore <name> <snapshot>|machine-snapshot-delete <name> <snapshot>|containers|container-info <name>|status <machine|container> <name>"
         );
         return ExitCode::from(2);
     }
