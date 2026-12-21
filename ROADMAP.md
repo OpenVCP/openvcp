@@ -37,28 +37,28 @@ execução real. Planejamento não é prova de implementação.
 
 ## Fases do OpenVCP
 
-### Fase 0 — Auditoria e contratos
+### Fase 0  -  Auditoria e contratos
 
 - [x] Inventário do Java, Incus, API, frontend e dependências.
 - [x] Diagnóstico inicial do host Proxmox e das VMs de laboratório.
 - [x] Contratos OpenAPI e matriz de migração.
 - [ ] Contratos restantes de auth, hosts, clusters, templates e storage pools.
 
-### Fase 1 — Fundação Alpine
+### Fase 1  -  Fundação Alpine
 
 - [ ] Build reproduzível para Alpine x86_64, musl, OpenRC e APK.
 - [ ] Pacotes de desenvolvimento liblxc, QEMU/KVM, nftables e iproute2.
 - [ ] Serviços OpenRC para Manager, Engine e Agent.
 - [ ] Testes de boot, namespaces, cgroups v2 e `/dev/kvm`.
 
-### Fase 2 — Control Plane Go
+### Fase 2  -  Control Plane Go
 
 - [x] API modular, autenticação JWT, RBAC, auditoria e PostgreSQL.
 - [x] Inventário nativo de hosts, workloads, rede, storage e observabilidade.
 - [ ] Scheduler e reconciler com estado persistente e idempotência.
 - [ ] mTLS, matrícula de nodes e reconciliação de capacidades.
 
-### Fase 3 — Engine Rust
+### Fase 3  -  Engine Rust
 
 - [x] VMM QEMU/KVM, QMP, snapshots offline, clone e console serial.
 - [x] LXC nativo com perfil não privilegiado e execução allowlistada.
@@ -67,14 +67,14 @@ execução real. Planejamento não é prova de implementação.
 - [ ] Drivers LVM-thin, NFS, ZFS e Ceph RBD com capacidades verificadas.
 - [ ] Veth, TAP, namespaces, VLAN e bridge por workload.
 
-### Fase 4 — Rede nativa OpenVCP
+### Fase 4  -  Rede nativa OpenVCP
 
 - [x] Inventário de interfaces, bridges, rotas, mounts e firewall nftables.
 - [ ] VLAN 802.1Q e associação segura a workloads.
 - [ ] NAT local, DHCP, DNS e IPAM local.
 - [ ] Persistência, reconciliação e rollback de mudanças de rede.
 
-### Fase 5 — Cluster de desenvolvimento
+### Fase 5  -  Cluster de desenvolvimento
 
 - [ ] Bootstrap de OPEN, OPEN-01 e OPEN-02 com Alpine.
 - [ ] Registro seguro, heartbeat, inventário e estados ONLINE/OFFLINE/
@@ -83,13 +83,13 @@ execução real. Planejamento não é prova de implementação.
 - [ ] Criar LXC e VM reais nos compute nodes e coletar métricas reais.
 - [ ] Não anunciar HA enquanto existir apenas um Manager.
 
-## OpenVNP — camada SDN nativa do OpenVCP
+## OpenVNP  -  camada SDN nativa do OpenVCP
 
 O conteúdo de `pt/openvnp.md` define o OpenVNP como produto do ecossistema e
 camada SDN nativa do OpenVCP, com código e identidade próprios, sem duplicar
 o domínio de computação, storage ou multi-tenancy.
 
-### OpenVNP v0.1 — Foundation
+### OpenVNP v0.1  -  Foundation
 
 - [ ] Repositório `OpenVCP/openvnp` auditado e contratos congelados.
 - [ ] Módulos compartilhados integrados ao appliance OpenVCP desde a primeira
@@ -99,14 +99,14 @@ o domínio de computação, storage ou multi-tenancy.
 - [ ] API REST/OpenAPI, mTLS, RBAC, auditoria e modo `standalone`.
 - [ ] Integração inicial com OVC usando o namespace `ovc net`.
 
-### OpenVNP v0.2 — Native Networking
+### OpenVNP v0.2  -  Native Networking
 
 - [ ] Linux Bridge, VLAN, veth, TAP e IPAM local.
 - [ ] Firewall local nftables, NAT e políticas deny-by-default.
 - [ ] Associação de redes com VMs e containers OpenVCP.
 - [ ] Persistência, reconciliação, rollback e testes em namespaces Linux.
 
-### OpenVNP v0.3 — Distributed SDN
+### OpenVNP v0.3  -  Distributed SDN
 
 - [ ] Open vSwitch e OVSDB.
 - [ ] OVN Northbound/Southbound/Northd/Controller.
@@ -114,14 +114,14 @@ o domínio de computação, storage ou multi-tenancy.
 - [ ] Logical switches, routers, DHCP, DNS, ACLs e isolamento distribuído.
 - [ ] Migração de workload com validação de conectividade.
 
-### OpenVNP v0.4 — Appliance
+### OpenVNP v0.4  -  Appliance
 
 - [ ] Appliance Alpine OpenVNP com OpenRC, APK e identidade Mineral Iris.
 - [ ] Network Manager, SDN Controller, matrícula de hosts e API central.
 - [ ] Modos `standalone`, `integrated` e `external`.
 - [ ] Transferência controlada de autoridade e prevenção de split-brain.
 
-### OpenVNP v0.5+ — Segurança, edge e cloud networking
+### OpenVNP v0.5+  -  Segurança, edge e cloud networking
 
 - [ ] Distributed Firewall, Security Groups e microsegmentação.
 - [ ] BGP, EVPN, VRF, ECMP, NAT, VPN/IPsec/WireGuard e gateways.
