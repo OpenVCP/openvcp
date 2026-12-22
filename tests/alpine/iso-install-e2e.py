@@ -55,6 +55,18 @@ def main():
             if not path.is_file() or path.stat().st_size == 0:
                 raise RuntimeError(f"ISO missing installation artifact: {name}")
         run(["sha256sum", "-c", "SHA256SUMS"], cwd=boot)
+        marker = boot / ".openvcp-install-media"
+        grub_cfg = boot / "grub" / "grub.cfg"
+        if not marker.is_file() or not grub_cfg.is_file():
+            raise RuntimeError("ISO media marker or GRUB configuration is missing")
+        grub_text = grub_cfg.read_text()
+        for required_text in (
+            "search --no-floppy --file --set=root /boot/.openvcp-install-media",
+            "search --no-floppy --label OPENVCP-EFI --set=local_efi",
+            "initrd /boot/initramfs-openvcp-installer",
+        ):
+            if required_text not in grub_text:
+                raise RuntimeError(f"GRUB media resolution contract missing: {required_text}")
         listing = subprocess.check_output(
             ["sh", "-c", "gzip -dc initramfs-openvcp-installer | cpio -t"],
             cwd=boot,

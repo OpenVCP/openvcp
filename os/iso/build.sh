@@ -18,6 +18,7 @@ stage=$(mktemp -d)
 trap 'rm -rf "$stage"' EXIT
 mkdir -p "$stage/boot/grub"
 cp "$here/grub.cfg" "$stage/boot/grub/"
+printf 'OpenVCP OS installation media\n' > "$stage/boot/.openvcp-install-media"
 mkdir -p "$stage/boot/grub/themes/openvcp"
 cp "$here/../boot/grub/themes/openvcp/theme.txt" "$stage/boot/grub/themes/openvcp/"
 cp "$here/../boot/grub/themes/openvcp/logo_openvcp.png" "$stage/boot/grub/themes/openvcp/"
@@ -35,7 +36,7 @@ cp "$src/vmlinuz-openvcp" "$src/initramfs-openvcp" "$src/initramfs-openvcp-test"
 cd "$out"
 version=${OPENVCP_VERSION:-0.1.0}
 image="openvcp-${version}-x86_64-installer.iso"
-grub-mkrescue --modules="all_video gfxterm gfxmenu png font" --fonts="unicode" \
+grub-mkrescue --modules="all_video gfxterm gfxmenu png font iso9660 search search_fs_file search_fs_uuid linux normal part_gpt part_msdos fat ext2 chain" --fonts="unicode" \
     --product-name="OpenVCP OS" --product-version="$version" \
     -o "$image" "$stage" -- -volid OPENVCP
 sha256sum "$image" > SHA256SUMS
