@@ -15,12 +15,12 @@ openssl rand -hex 32 > activation-code
 tr -d '\n' <activation-code | sha256sum | cut -d' ' -f1 >seed/pending
 test "$(wc -c <activation-code)" -eq 65
 cat >grub.cfg <<'GRUB'
-set root=(hd0,gpt1)
+search --no-floppy --file --set=root /openvcp/kernel
 linux /openvcp/kernel console=tty0 console=ttyS0,115200 quiet rdinit=/init panic=-1
 initrd /openvcp/initrd
 boot
 GRUB
-grub-mkstandalone --modules="part_gpt fat linux" -O x86_64-efi --locales="" --fonts="" -o BOOTX64.EFI "boot/grub/grub.cfg=grub.cfg"
+grub-mkstandalone --modules="part_gpt fat linux search search_fs_file normal" -O x86_64-efi --locales="" --fonts="" -o BOOTX64.EFI "boot/grub/grub.cfg=grub.cfg"
 truncate -s 768M esp
 mformat -i esp -F -v OPENVCP ::
 mmd -i esp ::/EFI ::/EFI/BOOT ::/openvcp

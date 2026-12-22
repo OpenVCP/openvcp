@@ -3,9 +3,11 @@
 set -eu
 test "$$" -eq 1 || exit 1
 export HOME=/root PATH=/usr/sbin:/usr/bin:/sbin:/bin
-mount -t devtmpfs devtmpfs /dev
+mount -t devtmpfs devtmpfs /dev || true
+test -e /dev/console || mknod -m 600 /dev/console c 5 1 || true
+test -e /dev/null || mknod -m 666 /dev/null c 1 3 || true
 exec >/dev/console 2>&1 </dev/console
-trap 'echo "OpenVCP startup failed. Preserve the state volume for recovery."; sync; poweroff -f' EXIT
+trap 'echo "OpenVCP startup failed. Preserve the state volume for recovery."; sync; while :; do sleep 3600; done' EXIT
 mount -t proc proc /proc
 mount -t sysfs sysfs /sys
 mount -t tmpfs tmpfs /run
@@ -18,11 +20,19 @@ done
 echo "OpenVCP | standalone"
 state_device=
 for i in $(seq 1 20); do
-    state_device=$(blkid -L OPENVCPDATA 2>/dev/null || true)
+    for device in /dev/vda2 /dev/sda2 /dev/vdb2 /dev/sdb2; do
+        if test -b "$device" && test "$(blkid -o value -s LABEL "$device" 2>/dev/null || true)" = OPENVCPDATA; then
+            state_device=$device
+            break
+        fi
+    done
     test -n "$state_device" && break
     sleep 1
 done
-test -b "$state_device"
+if test -z "$state_device"; then
+    echo "OpenVCP persistent state volume OPENVCPDATA was not detected"
+    exit 1
+fi
 mount -t ext4 -o nodev,nosuid,noexec "$state_device" /state
 chown root:root /state
 chmod 0755 /state
