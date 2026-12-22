@@ -10,8 +10,11 @@ mount -t proc proc /proc
 mount -t sysfs sysfs /sys
 mount -t tmpfs tmpfs /run
 mkdir -p /sys/fs/cgroup /dev/pts /state /etc/network
-mount -t cgroup2 none /sys/fs/cgroup
-mount -t devpts devpts /dev/pts
+mount -t cgroup2 none /sys/fs/cgroup || true
+mount -t devpts devpts /dev/pts || true
+for module in virtio_pci virtio_scsi sd_mod ext4; do
+    modprobe "$module" 2>/dev/null || true
+done
 echo "OpenVCP | standalone"
 state_device=
 for i in $(seq 1 20); do
@@ -145,12 +148,8 @@ su ovc-console -s /bin/sh -c '
         esac
     done
 '
-rc-service nginx stop
-rc-service openvcp-agent-native stop
-rc-service openvcp-manager stop
-rc-service openvcp-driver stop
-rc-service postgresql stop
-sync
-trap - EXIT
-echo "OpenVCP shutdown complete"
-poweroff -f
+# PID 1 must keep the appliance alive after the local console session ends.
+# Service shutdown is delegated to OpenRC during an explicit power operation.
+while :; do
+    sleep 3600
+done
