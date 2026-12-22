@@ -1,5 +1,6 @@
 # OpenVCP Boot Theme
 # Mineral Iris boot profile with the blue petroleum console palette.
+title-text: ""
 desktop-color: "#152630"
 desktop-image: "background.png"
 terminal-font: "Unifont Regular 16"
@@ -28,19 +29,27 @@ terminal-border: "0"
 + image {
   file = "logo_openvcp.png"
   left = 68%
-  top = 8%
+  top = 20%
 }
 
 + boot_menu {
   left = 11%
   top = 28%
-  width = 75%
+  width = 54%
   height = 55%
   item_font = "Unifont Regular 16"
   item_color = "#EAEDF0"
-  selected_item_color = "#4AAED9"
+  selected_item_color = "#152630"
   selected_item_pixmap_style = "selection_*.png"
   item_height = 32
   item_padding = 8
+}
+
++ label {
+  text = "Arrow keys select  |  Enter boot  |  Esc return"
+  color = "#ACBAC3"
+  font = "Unifont Regular 16"
+  left = 11%
+  top = 92%
 }
 
