@@ -7,7 +7,11 @@ mount -t devpts devpts /dev/pts 2>/dev/null || true
 for module in virtio_pci virtio_blk virtio_scsi ahci sd_mod nvme; do
     modprobe "$module" 2>/dev/null || true
 done
-export TERM=${TERM:-linux}
+# The installer uses ANSI colors on the VGA console. The plain linux TERM
+# causes some firmware consoles to discard RGB escape sequences.
+if [ -z "${TERM:-}" ] || [ "$TERM" = linux ]; then
+    export TERM=xterm-256color
+fi
 export COLORTERM=${COLORTERM:-truecolor}
 if test -c /dev/console; then
     stty sane < /dev/console 2>/dev/null || true
@@ -28,7 +32,13 @@ if [ -n "$auto_install_disk" ] && [ -x /usr/bin/ovsh-installer ]; then
     exec /usr/bin/ovsh-installer --auto-install "$auto_install_disk"
 fi
 if [ "$mode" != normal ] && [ -x /usr/bin/ovsh-installer ]; then
-    exec /usr/bin/ovsh-installer
+    if /usr/bin/ovsh-installer; then
+        installer_status=0
+    else
+        installer_status=$?
+    fi
+    echo "OpenVCP installer exited with status $installer_status" >&2
+    exec /bin/ash
 fi
 if [ -x /sbin/init ]; then
     exec /sbin/init
