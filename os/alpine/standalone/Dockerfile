@@ -60,12 +60,12 @@ RUN set -eu; \
 RUN tar -czf /out/openvcp-rootfs.tar.gz .
 RUN mksquashfs /rootfs /out/openvcp-installer.squashfs -noappend -comp zstd -all-root
 COPY --chmod=0755 init-standalone /rootfs/init
-RUN find . -print0 | cpio --null -o -H newc > /tmp/installed.cpio && gzip -1c /tmp/installed.cpio > /out/initramfs-openvcp
+RUN find . -print0 | cpio --null -o -H newc > /tmp/installed.cpio && gzip -1c /tmp/installed.cpio > /out/initramfs-openvcp && rm -f /tmp/installed.cpio
 # Only the disposable boot test receives the diagnostic PID 1.
 COPY --chmod=0755 bin/session-probe /rootfs/session-probe
 COPY init-test /rootfs/init
 RUN chmod 0755 init && find . -print0 | cpio --null -o -H newc > /tmp/boot.cpio && \
-    gzip -1c /tmp/boot.cpio > /out/initramfs-openvcp-test
+    gzip -1c /tmp/boot.cpio > /out/initramfs-openvcp-test && rm -f /tmp/boot.cpio
 COPY --chmod=0755 installer-init /installer-init
 COPY --chmod=0755 init-standalone /installer-init-standalone
 RUN mkdir -p /rootfs/installer-assets && \
@@ -74,7 +74,7 @@ RUN mkdir -p /rootfs/installer-assets && \
     cp /out/openvcp-rootfs.tar.gz /rootfs/installer-assets/ && \
     cp /installer-init-standalone /rootfs/installer-assets/init-standalone && \
     cp /installer-init /rootfs/init && find . -print0 | cpio --null -o -H newc > /tmp/installer.cpio && \
-    gzip -1c /tmp/installer.cpio > /out/initramfs-openvcp-installer && \
+    gzip -1c /tmp/installer.cpio > /out/initramfs-openvcp-installer && rm -f /tmp/installer.cpio && \
     cd /out && sha256sum vmlinuz-openvcp initramfs-openvcp initramfs-openvcp-test initramfs-openvcp-installer openvcp-rootfs.tar.gz openvcp-installer.squashfs > SHA256SUMS
 
 FROM scratch
