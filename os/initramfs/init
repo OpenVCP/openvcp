@@ -28,13 +28,10 @@ for argument in $(cat /proc/cmdline 2>/dev/null || true); do
 done
 echo "OpenVCP OS initramfs"
 echo "Mode: $mode"
-if [ -n "$auto_install_disk" ] && [ -x /usr/bin/ovsh-installer ]; then
-    exec /usr/bin/ovsh-installer --auto-install "$auto_install_disk"
-fi
-if [ "$mode" != normal ] && [ -x /usr/bin/ovsh-installer ]; then
-    if [ "$mode" = lab ] && [ -x /usr/bin/ovsh-installer-gui ]; then
+if [ "$mode" = lab ] && [ -x /usr/bin/ovsh-installer-gui ]; then
+        mkdir -p /tmp/.X11-unix /run
         if command -v Xorg >/dev/null 2>&1 && [ -c /dev/tty0 ]; then
-            Xorg :0 -noreset -nolisten tcp -logfile /run/openvcp-xorg.log >/run/openvcp-xorg.stdout 2>&1 &
+            Xorg :0 -noreset -nolisten tcp -keeptty -logfile /run/openvcp-xorg.log >/run/openvcp-xorg.stdout 2>&1 &
             xorg_pid=$!
             export DISPLAY=:0
             for _ in 1 2 3 4 5; do
@@ -42,28 +39,19 @@ if [ "$mode" != normal ] && [ -x /usr/bin/ovsh-installer ]; then
                 sleep 1
             done
         fi
-        if /usr/bin/ovsh-installer-gui; then
+        if DISPLAY=:0 XDG_RUNTIME_DIR=/run SLINT_BACKEND=winit-software /usr/bin/ovsh-installer-gui; then
             exit 0
         fi
         if [ -n "${xorg_pid:-}" ]; then
             kill "$xorg_pid" 2>/dev/null || true
         fi
-        echo "Graphical installer unavailable, entering textual recovery mode" >&2
-    fi
-    if /usr/bin/ovsh-installer; then
-        installer_status=0
-    else
-        installer_status=$?
-    fi
-    echo "OpenVCP installer exited with status $installer_status" >&2
-    exec /bin/ash
+        echo "OpenVCP graphical installer could not initialize" >&2
+        echo "Use Rescue and Recovery for diagnostic access" >&2
+        exec /bin/ash
 fi
 if [ -x /sbin/init ]; then
     exec /sbin/init
 fi
 echo "OpenVCP initramfs cannot locate /sbin/init" >&2
-if [ -x /usr/bin/ovsh ]; then
-    exec /usr/bin/ovsh
-fi
 exec /bin/ash
 
