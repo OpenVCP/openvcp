@@ -39,7 +39,7 @@ if [ "$mode" = lab ] && [ -x /usr/bin/ovsh-installer-gui ]; then
                 sleep 1
             done
         fi
-        if DISPLAY=:0 XDG_RUNTIME_DIR=/run SLINT_BACKEND=winit-software /usr/bin/ovsh-installer-gui; then
+        if DISPLAY=:0 XDG_RUNTIME_DIR=/run LD_LIBRARY_PATH=/usr/lib:/lib SLINT_BACKEND=winit-software /usr/bin/ovsh-installer-gui; then
             exit 0
         fi
         if [ -n "${xorg_pid:-}" ]; then
