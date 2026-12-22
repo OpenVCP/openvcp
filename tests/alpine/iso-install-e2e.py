@@ -69,7 +69,7 @@ def main():
         password = b"OpenVCP-E2E-password-2026\n"
         command = [
             "qemu-system-x86_64", "-machine", "q35,accel=tcg", "-m", "2048", "-smp", "2",
-            "-nographic", "-no-reboot", "-serial", "stdio", "-drive", f"file={disk},if=virtio,format=qcow2",
+            "-nographic", "-monitor", "none", "-no-reboot", "-serial", "stdio", "-drive", f"file={disk},if=virtio,format=qcow2",
             "-kernel", str(boot / "vmlinuz-openvcp"), "-initrd", str(boot / "initramfs-openvcp-installer"),
             "-append", "console=ttyS0,115200 rdinit=/init openvcp.mode=lab openvcp.auto-install=/dev/vda panic=-1 loglevel=4",
         ]
@@ -85,7 +85,7 @@ def main():
             shutil.copyfile(variables, vars_copy)
             boot_command = [
                 "qemu-system-x86_64", "-machine", "q35,accel=tcg", "-m", "2048", "-smp", "2",
-                "-nographic", "-no-reboot", "-serial", "stdio", "-drive", f"file={disk},if=virtio,format=qcow2",
+                "-nographic", "-monitor", "none", "-no-reboot", "-serial", "stdio", "-drive", f"file={disk},if=virtio,format=qcow2",
                 "-drive", f"if=pflash,format=raw,readonly=on,file={firmware}",
                 "-drive", f"if=pflash,format=raw,file={vars_copy}",
             ]

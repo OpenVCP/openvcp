@@ -4,6 +4,9 @@ mount -t proc proc /proc 2>/dev/null || true
 mount -t sysfs sysfs /sys 2>/dev/null || true
 mount -t devtmpfs devtmpfs /dev 2>/dev/null || true
 mount -t devpts devpts /dev/pts 2>/dev/null || true
+for module in virtio_pci virtio_blk virtio_scsi ahci sd_mod nvme; do
+    modprobe "$module" 2>/dev/null || true
+done
 mode=normal
 auto_install_disk=
 for argument in $(cat /proc/cmdline 2>/dev/null || true); do

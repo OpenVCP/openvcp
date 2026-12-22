@@ -43,6 +43,7 @@ RUN set -eu; \
     mkdir -p boot; if test -f /kernel/reference; then \
       cd /tmp; apk fetch --no-cache linux-lts; apk verify linux-lts-*.apk; \
       tar --ignore-zeros -xOf linux-lts-*.apk boot/vmlinuz-lts > /out/vmlinuz-openvcp; \
+      tar --ignore-zeros -xf linux-lts-*.apk -C /rootfs lib/modules; \
     else \
       cp /kernel/vmlinuz-openvcp /out/; \
       cp /kernel/kernel-release etc/openvcp/kernel-release; \
