@@ -7,6 +7,11 @@ mount -t devpts devpts /dev/pts 2>/dev/null || true
 for module in virtio_pci virtio_blk virtio_scsi ahci sd_mod nvme; do
     modprobe "$module" 2>/dev/null || true
 done
+export TERM=${TERM:-linux}
+export COLORTERM=${COLORTERM:-truecolor}
+if test -c /dev/console; then
+    stty sane < /dev/console 2>/dev/null || true
+fi
 mode=normal
 auto_install_disk=
 for argument in $(cat /proc/cmdline 2>/dev/null || true); do
