@@ -8,7 +8,7 @@ here=$(cd "$(dirname "$0")" && pwd)
 for platform in i386-pc x86_64-efi; do
     test -d "/usr/lib/grub/$platform" || { echo "missing GRUB $platform" >&2; exit 1; }
 done
-for file in vmlinuz-openvcp initramfs-openvcp initramfs-openvcp-test initramfs-openvcp-installer openvcp-rootfs.tar.gz; do
+for file in vmlinuz-openvcp initramfs-openvcp initramfs-openvcp-test initramfs-openvcp-installer openvcp-rootfs.tar.gz openvcp-installer.squashfs; do
     test -s "$src/$file" && test ! -L "$src/$file" || exit 1
     (cd "$src"; sha256sum "$file" | grep -Fx -f SHA256SUMS)
 done
@@ -28,10 +28,10 @@ for selection_asset in selection_nw.png selection_n.png selection_ne.png selecti
 done
 mkdir -p "$stage/boot/grub/themes/openvcp/fonts"
 cp "$here/../boot/grub/themes/openvcp/fonts/openvcp-console.pf2" "$stage/boot/grub/themes/openvcp/fonts/"
-cp "$src/vmlinuz-openvcp" "$src/initramfs-openvcp" "$src/initramfs-openvcp-test" "$src/initramfs-openvcp-installer" "$src/openvcp-rootfs.tar.gz" "$stage/boot/"
+cp "$src/vmlinuz-openvcp" "$src/initramfs-openvcp" "$src/initramfs-openvcp-test" "$src/initramfs-openvcp-installer" "$src/openvcp-rootfs.tar.gz" "$src/openvcp-installer.squashfs" "$stage/boot/"
 (
     cd "$stage/boot"
-    sha256sum vmlinuz-openvcp initramfs-openvcp initramfs-openvcp-test initramfs-openvcp-installer openvcp-rootfs.tar.gz > SHA256SUMS
+    sha256sum vmlinuz-openvcp initramfs-openvcp initramfs-openvcp-test initramfs-openvcp-installer openvcp-rootfs.tar.gz openvcp-installer.squashfs > SHA256SUMS
 )
 cd "$out"
 version=${OPENVCP_VERSION:-0.1.0}

@@ -3,7 +3,10 @@ FROM alpine:3.23 AS appliance
 RUN apk add --no-cache alpine-base openrc ca-certificates iproute2 nftables \
       qemu-system-x86_64 qemu-img lxc nginx postgresql17 postgresql17-client \
       openssl kmod e2fsprogs gptfdisk dosfstools util-linux grub-efi cmd:lsblk \
-      xorg-server xinit libx11 libxkbcommon && \
+      xorg-server xinit openbox libx11 libxkbcommon libxkbcommon-x11 \
+      libxcursor libxi libxrandr libxinerama libxfixes libxrender \
+      libxcomposite libxdamage libxext xcb-util xcb-util-image \
+      xcb-util-keysyms xcb-util-renderutil && \
     addgroup -S openvcp && adduser -S -G openvcp -H openvcp && \
     adduser -S -D -h /home/openvcp -s /bin/ash openvcp-login && \
     addgroup -S openvcp-agent && adduser -S -G openvcp-agent -H openvcp-agent && \
@@ -17,12 +20,14 @@ COPY --chmod=0755 bin/openvcp-bootstrap /usr/libexec/openvcp/openvcp-bootstrap
 COPY console/ /usr/share/openvcp/console/
 COPY schema.sql /usr/share/openvcp/schema.sql
 COPY branding/ /usr/share/openvcp/branding/
+COPY live/ /usr/share/openvcp/live/
 COPY openrc/ /tmp/services/
 COPY nginx.conf /etc/nginx/nginx.conf
 COPY os-release /usr/lib/os-release
 COPY apply-network /usr/libexec/openvcp/apply-network
 RUN set -eu; \
     chmod 0755 /usr/bin/ovc /usr/bin/ovsh /usr/bin/ovsh-installer /usr/bin/ovsh-installer-gui /usr/sbin/openvcp-* /usr/libexec/openvcp/openvcp-engine /usr/libexec/openvcp/apply-network; \
+    chmod 0755 /usr/share/openvcp/live/live-init /usr/share/openvcp/live/xinitrc; \
     sed -i 's#^\(openvcp-login:[^:]*:[^:]*:[^:]*:[^:]*:/home/openvcp:\).*$#\1/usr/bin/ovsh#' /etc/passwd; \
     for name in openvcp-manager openvcp-agent-native; do \
       install -m755 /tmp/services/$name.initd /etc/init.d/$name; \
@@ -36,7 +41,7 @@ RUN set -eu; \
     grep -q '^openvcp-login:' /etc/passwd
 
 FROM alpine:3.23 AS pack
-RUN apk add --no-cache cpio gzip tar && mkdir /out
+RUN apk add --no-cache cpio gzip tar squashfs-tools && mkdir /out
 COPY --from=appliance / /rootfs/
 COPY kernel/ /kernel/
 WORKDIR /rootfs
@@ -53,6 +58,7 @@ RUN set -eu; \
     fi; \
     test -s /out/vmlinuz-openvcp
 RUN tar -czf /out/openvcp-rootfs.tar.gz .
+RUN mksquashfs /rootfs /out/openvcp-installer.squashfs -noappend -comp zstd -all-root
 COPY --chmod=0755 init-standalone /rootfs/init
 RUN find . -print0 | cpio --null -o -H newc > /tmp/installed.cpio && gzip -1c /tmp/installed.cpio > /out/initramfs-openvcp
 # Only the disposable boot test receives the diagnostic PID 1.
@@ -69,7 +75,7 @@ RUN mkdir -p /rootfs/installer-assets && \
     cp /installer-init-standalone /rootfs/installer-assets/init-standalone && \
     cp /installer-init /rootfs/init && find . -print0 | cpio --null -o -H newc > /tmp/installer.cpio && \
     gzip -1c /tmp/installer.cpio > /out/initramfs-openvcp-installer && \
-    cd /out && sha256sum vmlinuz-openvcp initramfs-openvcp initramfs-openvcp-test initramfs-openvcp-installer openvcp-rootfs.tar.gz > SHA256SUMS
+    cd /out && sha256sum vmlinuz-openvcp initramfs-openvcp initramfs-openvcp-test initramfs-openvcp-installer openvcp-rootfs.tar.gz openvcp-installer.squashfs > SHA256SUMS
 
 FROM scratch
 COPY --from=pack /out/ /

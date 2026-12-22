@@ -16,8 +16,11 @@ O workflow native.yml compila os programas e a console no Alpine 3.23. O job sta
 | vmlinuz-openvcp | Kernel da execução selecionada, de referência ou próprio |
 | initramfs-openvcp | Inicialização do perfil persistente com o [instalador UEFI](installer/README.md) e kernel próprio |
 | initramfs-openvcp-test | Sistema descartável de validação em RAM |
-| ovsh-installer | TUI Rust oficial para preflight e plano de instalação LAB/PREVIEW |
-O gerador em `os/initramfs/build.sh` cria o initramfs Alpine com `ovc`, `ovsh` e `ovsh-installer`.
+| ovsh-installer | Instalador textual de recuperação, não utilizado no boot gráfico |
+O initramfs executa somente o early boot. O instalador gráfico é carregado do
+ambiente Live `openvcp-installer.squashfs` através de `switch_root`, Xorg, Xinit,
+Openbox e `ovsh-installer-gui`. O artefato Live é obrigatório na ISO e sua
+assinatura SHA-256 participa do manifesto de build.
 
 O rootfs standalone cria o usuário administrativo inicial `openvcp` e configura `/usr/bin/ovsh` como shell administrativa do appliance. A senha continua sendo definida no instalador e não existe credencial padrão.
 

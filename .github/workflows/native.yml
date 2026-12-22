@@ -221,6 +221,7 @@ jobs:
             touch stage/kernel/reference
           fi
           cp -r os/alpine/branding os/alpine/openrc os/alpine/standalone/* os/initramfs/init stage/
+          cp -r os/live stage/live
           mv stage/init stage/installer-init
           cp tests/alpine/init-test stage/init-test
           migrate=migrations

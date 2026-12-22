@@ -1,0 +1,29 @@
+#!/bin/sh
+set -eu
+
+export HOME=/root
+export XDG_RUNTIME_DIR=/run/openvcp
+export DISPLAY=:0
+export SLINT_BACKEND=winit-software
+export LD_LIBRARY_PATH=/usr/lib:/lib
+mkdir -p "$XDG_RUNTIME_DIR" /tmp/.X11-unix
+chmod 0700 "$XDG_RUNTIME_DIR"
+
+case " $(cat /proc/cmdline 2>/dev/null || true) " in
+    *" openvcp.mode=recovery "*)
+        exec /usr/bin/ovsh-installer
+        ;;
+esac
+
+if ! command -v Xorg >/dev/null 2>&1 || ! command -v xinit >/dev/null 2>&1; then
+    echo "OpenVCP graphical session dependencies are unavailable" >&2
+    exec /bin/ash
+fi
+
+install -d -m 0755 /etc/openvcp/openbox
+install -m 0644 /usr/share/openvcp/live/openbox/rc.xml /etc/openvcp/openbox/rc.xml
+install -d -m 0755 /usr/libexec/openvcp
+install -m 0755 /usr/share/openvcp/live/xinitrc /usr/libexec/openvcp/xinitrc
+
+exec xinit /usr/libexec/openvcp/xinitrc -- :0 -nolisten tcp -keeptty -dpi 96 \
+    >/dev/tty2 2>/run/openvcp-xorg.log

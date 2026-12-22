@@ -1,57 +1,67 @@
 #!/bin/sh
 set -eu
+
+# The initramfs is limited to early boot. The graphical installer runs from
+# the Alpine live filesystem after switch_root.
 mount -t proc proc /proc 2>/dev/null || true
 mount -t sysfs sysfs /sys 2>/dev/null || true
 mount -t devtmpfs devtmpfs /dev 2>/dev/null || true
 mount -t devpts devpts /dev/pts 2>/dev/null || true
-for module in virtio_pci virtio_blk virtio_scsi ahci sd_mod nvme; do
+mkdir -p /run /run/media /run/live
+
+for module in squashfs loop virtio_pci virtio_blk virtio_scsi ahci sd_mod nvme; do
     modprobe "$module" 2>/dev/null || true
 done
-# The installer uses ANSI colors on the VGA console. The plain linux TERM
-# causes some firmware consoles to discard RGB escape sequences.
-if [ -z "${TERM:-}" ] || [ "$TERM" = linux ]; then
-    export TERM=xterm-256color
-fi
-export COLORTERM=${COLORTERM:-truecolor}
-if test -c /dev/console; then
-    stty sane < /dev/console 2>/dev/null || true
-fi
+
 mode=normal
-auto_install_disk=
 for argument in $(cat /proc/cmdline 2>/dev/null || true); do
     case "$argument" in
         openvcp.mode=diagnostic) mode=diagnostic ;;
         openvcp.mode=recovery) mode=recovery ;;
         openvcp.mode=lab) mode=lab ;;
-        openvcp.auto-install=*) auto_install_disk=${argument#*=} ;;
     esac
 done
+
 echo "OpenVCP OS initramfs"
 echo "Mode: $mode"
-if [ "$mode" = lab ] && [ -x /usr/bin/ovsh-installer-gui ]; then
-        mkdir -p /tmp/.X11-unix /run
-        if command -v Xorg >/dev/null 2>&1 && [ -c /dev/tty0 ]; then
-            Xorg :0 -noreset -nolisten tcp -keeptty -logfile /run/openvcp-xorg.log >/run/openvcp-xorg.stdout 2>&1 &
-            xorg_pid=$!
-            export DISPLAY=:0
-            for _ in 1 2 3 4 5; do
-                test -S /tmp/.X11-unix/X0 && break
-                sleep 1
-            done
-        fi
-        if DISPLAY=:0 XDG_RUNTIME_DIR=/run LD_LIBRARY_PATH=/usr/lib:/lib SLINT_BACKEND=winit-software /usr/bin/ovsh-installer-gui; then
-            exit 0
-        fi
-        if [ -n "${xorg_pid:-}" ]; then
-            kill "$xorg_pid" 2>/dev/null || true
-        fi
-        echo "OpenVCP graphical installer could not initialize" >&2
-        echo "Use Rescue and Recovery for diagnostic access" >&2
+
+if [ "$mode" = lab ] || [ "$mode" = recovery ]; then
+    media=
+    for _ in 1 2 3 4 5 6 7 8 9 10; do
+        for device in /dev/sr0 /dev/cdrom /dev/vdb /dev/sdb; do
+            if [ -b "$device" ]; then
+                media=$device
+                break
+            fi
+        done
+        [ -n "$media" ] && break
+        sleep 1
+    done
+    if [ -z "$media" ] || ! mount -o ro "$media" /run/media 2>/run/media-mount.log; then
+        echo "OpenVCP installation media could not be mounted" >&2
+        cat /run/media-mount.log 2>/dev/null || true
         exec /bin/ash
+    fi
+    if [ ! -f /run/media/boot/openvcp-installer.squashfs ]; then
+        echo "OpenVCP live environment is missing from the installation media" >&2
+        exec /bin/ash
+    fi
+    if ! mount -t squashfs -o loop,ro /run/media/boot/openvcp-installer.squashfs /run/live 2>/run/live-mount.log; then
+        echo "OpenVCP live environment could not be mounted" >&2
+        cat /run/live-mount.log 2>/dev/null || true
+        exec /bin/ash
+    fi
+
+    mkdir -p /run/live/dev /run/live/proc /run/live/sys
+    mount --move /dev /run/live/dev
+    mount --move /proc /run/live/proc
+    mount --move /sys /run/live/sys
+    exec switch_root /run/live /usr/libexec/openvcp/live-init
 fi
+
 if [ -x /sbin/init ]; then
     exec /sbin/init
 fi
-echo "OpenVCP initramfs cannot locate /sbin/init" >&2
+echo "OpenVCP OS initramfs cannot locate /sbin/init" >&2
 exec /bin/ash
 

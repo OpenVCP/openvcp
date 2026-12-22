@@ -1,26 +1,17 @@
 #!/bin/sh
 set -eu
 umask 022
-test "$#" -eq 5 || { echo "usage: $0 ROOTFS_DIR OVC_BIN OVSH_BIN GRAPHICAL_INSTALLER_BIN OUTPUT_INITRAMFS" >&2; exit 2; }
+test "$#" -eq 2 || { echo "usage: $0 ROOTFS_DIR OUTPUT_INITRAMFS" >&2; exit 2; }
 rootfs=$(CDPATH= cd -- "$1" && pwd)
-ovc=$2
-ovsh=$3
-gui=$4
-output=$5
-for file in "$ovc" "$ovsh" "$gui"; do
-    test -f "$file" && test ! -L "$file" || { echo "missing regular binary: $file" >&2; exit 1; }
-done
+output=$2
 outdir=$(dirname -- "$output")
 mkdir -p "$outdir"
 test ! -e "$output" || { echo "output already exists: $output" >&2; exit 1; }
 stage=$(mktemp -d)
 trap 'rm -rf "$stage"' EXIT
 cp -a "$rootfs"/. "$stage"/
-mkdir -p "$stage/proc" "$stage/sys" "$stage/dev/pts" "$stage/run" "$stage/usr/bin" "$stage/etc/openvcp" "$stage/usr/share/openvcp"
+mkdir -p "$stage/proc" "$stage/sys" "$stage/dev/pts" "$stage/run"
 install -m 0755 "$(dirname -- "$0")/init" "$stage/init"
-install -m 0755 "$ovc" "$stage/usr/bin/ovc"
-install -m 0755 "$ovsh" "$stage/usr/bin/ovsh"
-install -m 0755 "$gui" "$stage/usr/bin/ovsh-installer-gui"
 printf '%s\n' 'NAME="OpenVCP OS"' 'ID=openvcp' 'ID_LIKE=alpine' 'PRETTY_NAME="OpenVCP OS"' > "$stage/etc/os-release"
 printf '%s\n' 'OpenVCP OS' > "$stage/etc/issue"
 command -v cpio >/dev/null || { echo "cpio is required" >&2; exit 1; }
