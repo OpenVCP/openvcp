@@ -13,7 +13,8 @@ output=$4
 stage=$(mktemp -d)
 trap 'rm -rf "$stage"' EXIT
 
-mkdir -p "$stage"/{bin,etc,lib,dev,proc,sys,run,run/media,run/live}
+mkdir -p "$stage/bin" "$stage/etc" "$stage/lib" "$stage/dev" \
+    "$stage/proc" "$stage/sys" "$stage/run/media" "$stage/run/live"
 cp -L "$rootfs/bin/busybox" "$stage/bin/busybox"
 for applet in ash cat gzip insmod mkdir mount sleep switch_root; do
     ln -s busybox "$stage/bin/$applet"
