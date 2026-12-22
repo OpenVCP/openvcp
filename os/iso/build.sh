@@ -20,9 +20,11 @@ mkdir -p "$stage/boot/grub"
 cp "$here/grub.cfg" "$stage/boot/grub/"
 mkdir -p "$stage/boot/grub/themes/openvcp"
 cp "$here/../boot/grub/themes/openvcp/theme.txt" "$stage/boot/grub/themes/openvcp/"
-cp "$here/../boot/assets/logo_openvcp.png" "$stage/boot/grub/themes/openvcp/"
+cp "$here/../boot/grub/themes/openvcp/logo_openvcp.png" "$stage/boot/grub/themes/openvcp/"
 cp "$here/../boot/grub/themes/openvcp/background.png" "$stage/boot/grub/themes/openvcp/"
-cp "$here/../boot/grub/themes/openvcp/selection.png" "$stage/boot/grub/themes/openvcp/"
+for selection_asset in selection_nw.png selection_n.png selection_ne.png selection_w.png selection_c.png selection_e.png selection_sw.png selection_s.png selection_se.png; do
+    cp "$here/../boot/grub/themes/openvcp/$selection_asset" "$stage/boot/grub/themes/openvcp/"
+done
 mkdir -p "$stage/boot/grub/themes/openvcp/fonts"
 cp "$here/../boot/grub/themes/openvcp/fonts/openvcp-console.pf2" "$stage/boot/grub/themes/openvcp/fonts/"
 cp "$src/vmlinuz-openvcp" "$src/initramfs-openvcp" "$src/initramfs-openvcp-test" "$src/initramfs-openvcp-installer" "$stage/boot/"
