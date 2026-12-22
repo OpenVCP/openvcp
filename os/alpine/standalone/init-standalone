@@ -13,9 +13,14 @@ mkdir -p /sys/fs/cgroup /dev/pts /state /etc/network
 mount -t cgroup2 none /sys/fs/cgroup
 mount -t devpts devpts /dev/pts
 echo "OpenVCP | standalone"
-for i in $(seq 1 20); do test ! -b /dev/vda2 || break; sleep 1; done
-blkid /dev/vda2 | grep -q ' LABEL="OPENVCPDATA"'
-mount -t ext4 -o nodev,nosuid,noexec /dev/vda2 /state
+state_device=
+for i in $(seq 1 20); do
+    state_device=$(blkid -L OPENVCPDATA 2>/dev/null || true)
+    test -n "$state_device" && break
+    sleep 1
+done
+test -b "$state_device"
+mount -t ext4 -o nodev,nosuid,noexec "$state_device" /state
 chown root:root /state
 chmod 0755 /state
 if test -x /usr/libexec/openvcp/apply-network; then

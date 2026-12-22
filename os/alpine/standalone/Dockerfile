@@ -2,7 +2,7 @@
 FROM alpine:3.23 AS appliance
 RUN apk add --no-cache alpine-base openrc ca-certificates iproute2 nftables \
       qemu-system-x86_64 qemu-img lxc nginx postgresql17 postgresql17-client \
-      openssl kmod e2fsprogs cmd:lsblk && \
+      openssl kmod e2fsprogs gptfdisk dosfstools util-linux grub-efi cmd:lsblk && \
     addgroup -S openvcp && adduser -S -G openvcp -H openvcp && \
     adduser -S -D -h /home/openvcp -s /bin/ash openvcp-login && \
     addgroup -S openvcp-agent && adduser -S -G openvcp-agent -H openvcp-agent && \
@@ -30,6 +30,7 @@ RUN set -eu; \
     install -m755 /tmp/services/openvcp-driver.initd /etc/init.d/openvcp-driver; \
     rm -r /tmp/services; \
     sh /usr/share/openvcp/branding/apply.sh /usr/share/openvcp/branding; \
+    sed -i '/^tty[1-6]::/d' /etc/inittab; \
     mkdir -p /run/nginx; nginx -t; ovc version; test -s /usr/share/openvcp/console/index.html; \
     test -f /etc/alpine-release; test -x /usr/bin/qemu-system-x86_64; test -x /usr/bin/ovsh; \
     grep -q '^openvcp-login:' /etc/passwd

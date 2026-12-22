@@ -21,7 +21,7 @@ initrd /openvcp/initrd
 boot
 GRUB
 grub-mkstandalone --modules="part_gpt fat linux" -O x86_64-efi --locales="" --fonts="" -o BOOTX64.EFI "boot/grub/grub.cfg=grub.cfg"
-truncate -s 256M esp
+truncate -s 768M esp
 mformat -i esp -F -v OPENVCP ::
 mmd -i esp ::/EFI ::/EFI/BOOT ::/openvcp
 mcopy -i esp BOOTX64.EFI ::/EFI/BOOT/
@@ -29,10 +29,10 @@ mcopy -i esp "$src/vmlinuz-openvcp" ::/openvcp/kernel
 mcopy -i esp "$src/initramfs-openvcp" ::/openvcp/initrd
 truncate -s 2G state
 mkfs.ext4 -q -L OPENVCPDATA -d seed state
-truncate -s 2306M disk.tmp
-sgdisk -o -n 1:2048:+256M -t 1:ef00 -n 2:0:+2048M -t 2:8300 disk.tmp
+truncate -s 2820M disk.tmp
+sgdisk -o -n 1:2048:+768M -t 1:ef00 -n 2:0:+2048M -t 2:8300 disk.tmp
 dd if=esp of=disk.tmp bs=1M seek=1 conv=notrunc,sparse status=none
-dd if=state of=disk.tmp bs=1M seek=257 conv=notrunc,sparse status=none
+dd if=state of=disk.tmp bs=1M seek=769 conv=notrunc,sparse status=none
 sgdisk -v disk.tmp
 mv disk.tmp openvcp.raw
 sha256sum openvcp.raw > SHA256SUMS
