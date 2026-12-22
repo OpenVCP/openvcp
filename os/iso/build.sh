@@ -21,9 +21,15 @@ cp "$here/grub.cfg" "$stage/boot/grub/"
 mkdir -p "$stage/boot/grub/themes/openvcp"
 cp "$here/../boot/grub/themes/openvcp/theme.txt" "$stage/boot/grub/themes/openvcp/"
 cp "$here/../boot/assets/logo_openvcp.png" "$stage/boot/grub/themes/openvcp/"
+cp "$here/../boot/grub/themes/openvcp/background.png" "$stage/boot/grub/themes/openvcp/"
+cp "$here/../boot/grub/themes/openvcp/selection.png" "$stage/boot/grub/themes/openvcp/"
+mkdir -p "$stage/boot/grub/themes/openvcp/fonts"
+cp "$here/../boot/grub/themes/openvcp/fonts/openvcp-console.pf2" "$stage/boot/grub/themes/openvcp/fonts/"
 cp "$src/vmlinuz-openvcp" "$src/initramfs-openvcp" "$src/initramfs-openvcp-test" "$stage/boot/"
 cd "$out"
 version=${OPENVCP_VERSION:-0.1.0}
 image="openvcp-${version}-x86_64-installer.iso"
-grub-mkrescue -o "$image" "$stage" -- -volid OPENVCP
+grub-mkrescue --modules="all_video gfxterm gfxmenu png font" --fonts="unicode" \
+    --product-name="OpenVCP OS" --product-version="$version" \
+    -o "$image" "$stage" -- -volid OPENVCP
 sha256sum "$image" > SHA256SUMS

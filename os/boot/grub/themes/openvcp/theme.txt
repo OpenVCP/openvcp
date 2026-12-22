@@ -1,13 +1,49 @@
+# OpenVCP Boot Theme
+# Mineral Iris boot profile with the blue petroleum console palette.
 title-text: "OpenVCP OS"
-desktop-color: "#17151D"
-desktop-image: "logo_openvcp.png"
-terminal-font: "DejaVu Sans Mono 14"
-terminal-left: 12%
-terminal-top: 68%
-terminal-width: 76%
+desktop-color: "#152630"
+desktop-image: "background.png"
+terminal-font: "openvcp-console.pf2"
+terminal-left: 8%
+terminal-top: 70%
+terminal-width: 84%
 terminal-height: 24%
 terminal-border: 0
-item_color = "#F4EFFA"
-selected_item_color = "#17151D"
-selected_item_pixmap_style = "#C3A6F1"
+
++ label {
+  text = "OpenVCP OS"
+  color = "#EAEDF0"
+  font = "openvcp-console.pf2"
+  left = 11%
+  top = 10%
+}
+
++ label {
+  text = "Open Virtual Compute Platform"
+  color = "#ACBAC3"
+  font = "openvcp-console.pf2"
+  left = 11%
+  top = 16%
+}
+
++ image {
+  file = "logo_openvcp.png"
+  left = 70%
+  top = 8%
+  width = 22%
+  height = 28%
+}
+
++ boot_menu {
+  left = 11%
+  top = 31%
+  width = 75%
+  height = 31%
+  item_font = "openvcp-console.pf2"
+  item_color = "#EAEDF0"
+  selected_item_color = "#152630"
+  selected_item_pixmap_style = "selection.png"
+  item_height = 36
+  item_padding = 8
+}
 
