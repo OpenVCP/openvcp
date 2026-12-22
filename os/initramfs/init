@@ -33,6 +33,11 @@ if [ -n "$auto_install_disk" ] && [ -x /usr/bin/ovsh-installer ]; then
 fi
 if [ "$mode" != normal ] && [ -x /usr/bin/ovsh-installer ]; then
     if [ "$mode" = lab ] && [ -x /usr/bin/ovsh-installer-gui ]; then
+        if command -v Xorg >/dev/null 2>&1 && [ -c /dev/tty0 ]; then
+            Xorg :0 -noreset -nolisten tcp >/run/openvcp-xorg.log 2>&1 &
+            export DISPLAY=:0
+            sleep 1
+        fi
         if /usr/bin/ovsh-installer-gui; then
             exit 0
         fi

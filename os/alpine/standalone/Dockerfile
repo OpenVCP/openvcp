@@ -2,14 +2,15 @@
 FROM alpine:3.23 AS appliance
 RUN apk add --no-cache alpine-base openrc ca-certificates iproute2 nftables \
       qemu-system-x86_64 qemu-img lxc nginx postgresql17 postgresql17-client \
-      openssl kmod e2fsprogs gptfdisk dosfstools util-linux grub-efi cmd:lsblk && \
+      openssl kmod e2fsprogs gptfdisk dosfstools util-linux grub-efi cmd:lsblk \
+      xorg-server xinit libx11 libxkbcommon && \
     addgroup -S openvcp && adduser -S -G openvcp -H openvcp && \
     adduser -S -D -h /home/openvcp -s /bin/ash openvcp-login && \
     addgroup -S openvcp-agent && adduser -S -G openvcp-agent -H openvcp-agent && \
     install -d -m 0700 -o openvcp-agent -g openvcp-agent /var/lib/openvcp/machines && \
     install -d -m 0700 -o openvcp-agent -g openvcp-agent /var/lib/openvcp/agent && \
     install -d -m 0755 /etc/openvcp /var/lib/openvcp/lxc /usr/libexec/openvcp
-COPY bin/ovc bin/ovsh bin/ovsh-installer /usr/bin/
+COPY bin/ovc bin/ovsh bin/ovsh-installer bin/ovsh-installer-gui /usr/bin/
 COPY bin/openvcp-manager bin/openvcp-agent-native /usr/sbin/
 COPY bin/openvcp-engine /usr/libexec/openvcp/
 COPY --chmod=0755 bin/openvcp-bootstrap /usr/libexec/openvcp/openvcp-bootstrap
@@ -21,7 +22,7 @@ COPY nginx.conf /etc/nginx/nginx.conf
 COPY os-release /usr/lib/os-release
 COPY apply-network /usr/libexec/openvcp/apply-network
 RUN set -eu; \
-    chmod 0755 /usr/bin/ovc /usr/bin/ovsh /usr/bin/ovsh-installer /usr/sbin/openvcp-* /usr/libexec/openvcp/openvcp-engine /usr/libexec/openvcp/apply-network; \
+    chmod 0755 /usr/bin/ovc /usr/bin/ovsh /usr/bin/ovsh-installer /usr/bin/ovsh-installer-gui /usr/sbin/openvcp-* /usr/libexec/openvcp/openvcp-engine /usr/libexec/openvcp/apply-network; \
     sed -i 's#^\(openvcp-login:[^:]*:[^:]*:[^:]*:[^:]*:/home/openvcp:\).*$#\1/usr/bin/ovsh#' /etc/passwd; \
     for name in openvcp-manager openvcp-agent-native; do \
       install -m755 /tmp/services/$name.initd /etc/init.d/$name; \
