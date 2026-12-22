@@ -28,7 +28,7 @@ jobs:
         run: |
           export JOBS="$(nproc)"
           os/kernel/build.sh "${{ ((github.event_name == 'push' && github.event.before != '0000000000000000000000000000000000000000') || inputs.compile) && 'build' || 'check' }}" /tmp/openvcp-kernel
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: openvcp-kernel-x86_64
           path: /tmp/openvcp-kernel

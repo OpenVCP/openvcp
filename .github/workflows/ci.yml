@@ -187,7 +187,7 @@ jobs:
         run: pnpm build
 
       - name: Upload Build Artifacts
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: frontend-dist
           path: frontend/openvcp-ui/dist/
@@ -233,7 +233,7 @@ jobs:
         run: go test -v -race -coverprofile=coverage.out ./...
 
       - name: Upload Coverage
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: agent-coverage
           path: agent/openvcp-agent/coverage.out
@@ -245,7 +245,7 @@ jobs:
           CGO_ENABLED=0 GOOS=linux GOARCH=arm64 go build -ldflags="-s -w" -o bin/openvcp-agent-linux-arm64 ./cmd/agent
 
       - name: Upload Binaries
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: agent-binaries
           path: agent/openvcp-agent/bin/
