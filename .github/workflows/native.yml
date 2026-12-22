@@ -218,7 +218,9 @@ jobs:
           else
             touch stage/kernel/reference
           fi
-          cp -r os/alpine/branding os/alpine/openrc os/alpine/standalone/* tests/alpine/init-test stage/
+          cp -r os/alpine/branding os/alpine/openrc os/alpine/standalone/* os/initramfs/init stage/
+          mv stage/init stage/installer-init
+          cp tests/alpine/init-test stage/init-test
           migrate=migrations
           cat "$migrate"/V1__*.sql "$migrate"/V4__*.sql "$migrate"/V5__*.sql "$migrate"/V8__*.sql "$migrate"/V10__*.sql "$migrate"/V23__*.sql "$migrate"/V24__*.sql os/alpine/standalone/manager-role.sql > stage/schema.sql
           docker build --output type=local,dest=out stage

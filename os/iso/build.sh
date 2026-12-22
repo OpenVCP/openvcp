@@ -8,7 +8,7 @@ here=$(cd "$(dirname "$0")" && pwd)
 for platform in i386-pc x86_64-efi; do
     test -d "/usr/lib/grub/$platform" || { echo "missing GRUB $platform" >&2; exit 1; }
 done
-for file in vmlinuz-openvcp initramfs-openvcp initramfs-openvcp-test; do
+for file in vmlinuz-openvcp initramfs-openvcp initramfs-openvcp-test initramfs-openvcp-installer; do
     test -s "$src/$file" && test ! -L "$src/$file" || exit 1
     (cd "$src"; sha256sum "$file" | grep -Fx -f SHA256SUMS)
 done
@@ -25,7 +25,7 @@ cp "$here/../boot/grub/themes/openvcp/background.png" "$stage/boot/grub/themes/o
 cp "$here/../boot/grub/themes/openvcp/selection.png" "$stage/boot/grub/themes/openvcp/"
 mkdir -p "$stage/boot/grub/themes/openvcp/fonts"
 cp "$here/../boot/grub/themes/openvcp/fonts/openvcp-console.pf2" "$stage/boot/grub/themes/openvcp/fonts/"
-cp "$src/vmlinuz-openvcp" "$src/initramfs-openvcp" "$src/initramfs-openvcp-test" "$stage/boot/"
+cp "$src/vmlinuz-openvcp" "$src/initramfs-openvcp" "$src/initramfs-openvcp-test" "$src/initramfs-openvcp-installer" "$stage/boot/"
 cd "$out"
 version=${OPENVCP_VERSION:-0.1.0}
 image="openvcp-${version}-x86_64-installer.iso"

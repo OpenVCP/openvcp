@@ -57,8 +57,11 @@ RUN find . -print0 | cpio --null -o -H newc > /tmp/installed.cpio && gzip -1c /t
 COPY --chmod=0755 bin/session-probe /rootfs/session-probe
 COPY init-test /rootfs/init
 RUN chmod 0755 init && find . -print0 | cpio --null -o -H newc > /tmp/boot.cpio && \
-    gzip -1c /tmp/boot.cpio > /out/initramfs-openvcp-test && \
-    cd /out && sha256sum vmlinuz-openvcp initramfs-openvcp initramfs-openvcp-test openvcp-rootfs.tar.gz > SHA256SUMS
+    gzip -1c /tmp/boot.cpio > /out/initramfs-openvcp-test
+COPY --chmod=0755 installer-init /installer-init
+RUN cp /installer-init /rootfs/init && find . -print0 | cpio --null -o -H newc > /tmp/installer.cpio && \
+    gzip -1c /tmp/installer.cpio > /out/initramfs-openvcp-installer && \
+    cd /out && sha256sum vmlinuz-openvcp initramfs-openvcp initramfs-openvcp-test initramfs-openvcp-installer openvcp-rootfs.tar.gz > SHA256SUMS
 
 FROM scratch
 COPY --from=pack /out/ /
