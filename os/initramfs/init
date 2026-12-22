@@ -34,12 +34,19 @@ fi
 if [ "$mode" != normal ] && [ -x /usr/bin/ovsh-installer ]; then
     if [ "$mode" = lab ] && [ -x /usr/bin/ovsh-installer-gui ]; then
         if command -v Xorg >/dev/null 2>&1 && [ -c /dev/tty0 ]; then
-            Xorg :0 -noreset -nolisten tcp >/run/openvcp-xorg.log 2>&1 &
+            Xorg :0 -noreset -nolisten tcp -logfile /run/openvcp-xorg.log >/run/openvcp-xorg.stdout 2>&1 &
+            xorg_pid=$!
             export DISPLAY=:0
-            sleep 1
+            for _ in 1 2 3 4 5; do
+                test -S /tmp/.X11-unix/X0 && break
+                sleep 1
+            done
         fi
         if /usr/bin/ovsh-installer-gui; then
             exit 0
+        fi
+        if [ -n "${xorg_pid:-}" ]; then
+            kill "$xorg_pid" 2>/dev/null || true
         fi
         echo "Graphical installer unavailable, entering textual recovery mode" >&2
     fi
