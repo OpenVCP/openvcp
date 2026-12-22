@@ -22,7 +22,7 @@ permissions:
 
 env:
   OVSH_REPOSITORY: https://github.com/OpenVCP/ovsh.git
-  OVSH_REVISION: 09ef9092a73a8a852358847c78ccb476de33dd82
+  OVSH_REVISION: 05147e704a4d0d51f10c9e5e40aa0902c91f07cb
 
 jobs:
   native:
