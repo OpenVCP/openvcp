@@ -114,6 +114,7 @@ func run(ctx context.Context) error {
 		probe, cancel := context.WithTimeout(r.Context(), 2*time.Second)
 		defer cancel()
 		if err := store.Ready(probe); err != nil {
+			slog.Warn("manager readiness probe failed", "error", err)
 			http.Error(w, "not ready", http.StatusServiceUnavailable)
 			return
 		}
