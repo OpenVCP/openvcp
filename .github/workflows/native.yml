@@ -138,7 +138,7 @@ jobs:
           cp /tmp/openvcp-bootstrap /tmp/session-probe /tmp/ovc /tmp/ovsh-installer /tmp/ovsh-installer-gui /tmp/openvcp-agent-native /tmp/openvcp-manager target/debug/openvcp-engine /tmp/openvcp-bin/
           cp /tmp/ovsh-program /tmp/openvcp-bin/ovsh
           strip /tmp/openvcp-bin/*
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: openvcp-programs
           path: /tmp/openvcp-bin
@@ -160,7 +160,7 @@ jobs:
       - run: pnpm build
         env:
           VITE_NATIVE_CLUSTER: "true"
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: openvcp-console
           path: frontend/openvcp-ui/dist
@@ -240,7 +240,7 @@ jobs:
         run: |
           docker run --rm -v "$PWD/out:/out:ro" -v "$PWD/tests/alpine/boot.sh:/boot.sh:ro" alpine:3.23 \
             sh -ec 'apk add --no-cache qemu-system-x86_64 && sh /boot.sh'
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: openvcp-standalone-lab-x86_64
           path: out/
@@ -265,7 +265,7 @@ jobs:
           python3 tests/alpine/grub-theme.py iso/openvcp-0.1.0-x86_64-installer.iso iso/boot-menu-bios.ppm
           python3 tests/alpine/grub-theme.py iso/openvcp-0.1.0-x86_64-installer.iso iso/boot-menu-uefi.ppm --uefi-code /usr/share/OVMF/OVMF_CODE_4M.fd
           python3 tests/alpine/iso-install-e2e.py iso/openvcp-0.1.0-x86_64-installer.iso /usr/share/OVMF/OVMF_CODE_4M.fd /usr/share/OVMF/OVMF_VARS_4M.fd
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         if: inputs.custom_kernel || inputs.kernel_run
         with:
           name: openvcp-installer-iso-x86_64
