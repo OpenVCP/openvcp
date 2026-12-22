@@ -9,8 +9,16 @@ mount -t devtmpfs devtmpfs /dev 2>/dev/null || true
 mount -t devpts devpts /dev/pts 2>/dev/null || true
 mkdir -p /run /run/media /run/live
 
-for module in squashfs loop isofs sr_mod virtio_pci virtio_blk virtio_scsi ahci sd_mod nvme; do
-    modprobe "$module" 2>/dev/null || true
+load_module() {
+    module=$1
+    source=$(find /lib/modules -type f -name "$module.ko.gz" -print -quit 2>/dev/null || true)
+    [ -n "$source" ] || return 0
+    target="/run/$module.ko"
+    gzip -dc "$source" > "$target" 2>/dev/null || return 0
+    /bin/busybox insmod "$target" 2>/dev/null || true
+}
+for module in virtio_pci_modern_dev virtio_pci virtio_blk cdrom sr_mod isofs loop squashfs; do
+    load_module "$module"
 done
 
 mode=normal
