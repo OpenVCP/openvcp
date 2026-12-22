@@ -5,15 +5,20 @@ mount -t sysfs sysfs /sys 2>/dev/null || true
 mount -t devtmpfs devtmpfs /dev 2>/dev/null || true
 mount -t devpts devpts /dev/pts 2>/dev/null || true
 mode=normal
+auto_install_disk=
 for argument in $(cat /proc/cmdline 2>/dev/null || true); do
     case "$argument" in
         openvcp.mode=diagnostic) mode=diagnostic ;;
         openvcp.mode=recovery) mode=recovery ;;
         openvcp.mode=lab) mode=lab ;;
+        openvcp.auto-install=*) auto_install_disk=${argument#*=} ;;
     esac
 done
 echo "OpenVCP OS initramfs"
 echo "Mode: $mode"
+if [ -n "$auto_install_disk" ] && [ -x /usr/bin/ovsh-installer ]; then
+    exec /usr/bin/ovsh-installer --auto-install "$auto_install_disk"
+fi
 if [ "$mode" != normal ] && [ -x /usr/bin/ovsh-installer ]; then
     exec /usr/bin/ovsh-installer
 fi

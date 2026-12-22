@@ -22,7 +22,7 @@ permissions:
 
 env:
   OVSH_REPOSITORY: https://github.com/OpenVCP/ovsh.git
-  OVSH_REVISION: a8219a43bdcd9361d8b38f3f85e4c80bd517eda9
+  OVSH_REVISION: 741020962078105fa60e9224883c051932e3f687
 
 jobs:
   native:
@@ -262,6 +262,7 @@ jobs:
           sh os/iso/build.sh out iso
           python3 tests/alpine/grub-theme.py iso/openvcp-0.1.0-x86_64-installer.iso iso/boot-menu-bios.ppm
           python3 tests/alpine/grub-theme.py iso/openvcp-0.1.0-x86_64-installer.iso iso/boot-menu-uefi.ppm --uefi-code /usr/share/OVMF/OVMF_CODE_4M.fd
+          python3 tests/alpine/iso-install-e2e.py iso/openvcp-0.1.0-x86_64-installer.iso /usr/share/OVMF/OVMF_CODE_4M.fd /usr/share/OVMF/OVMF_VARS_4M.fd
       - uses: actions/upload-artifact@v4
         if: inputs.custom_kernel || inputs.kernel_run
         with:
