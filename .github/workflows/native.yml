@@ -22,7 +22,7 @@ permissions:
 
 env:
   OVSH_REPOSITORY: https://github.com/OpenVCP/ovsh.git
-  OVSH_REVISION: a41844d7fb520b1f293e41c1616e861e3908abcd
+  OVSH_REVISION: e6e885c145a285f1e526976291a1ce0d5fceefcb
 
 jobs:
   native:
@@ -103,14 +103,16 @@ jobs:
           grep -Fx 'linux-x86_64-musl-build=present' report
           grep -Fx 'alpine-release=present' report
 
-      - name: Build OVSH installer TUI
+      - name: Build OVSH graphical installer
         run: |
           git clone "$OVSH_REPOSITORY" /tmp/ovsh
           git -C /tmp/ovsh checkout --detach "$OVSH_REVISION"
           test "$(git -C /tmp/ovsh rev-parse HEAD)" = "$OVSH_REVISION"
           cargo build --locked --release --manifest-path /tmp/ovsh/Cargo.toml -p ovsh-installer
+          cargo build --locked --release --manifest-path /tmp/ovsh/Cargo.toml -p ovsh-installer-gui
           cargo build --locked --release --manifest-path /tmp/ovsh/Cargo.toml -p ovsh
           install -m755 /tmp/ovsh/target/release/ovsh-installer /tmp/ovsh-installer
+          install -m755 /tmp/ovsh/target/release/ovsh-installer-gui /tmp/ovsh-installer-gui
           install -m755 /tmp/ovsh/target/release/ovsh /tmp/ovsh-program
 
       - name: Query real QMP with TCG and load liblxc
@@ -133,7 +135,7 @@ jobs:
       - name: Stage native programs
         run: |
           mkdir -p /tmp/openvcp-bin
-          cp /tmp/openvcp-bootstrap /tmp/session-probe /tmp/ovc /tmp/ovsh-installer /tmp/openvcp-agent-native /tmp/openvcp-manager target/debug/openvcp-engine /tmp/openvcp-bin/
+          cp /tmp/openvcp-bootstrap /tmp/session-probe /tmp/ovc /tmp/ovsh-installer /tmp/ovsh-installer-gui /tmp/openvcp-agent-native /tmp/openvcp-manager target/debug/openvcp-engine /tmp/openvcp-bin/
           cp /tmp/ovsh-program /tmp/openvcp-bin/ovsh
           strip /tmp/openvcp-bin/*
       - uses: actions/upload-artifact@v4

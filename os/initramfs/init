@@ -32,6 +32,12 @@ if [ -n "$auto_install_disk" ] && [ -x /usr/bin/ovsh-installer ]; then
     exec /usr/bin/ovsh-installer --auto-install "$auto_install_disk"
 fi
 if [ "$mode" != normal ] && [ -x /usr/bin/ovsh-installer ]; then
+    if [ "$mode" = lab ] && [ -x /usr/bin/ovsh-installer-gui ]; then
+        if /usr/bin/ovsh-installer-gui; then
+            exit 0
+        fi
+        echo "Graphical installer unavailable, entering textual recovery mode" >&2
+    fi
     if /usr/bin/ovsh-installer; then
         installer_status=0
     else
