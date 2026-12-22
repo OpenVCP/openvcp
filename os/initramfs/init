@@ -9,7 +9,7 @@ mount -t devtmpfs devtmpfs /dev 2>/dev/null || true
 mount -t devpts devpts /dev/pts 2>/dev/null || true
 mkdir -p /run /run/media /run/live
 
-for module in squashfs loop virtio_pci virtio_blk virtio_scsi ahci sd_mod nvme; do
+for module in squashfs loop isofs sr_mod virtio_pci virtio_blk virtio_scsi ahci sd_mod nvme; do
     modprobe "$module" 2>/dev/null || true
 done
 
