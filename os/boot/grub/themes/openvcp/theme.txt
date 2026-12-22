@@ -3,17 +3,17 @@
 title-text: "OpenVCP OS"
 desktop-color: "#152630"
 desktop-image: "background.png"
-terminal-font: "openvcp-console.pf2"
-terminal-left: 8%
-terminal-top: 70%
-terminal-width: 84%
-terminal-height: 24%
-terminal-border: 0
+terminal-font: "Unifont Regular 16"
+terminal-left: "8%"
+terminal-top: "70%"
+terminal-width: "84%"
+terminal-height: "24%"
+terminal-border: "0"
 
 + label {
   text = "OpenVCP OS"
   color = "#EAEDF0"
-  font = "openvcp-console.pf2"
+  font = "Unifont Regular 16"
   left = 11%
   top = 10%
 }
@@ -21,7 +21,7 @@ terminal-border: 0
 + label {
   text = "Open Virtual Compute Platform"
   color = "#ACBAC3"
-  font = "openvcp-console.pf2"
+  font = "Unifont Regular 16"
   left = 11%
   top = 16%
 }
@@ -36,14 +36,14 @@ terminal-border: 0
 
 + boot_menu {
   left = 11%
-  top = 31%
+  top = 28%
   width = 75%
-  height = 31%
-  item_font = "openvcp-console.pf2"
+  height = 55%
+  item_font = "Unifont Regular 16"
   item_color = "#EAEDF0"
-  selected_item_color = "#152630"
+  selected_item_color = "#4AAED9"
   selected_item_pixmap_style = "selection.png"
-  item_height = 36
+  item_height = 32
   item_padding = 8
 }
 

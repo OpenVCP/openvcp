@@ -260,7 +260,8 @@ jobs:
           sudo apt-get update
           sudo apt-get install -y --no-install-recommends grub-pc-bin grub-efi-amd64-bin xorriso mtools ovmf qemu-system-x86 seabios
           sh os/iso/build.sh out iso
-          sh tests/alpine/iso-boot.sh iso /usr/share/OVMF/OVMF_CODE_4M.fd
+          python3 tests/alpine/grub-theme.py iso/openvcp-0.1.0-x86_64-installer.iso iso/boot-menu-bios.ppm
+          python3 tests/alpine/grub-theme.py iso/openvcp-0.1.0-x86_64-installer.iso iso/boot-menu-uefi.ppm --uefi-code /usr/share/OVMF/OVMF_CODE_4M.fd
       - uses: actions/upload-artifact@v4
         if: inputs.custom_kernel || inputs.kernel_run
         with:
